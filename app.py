@@ -1,103 +1,122 @@
 import streamlit as st
 import pandas as pd
-from datetime import datetime, timezone
-from trading_desk.engine import seed_state, propose_demo_trades, approve_trade, reject_trade, portfolio_metrics
-from trading_desk.risk import RiskConfig
+import requests
+import yfinance as yf
 
-st.set_page_config(page_title="AI Trading Desk v1", page_icon="🤖", layout="wide")
-st.title("🤖 AI Trading Desk")
-st.caption("Version 1.0 · Simuleret handel · Ingen forbindelse til rigtige konti eller live-ordrer")
-
-if "desk" not in st.session_state:
-    st.session_state.desk = seed_state()
-
-state = st.session_state.desk
-cfg = RiskConfig()
+st.set_page_config(page_title="Biotech Stock Scanner", page_icon="🧬", layout="wide")
+st.title("🧬 Biotech Stock Scanner")
+st.caption("Small-cap biotech research dashboard")
+st.warning("Research tool only, not investment advice. Data can be delayed or incomplete; verify against primary sources.")
 
 with st.sidebar:
-    st.header("Kontrolpanel")
-    st.metric("Startkapital", "10.000 DKK")
-    st.metric("Handelstilstand", "PAPER ONLY")
-    st.warning("Livehandel er deaktiveret i denne version.")
-    st.divider()
-    st.subheader("Risikoregler")
-    st.write(f"Maks. risiko pr. handel: **{cfg.max_risk_per_trade_dkk:,.0f} kr.**")
-    st.write(f"Maks. samlet åben risiko: **{cfg.max_total_open_risk_dkk:,.0f} kr.**")
-    st.write(f"Stop ved samlet drawdown: **{cfg.max_drawdown_pct:.0%}**")
-    st.write("Gearing: **Deaktiveret**")
+    tickers_input = st.text_area("Tickers, separated by commas", "ICU, CRVO")
+    trial_query = st.text_input("Clinical trial search", "acute kidney injury OR sepsis")
+    run = st.button("Run scan", type="primary")
 
-metrics = portfolio_metrics(state)
-c1,c2,c3,c4 = st.columns(4)
-c1.metric("Porteføljeværdi", f"{metrics['equity']:,.2f} kr.", f"{metrics['pnl']:+,.2f} kr.")
-c2.metric("Kontanter", f"{metrics['cash']:,.2f} kr.")
-c3.metric("Åbne positioner", str(len(state["positions"])))
-c4.metric("Realiseret P/L", f"{state['realized_pnl']:+,.2f} kr.")
+@st.cache_data(ttl=3600)
+def sec_tickers():
+    h = {"User-Agent": "BiotechScanner contact research@example.com"}
+    r = requests.get("https://www.sec.gov/files/company_tickers.json", headers=h, timeout=20)
+    r.raise_for_status()
+    return {v["ticker"].upper(): str(v["cik_str"]).zfill(10) for v in r.json().values()}
 
-tab1, tab2, tab3, tab4 = st.tabs(["Oversigt", "Agenter", "Godkendelseskø", "Handelshistorik"])
-with tab1:
-    st.subheader("Portefølje")
-    if state["positions"]:
-        st.dataframe(pd.DataFrame(state["positions"]), use_container_width=True, hide_index=True)
-    else:
-        st.info("Ingen åbne positioner endnu. Generér demo-forslag under fanen Agenter.")
-    st.subheader("Risikostatus")
-    st.success("Risikomotor aktiv · Alle ordrer simuleres lokalt.")
-    if metrics["drawdown_pct"] >= cfg.max_drawdown_pct:
-        st.error("Drawdown-grænsen er nået. Nye handler skal stoppes.")
-    else:
-        st.write(f"Nuværende drawdown: {metrics['drawdown_pct']:.2%}")
+@st.cache_data(ttl=3600)
+def sec_facts(cik):
+    h = {"User-Agent": "BiotechScanner contact research@example.com"}
+    u = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+    r = requests.get(u, headers=h, timeout=20)
+    r.raise_for_status()
+    return r.json()
 
-with tab2:
-    st.subheader("Specialiserede agenter")
-    agents = [
-        ("Growth Agent","Amerikanske small-cap vækstaktier","Scanning / demo"),
-        ("Biotech Agent","Kliniske studier, FDA, cash runway og udvanding","Scanning / demo"),
-        ("Momentum Agent","Pris- og volumenmomentum","Scanning / demo"),
-        ("Crypto Agent","BTC og ETH","Scanning / demo"),
-        ("Research Agent","Uafhængig kontrol af teser og risici","Kontrol / demo"),
-    ]
-    for name, desc, status in agents:
-        with st.expander(name, expanded=False):
-            st.write(desc)
-            st.caption(status)
-    st.warning("Agenternes forslag nedenfor er demonstrationsdata – ikke aktuelle markedssignaler eller investeringsanbefalinger.")
-    if st.button("Generér demonstrationsforslag", type="primary"):
-        state["pending"] = propose_demo_trades()
-        st.rerun()
-    if state["pending"]:
-        st.dataframe(pd.DataFrame(state["pending"]), use_container_width=True, hide_index=True)
+@st.cache_data(ttl=900)
+def clinical_trials(query):
+    u = "https://clinicaltrials.gov/api/v2/studies"
+    p = {"query.term": query, "pageSize": 30, "format": "json", "sort": "LastUpdatePostDate:desc"}
+    r = requests.get(u, params=p, timeout=30)
+    r.raise_for_status()
+    return r.json().get("studies", [])
 
-with tab3:
-    st.subheader("Handler der afventer godkendelse")
-    if not state["pending"]:
-        st.info("Ingen forslag afventer.")
-    else:
-        for trade in list(state["pending"]):
-            with st.container(border=True):
-                a,b,c = st.columns([3,2,2])
-                a.markdown(f"**{trade['symbol']} · {trade['side']}**")
-                a.caption(f"{trade['agent']} · {trade['reason']}")
-                b.write(f"Beløb: **{trade['notional_dkk']:,.0f} kr.**")
-                c.write(f"Stopafstand: **{trade['stop_pct']:.1%}**")
-                if trade.get("risk_status") == "REJECT":
-                    st.error(f"Risikomotor afviser: {trade['risk_reason']}")
-                else:
-                    st.info("Klar til manuel godkendelse i simulatoren.")
-                x,y = st.columns(2)
-                if x.button("Godkend papirhandel", key=f"approve_{trade['id']}", disabled=trade.get("risk_status")=="REJECT"):
-                    msg = approve_trade(state, trade["id"], cfg)
-                    st.toast(msg)
-                    st.rerun()
-                if y.button("Afvis", key=f"reject_{trade['id']}"):
-                    reject_trade(state, trade["id"])
-                    st.rerun()
+def latest_us_gaap(facts, tags):
+    gaap = facts.get("facts", {}).get("us-gaap", {})
+    for tag in tags:
+        item = gaap.get(tag, {})
+        vals = [v for group in item.get("units", {}).values() for v in group]
+        if vals:
+            vals.sort(key=lambda x: x.get("end", ""))
+            return vals[-1].get("val"), vals[-1].get("end")
+    return None, None
 
-with tab4:
-    st.subheader("Handelshistorik")
-    if state["history"]:
-        st.dataframe(pd.DataFrame(state["history"]), use_container_width=True, hide_index=True)
-    else:
-        st.info("Ingen handler gennemført endnu.")
+if run:
+    tickers = list(dict.fromkeys(x.strip().upper() for x in tickers_input.replace("\n", ",").split(",") if x.strip()))
+    rows = []
+    try:
+        mapping = sec_tickers()
+    except Exception as e:
+        mapping = {}
+        st.error(f"Could not load SEC ticker list: {e}")
 
-st.divider()
-st.caption(f"Senest vist: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} · Data gemmes kun i Streamlit-sessionen i denne prototype.")
+    with st.spinner("Loading company data..."):
+        for ticker in tickers:
+            row = {"Ticker": ticker}
+            try:
+                info = yf.Ticker(ticker).get_info()
+                hist = yf.Ticker(ticker).history(period="5d")
+                row["Company"] = info.get("shortName") or info.get("longName")
+                row["Price USD"] = float(hist["Close"].dropna().iloc[-1]) if not hist.empty else None
+                row["Market cap USD"] = info.get("marketCap")
+                row["Cash (Yahoo) USD"] = info.get("totalCash")
+            except Exception as e:
+                row["Market data note"] = str(e)[:120]
+            cik = mapping.get(ticker)
+            if cik:
+                try:
+                    facts = sec_facts(cik)
+                    cash, cash_date = latest_us_gaap(facts, ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"])
+                    row["SEC cash USD"] = cash
+                    row["SEC cash date"] = cash_date
+                    row["CIK"] = cik
+                except Exception as e:
+                    row["SEC note"] = str(e)[:120]
+            else:
+                row["SEC note"] = "Ticker not found in SEC list"
+            rows.append(row)
+
+    st.subheader("Company overview")
+    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+
+    st.subheader("Clinical trials")
+    try:
+        studies = clinical_trials(trial_query)
+        trials = []
+        for s in studies:
+            p = s.get("protocolSection", {})
+            ident = p.get("identificationModule", {})
+            status = p.get("statusModule", {})
+            design = p.get("designModule", {})
+            sponsor = p.get("sponsorCollaboratorsModule", {}).get("leadSponsor", {})
+            nct = ident.get("nctId", "")
+            trials.append({
+                "NCT ID": nct,
+                "Title": ident.get("briefTitle"),
+                "Status": status.get("overallStatus"),
+                "Phase": ", ".join(design.get("phases", [])),
+                "Sponsor": sponsor.get("name"),
+                "Link": f"https://clinicaltrials.gov/study/{nct}" if nct else ""
+            })
+        st.dataframe(pd.DataFrame(trials), use_container_width=True, hide_index=True,
+                     column_config={"Link": st.column_config.LinkColumn("Trial link")})
+    except Exception as e:
+        st.error(f"ClinicalTrials.gov request failed: {e}")
+
+    st.subheader("Due-diligence checklist")
+    st.markdown("""
+    - Cash runway: compare cash with quarterly operating cash burn.
+    - Dilution: inspect warrants, ATM facilities, convertibles and share-count changes.
+    - Clinical risk: verify phase, enrollment, endpoints and readout timing.
+    - Regulatory risk: verify FDA designations and decisions in primary sources.
+    - Commercial proof: separate paid revenue from partnerships and non-binding agreements.
+    """)
+else:
+    st.info("Enter tickers in the sidebar and press Run scan.")
+    st.markdown("### Planned next features")
+    st.markdown("- Warrant and dilution extraction from SEC filings\n- Cash runway calculations\n- FDA catalyst calendar\n- Transparent scoring and ranking")
