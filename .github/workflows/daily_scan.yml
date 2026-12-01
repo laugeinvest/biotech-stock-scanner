@@ -1,6 +1,6 @@
 name: Daily biotech email scan
 
-on:
+'on':
   schedule:
     - cron: "0 6,7 * * *"
   workflow_dispatch:
