@@ -2,7 +2,10 @@ name: Daily biotech email scan
 
 'on':
   schedule:
-    - cron: "0 6,7 * * *"
+    # 08:00 in Denmark during summer time (CEST)
+    - cron: "0 6 * * *"
+    # 08:00 in Denmark during winter time (CET)
+    - cron: "0 7 * * *"
   workflow_dispatch:
 
 permissions:
@@ -11,10 +14,17 @@ permissions:
 jobs:
   scan-and-email:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Restore scan history
+        uses: actions/cache/restore@v4
+        with:
+          path: .scanner_state
+          key: biotech-scanner-history-${{ github.run_id }}
+          restore-keys: |
+            biotech-scanner-history-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -29,6 +39,25 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           REPORT_TO: ${{ vars.REPORT_TO || 'superlauge99@gmail.com' }}
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
-          MAX_CANDIDATES: "250"
+          MAX_CANDIDATES: "300"
+          SCANNER_STATE_DIR: .scanner_state
+          REPORT_CSV_PATH: biotech_daily_scan_v25.csv
           FORCE_SCAN: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          SCHEDULE_CRON: ${{ github.event.schedule || '' }}
         run: python daily_scan.py
+      - name: Save scan history
+        if: always() && hashFiles('.scanner_state/history.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .scanner_state
+          key: biotech-scanner-history-${{ github.run_id }}
+      - name: Upload scan report and history
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: biotech-scan-v25-${{ github.run_number }}
+          path: |
+            biotech_daily_scan_v25.csv
+            .scanner_state/history.json
+          if-no-files-found: ignore
+          retention-days: 30
