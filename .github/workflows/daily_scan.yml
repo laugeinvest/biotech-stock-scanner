@@ -1,4 +1,4 @@
-name: Daily biotech email scan V25.2
+name: Daily biotech email scan V25.3
 
 'on':
   schedule:
@@ -55,7 +55,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: biotech-scan-v25-2-${{ github.run_number }}
+          name: biotech-scan-v25-3-${{ github.run_number }}
           path: |
             biotech_daily_scan_v25.csv
             .scanner_state/history.json
