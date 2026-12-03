@@ -1,4 +1,4 @@
-name: Daily biotech email scan V29.0
+name: Daily biotech email scan V30.0
 
 'on':
   schedule:
@@ -41,7 +41,7 @@ jobs:
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
           MAX_CANDIDATES: "300"
           SCANNER_STATE_DIR: .scanner_state
-          REPORT_CSV_PATH: biotech_daily_scan_v29.csv
+          REPORT_CSV_PATH: biotech_daily_scan_v30.csv
           FORCE_SCAN: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
           SCHEDULE_CRON: ${{ github.event.schedule || '' }}
         run: python daily_scan.py
@@ -55,9 +55,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: biotech-scan-v29-${{ github.run_number }}
+          name: biotech-scan-v30-${{ github.run_number }}
           path: |
-            biotech_daily_scan_v29.csv
+            biotech_daily_scan_v30.csv
             .scanner_state/history.json
           if-no-files-found: ignore
           retention-days: 30
