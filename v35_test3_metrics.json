@@ -1,0 +1,20 @@
+{
+  "sample_size": 100,
+  "markets": {
+    "United States": 80,
+    "Australia ASX": 20
+  },
+  "identity_pct": 100.0,
+  "cash_pct": 73.0,
+  "runway_pct": 55.0,
+  "clinical_phase_pct": 55.0,
+  "clinical_query_pct": 100.0,
+  "dilution_status_pct": 100.0,
+  "avg_evidence_confidence": 18.2,
+  "avg_opportunity_score": 27.0,
+  "source_rows": 388,
+  "source_markets": {
+    "United States": 300,
+    "Australia ASX": 88
+  }
+}
