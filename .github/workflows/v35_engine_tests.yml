@@ -1,0 +1,32 @@
+name: V35 engine tests
+
+on:
+  push:
+    branches:
+      - v35-global-engine
+    paths:
+      - "v35/**"
+      - ".github/workflows/v35_engine_tests.yml"
+  pull_request:
+    paths:
+      - "v35/**"
+      - ".github/workflows/v35_engine_tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout V35
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install source adapter dependency
+        run: python -m pip install requests
+      - name: Run V35 contract tests
+        run: python -m unittest discover -s v35/tests -v
