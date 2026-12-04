@@ -1,4 +1,6 @@
 import unittest
+from io import BytesIO
+from zipfile import ZipFile
 from datetime import date
 from unittest.mock import Mock
 from v35.sources.edinet import EdinetClient
@@ -26,6 +28,26 @@ class EdinetAdapterTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             client.list_documents(date(2026, 12, 4))
 
+
+    def test_parses_edinet_utf16_tab_delimited_xbrl_csv(self):
+        buffer = BytesIO()
+        csv_text = "Element ID\\tContext ID\\tValue\\tUnit ID\\tDecimals\\n"
+        csv_text += "jpcrp_cor:Revenue\\tCurrentYearDuration\\t12345\\tJPY\\t0\\n"
+        with ZipFile(buffer, "w") as archive:
+            archive.writestr("XBRL_TO_CSV/PublicDoc/facts.csv",
+                             csv_text.encode("utf-16"))
+        rows = EdinetClient.parse_xbrl_csv_zip(buffer.getvalue())
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["Element ID"], "jpcrp_cor:Revenue")
+        self.assertEqual(rows[0]["Value"], "12345")
+        self.assertEqual(rows[0]["Unit ID"], "JPY")
+
+    def test_rejects_edinet_zip_without_csv(self):
+        buffer = BytesIO()
+        with ZipFile(buffer, "w") as archive:
+            archive.writestr("readme.txt", "no facts")
+        with self.assertRaises(RuntimeError):
+            EdinetClient.parse_xbrl_csv_zip(buffer.getvalue())
 
     def test_metadata_rows_convert_to_japan_issuer_records_with_jcn_identity(self):
         rows = EdinetClient.biotech_filing_candidates({"results": [{
