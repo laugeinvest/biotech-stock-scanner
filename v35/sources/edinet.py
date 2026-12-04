@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from io import BytesIO
+import csv
 from zipfile import ZipFile, BadZipFile
 import requests
 
@@ -140,3 +141,38 @@ class EdinetClient:
             )
             records.append(IssuerRecord(issuer, identifiers, listing, evidence))
         return records
+
+
+    @staticmethod
+    def parse_xbrl_csv_zip(data: bytes) -> list[dict[str, str]]:
+        """Parse EDINET type=5 XBRL-to-CSV ZIP output (UTF-16, tab-delimited)."""
+        try:
+            with ZipFile(BytesIO(data)) as archive:
+                bad_member = archive.testzip()
+                if bad_member is not None:
+                    raise RuntimeError(f"EDINET CSV ZIP failed CRC validation: {bad_member}")
+                names = [
+                    name for name in archive.namelist()
+                    if name.lower().endswith(".csv")
+                    and ("xbrl_to_csv" in name.lower() or "/" not in name)
+                ]
+                if not names:
+                    raise RuntimeError("EDINET CSV ZIP contains no XBRL_TO_CSV CSV file")
+                parsed = []
+                for name in sorted(names):
+                    raw = archive.read(name)
+                    try:
+                        decoded = raw.decode("utf-16")
+                    except UnicodeError as exc:
+                        raise RuntimeError(f"EDINET CSV is not valid UTF-16: {name}") from exc
+                    reader = csv.DictReader(decoded.splitlines(), delimiter="\\t")
+                    if not reader.fieldnames:
+                        continue
+                    for row in reader:
+                        parsed.append({
+                            str(key).strip(): (value or "").strip()
+                            for key, value in row.items() if key is not None
+                        })
+                return parsed
+        except BadZipFile as exc:
+            raise RuntimeError("EDINET CSV response was not a valid ZIP archive") from exc
