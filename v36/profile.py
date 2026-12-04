@@ -53,8 +53,9 @@ def build_issuer_profile(
     """
     classification = classify_issuer(sector_signals)
     trial_links = tuple(link_trial_sponsors([issuer], trials))
-    valid_evidence = tuple(item for item in evidence if item.valid())
-    invalid_count = sum(1 for item in evidence if not item.valid())
+    evidence_items = tuple(evidence)
+    valid_evidence = tuple(item for item in evidence_items if item.valid())
+    invalid_count = sum(1 for item in evidence_items if not item.valid())
 
     fields = {item.field for item in valid_evidence}
     expected = {"identity", "sector", "clinical", "financial", "dilution"}
