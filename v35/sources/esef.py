@@ -76,7 +76,7 @@ def parse_esef_xhtml(document: bytes) -> dict:
     }
 
     def fact_text(node) -> str:
-        value = _text(node)
+        value = "".join(node.itertext())
         next_id = node.get("continuedAt")
         visited = set()
         while next_id and next_id not in visited:
@@ -84,9 +84,9 @@ def parse_esef_xhtml(document: bytes) -> dict:
             continuation = continuations.get(next_id)
             if continuation is None:
                 break
-            value += _text(continuation)
+            value += "".join(continuation.itertext())
             next_id = continuation.get("continuedAt")
-        return value
+        return value.strip()
 
     facts = []
     for node in root.xpath(".//ix:nonFraction | .//ix:nonNumeric", namespaces=NS):
