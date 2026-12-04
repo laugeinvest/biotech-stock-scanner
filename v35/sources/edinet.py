@@ -111,8 +111,11 @@ class EdinetClient:
                 japan_corporate_number=corporate_number or None,
             )
             # canonical_issuer_key enforces 13-digit JCN validity when present.
-            from v35.identity import canonical_issuer_key
-            issuer_id = canonical_issuer_key(identifiers)
+            from v35.identity import IdentityError, canonical_issuer_key
+            try:
+                issuer_id = canonical_issuer_key(identifiers)
+            except IdentityError:
+                continue
             issuer = Issuer(
                 issuer_id=issuer_id,
                 legal_name=name,
