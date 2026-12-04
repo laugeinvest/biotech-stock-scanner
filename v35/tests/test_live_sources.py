@@ -26,6 +26,16 @@ class LivePublicSourceSmokeTest(unittest.TestCase):
         self.assertTrue(facts.get("facts"))
         self.assertIn("entityName", facts)
 
+    def test_sec_exchange_issuer_directory_live_import(self):
+        client = SecClient("V35 biotech scanner live smoke test contact")
+        rows = client.company_ticker_universe()
+        self.assertGreater(len(rows), 1000, "SEC exchange directory unexpectedly small")
+        self.assertTrue(any(row["ticker"] == "PFE" for row in rows))
+        records = client.to_issuer_records(rows[:100])
+        self.assertGreater(len(records), 50)
+        self.assertTrue(all(record.evidence.source_url.startswith("https://www.sec.gov/")
+                            for record in records))
+
     def test_clinicaltrials_live_sponsor_search(self):
         client = ClinicalTrialsClient(timeout=30)
         studies = client.search("Pfizer", page_size=5)
