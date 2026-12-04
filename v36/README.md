@@ -2,15 +2,21 @@
 
 V36 is developed on its own branch and does not replace V35 or the protected main/V34 line.
 
-## Current implemented modules
-- Conservative global sector classification: direct product/pipeline evidence is distinguished from indirect industry signals and adjacent medtech.
-- ClinicalTrials.gov sponsor-to-issuer candidate linking: normalized legal names and explicitly supplied aliases create review-required candidates only. Ambiguous names, missing sponsors and invalid source records are not silently assigned.
-- No ticker-based issuer identity or fuzzy trial ownership matching.
+## Implemented modules
+- **Sector classification:** separates direct product/pipeline evidence from indirect industry signals and adjacent medtech.
+- **Clinical trial sponsor linking:** normalized legal names and explicitly supplied aliases create review-required candidates only. Ambiguous names, missing sponsors and invalid source records are not silently assigned.
+- **Unified issuer profile:** combines sector classification, trial-link candidates, provenance-checked evidence and a transparent research-coverage gate.
+- **Evidence discipline:** ticker/name-only matching, fuzzy sponsor attribution and unsupported source claims are excluded.
+
+## Research readiness
+- `SCREENING_ONLY`: not classified as a biotech candidate.
+- `INCOMPLETE_REQUIRES_RESEARCH`: biotech candidate, but evidence coverage or verification is insufficient.
+- `RESEARCH_READY`: all five evidence categories (identity, sector, clinical, financial, dilution) are represented, at least half of supplied evidence items are marked verified, and no invalid evidence item was submitted. This is a research-data readiness flag, not an investment recommendation or proof of completeness.
 
 ## Validation
-Run:
 ```bash
 python -m unittest discover -s v36/tests -v
+python -m pip install -r v35/requirements.txt
 python -m unittest discover -s v35/tests -v
 ```
 
