@@ -40,24 +40,43 @@ class ESEFIndexClient:
 
     @staticmethod
     def records(payload: dict | list) -> list[dict]:
-        """Extract index records across the documented JSON index envelopes."""
+        """Extract JSON:API filing records and attach related entity attributes."""
         if isinstance(payload, list):
             rows = payload
+            included = []
         else:
-            rows = None
-            for key in ("filings", "data", "results", "items"):
-                if isinstance(payload.get(key), list):
-                    rows = payload[key]
-                    break
+            rows = payload.get("data")
             if rows is None:
-                # A JSON:API collection uses data as its resource array.
+                for key in ("filings", "results", "items"):
+                    if isinstance(payload.get(key), list):
+                        rows = payload[key]
+                        break
+            if not isinstance(rows, list):
                 raise ValueError("ESEF index has no recognized filing collection")
-        return [row for row in rows if isinstance(row, dict)]
+            included = payload.get("included", []) or []
+        entities = {
+            str(item.get("id")): item
+            for item in included
+            if isinstance(item, dict) and item.get("type") == "entity"
+        }
+        result = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            item = dict(row)
+            relationships = row.get("relationships") or {}
+            entity_ref = (relationships.get("entity") or {}).get("data") or {}
+            entity = entities.get(str(entity_ref.get("id")))
+            if entity:
+                item["entity_attributes"] = entity.get("attributes") or {}
+            result.append(item)
+        return result
 
     @staticmethod
     def normalize_filing(row: dict) -> dict:
         attrs = row.get("attributes") if isinstance(row.get("attributes"), dict) else {}
-        merged = {**attrs, **row}
+        entity = row.get("entity_attributes") if isinstance(row.get("entity_attributes"), dict) else {}
+        merged = {**entity, **attrs, **row}
         def first(*keys):
             for key in keys:
                 value = merged.get(key)
@@ -67,7 +86,7 @@ class ESEFIndexClient:
         return {
             "filing_id": first("id", "filing_id", "identifier"),
             "lei": first("lei", "identifier"),
-            "entity_name": first("name", "entity_name", "entity"),
+            "entity_name": first("name", "entity_name", "entity_name"),
             "country": first("country", "country_code"),
             "reporting_period_end": first("period_end", "period", "reporting_period_end"),
             "filing_system": first("filing_system", "system"),
