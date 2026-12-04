@@ -65,3 +65,9 @@ Consequently:
 5. Require V36 to improve material quality/coverage without increasing false positives, and require successful CI plus live-source checks.
 
 **Decision:** keep V34 as production baseline for now; continue V36 as the challenger engine. This is a testing status, not a recommendation to stop V36 development.
+
+## V36 implementation update (2026-12-04)
+
+An isolated universe-level pipeline is now available at `v36/pipeline.py` with CLI entry point `python -m v36.scan`. It evaluates normalized issuer records, links trial sponsors against the full supplied issuer universe (so cross-issuer collisions remain ambiguous), creates evidence-gated profiles and attaches conservative dilution results. It writes a reproducible JSON report.
+
+CI on the current V36 branch head passed: 36 V36 tests and 62 V35 regression tests (8 opt-in live tests skipped). This establishes that the orchestration layer is executable and regression-tested. It still does not establish a V36 global discovery universe or a head-to-head scan result: the pipeline currently requires normalized issuer/trial input, and no comparable V36 report has yet been generated for the 388 V34 baseline rows.
