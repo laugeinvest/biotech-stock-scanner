@@ -165,7 +165,7 @@ class EdinetClient:
                         decoded = raw.decode("utf-16")
                     except UnicodeError as exc:
                         raise RuntimeError(f"EDINET CSV is not valid UTF-16: {name}") from exc
-                    reader = csv.DictReader(decoded.splitlines(), delimiter="\\t")
+                    reader = csv.DictReader(decoded.splitlines(), delimiter="\t")
                     if not reader.fieldnames:
                         continue
                     for row in reader:
