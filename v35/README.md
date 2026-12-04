@@ -10,12 +10,22 @@ V35 is a modular research and evidence engine. It is not yet a production global
 - Opportunity score, financial risk, evidence confidence and data coverage are separate dimensions.
 - Fully diluted share count requires instrument-level reconciliation; filing keyword hits are not a share count.
 
-## Current adapters
-- SEC EDGAR: ticker/CIK mapping, submissions and companyfacts retrieval.
-- ClinicalTrials.gov API v2: sponsor search, trial normalization and conservative sponsor matching.
+## Current adapters and tested capabilities
+- **SEC EDGAR (live smoke-tested):** official exchange-listed issuer/security directory, CIK normalization, submissions and companyfacts retrieval. The directory is a US-listed seed universe, not a biotech-only universe.
+- **ClinicalTrials.gov API v2 (live smoke-tested):** sponsor search, trial normalization and conservative sponsor matching.
+- **Japan FSA EDINET API v2 (contract-tested):** date-based filing metadata retrieval and conversion into issuer/listing seed records. Japan Corporate Number is preferred for cross-registry identity; EDINET filer code is a fallback. Security codes are not guessed into exchange MICs. API key required; live EDINET ingestion has not yet been verified.
+- **Companies House (mock/contract-tested):** UK company search/profile/filing-history client; API key required. Live ingestion not yet verified.
+- **ESEF:** XHTML/Inline XBRL fact parser for supplied documents; no official OAM discovery/crawl yet.
+- **Canada SEDAR+ and Australia ASX:** official public discovery entry points only; no automated issuer/document ingestion claimed.
 
-## Not yet implemented
-Global exchange issuer masters, ESEF/OAM, EDINET, SEDAR+, ASX primary-source ingestion, corporate-action/ADR resolution, instrument-level dilution reconciliation, validated FX normalization, and full daily orchestration. Do not claim global market coverage until these adapters have reproducible source-level tests.
+## Import and persistence
+- Source-neutral issuer import gate validates authoritative identifiers, HTTPS provenance, and listing identity.
+- Issuer and listing records are deduplicated separately; ticker alone never identifies an issuer.
+- Validated issuer imports can be persisted with identifier mappings and source evidence in SQLite.
+- Identity conflicts and malformed records are surfaced rather than silently merged.
+
+## Not yet implemented / not yet proven
+A production-quality global biotech universe still requires official issuer-master ingestion for all target exchanges, ESEF/OAM issuer discovery, live EDINET and Companies House source tests, automated SEDAR+ and ASX primary-source ingestion, corporate-action/ADR/share-class reconciliation, instrument-level dilution reconciliation, validated FX normalization, global biotech classification, and full daily orchestration. Do not claim global market coverage until each market has reproducible source-level tests and a meaningful verified issuer sample.
 
 ## Run tests
-Run: python -m unittest discover -s v35/tests -v
+Run: `python -m unittest discover -s v35/tests -v`
