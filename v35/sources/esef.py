@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
+from zipfile import ZipFile, BadZipFile
 from lxml import etree
 
 IX_NS = "http://www.xbrl.org/2013/inlineXBRL"
@@ -69,13 +70,30 @@ def parse_esef_xhtml(document: bytes) -> dict:
         if unit_id:
             units[unit_id] = _text(node)
 
+    continuations = {
+        node.get("id"): node for node in root.xpath(".//ix:continuation", namespaces=NS)
+        if node.get("id")
+    }
+
+    def fact_text(node) -> str:
+        value = _text(node)
+        next_id = node.get("continuedAt")
+        visited = set()
+        while next_id and next_id not in visited:
+            visited.add(next_id)
+            continuation = continuations.get(next_id)
+            if continuation is None:
+                break
+            value += _text(continuation)
+            next_id = continuation.get("continuedAt")
+        return value
+
     facts = []
-    hidden_ids = {id(node) for node in root.xpath(".//ix:hidden", namespaces=NS)}
     for node in root.xpath(".//ix:nonFraction | .//ix:nonNumeric", namespaces=NS):
         name = node.get("name")
         if not name:
             continue
-        raw = _text(node)
+        raw = fact_text(node)
         is_numeric = etree.QName(node).localname == "nonFraction"
         try:
             scale = int(node.get("scale")) if node.get("scale") is not None else None
@@ -103,3 +121,35 @@ def parse_esef_xhtml(document: bytes) -> dict:
         "numeric_fact_count": sum(1 for fact in facts if fact.numeric_value is not None),
         "parser_status": "PARSED_XML_FACTS_NOT_YET_SEMANTICALLY_MAPPED"
     }
+
+
+
+def parse_esef_package(package: bytes) -> dict:
+    """Parse XHTML documents inside an official ESEF ZIP report package.
+
+    Only XHTML members are parsed; no paths are extracted to disk. A package
+    with no XHTML report or a corrupt ZIP is rejected explicitly.
+    """
+    try:
+        with ZipFile(BytesIO(package)) as archive:
+            bad_member = archive.testzip()
+            if bad_member is not None:
+                raise ESEFParseError(f"ESEF package failed CRC validation: {bad_member}")
+            names = [
+                name for name in archive.namelist()
+                if not name.startswith("/") and ".." not in name.split("/")
+                and name.lower().endswith((".xhtml", ".html"))
+            ]
+            if not names:
+                raise ESEFParseError("ESEF ZIP package contains no XHTML/HTML report")
+            reports = []
+            for name in sorted(names):
+                parsed = parse_esef_xhtml(archive.read(name))
+                reports.append({"member": name, **parsed})
+            return {
+                "document_type": "ESEF_REPORT_PACKAGE",
+                "report_count": len(reports),
+                "reports": reports,
+            }
+    except BadZipFile as exc:
+        raise ESEFParseError("ESEF report package is not a valid ZIP archive") from exc
