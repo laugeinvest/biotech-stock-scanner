@@ -27,7 +27,7 @@ class LivePublicSourceSmokeTest(unittest.TestCase):
         self.assertIn("entityName", facts)
 
     def test_sec_exchange_issuer_directory_live_import(self):
-        client = SecClient("V35 biotech scanner live smoke test contact")
+        client = SecClient("V35 biotech scanner contact superlauge99@gmail.com")
         rows = client.company_ticker_universe()
         self.assertGreater(len(rows), 1000, "SEC exchange directory unexpectedly small")
         self.assertTrue(any(row["ticker"] == "PFE" for row in rows))
