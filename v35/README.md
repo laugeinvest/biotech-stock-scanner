@@ -16,9 +16,9 @@ V35 is a modular research and evidence engine. It is not yet a production global
 - **Japan FSA EDINET API v2 (contract-tested):** date-based filing metadata retrieval and conversion into issuer/listing seed records. Japan Corporate Number is preferred for cross-registry identity; EDINET filer code is a fallback. Security codes are not guessed into exchange MICs. API key required; live EDINET ingestion has not yet been verified.
 - **Companies House (mock/contract-tested):** UK company search/profile/filing-history client; API key required. Live ingestion not yet verified.
 - **ESEF:** XHTML/Inline XBRL fact parser for supplied documents; no official OAM discovery/crawl yet.
-- **Canada SEDAR+ and Australia ASX:** official public discovery entry points only; no automated issuer/document ingestion claimed.
+- **Canada SEDAR+ and Australia ASX:** official public discovery entry points. Live smoke tests confirm the public SEDAR+ portal and ASX announcements page respond; no automated issuer/document ingestion claimed.
 
-## Import and persistence
+## Live source test status\n- Live CI checks currently verify SEC issuer directory/submissions/companyfacts, ClinicalTrials.gov sponsor search, ASX public announcements page, and SEDAR+ public portal reachability.\n- Companies House and EDINET live API tests are wired into CI but skipped unless `COMPANIES_HOUSE_API_KEY` and `EDINET_API_KEY` GitHub Actions secrets are configured. Current CI has not verified either authenticated source.\n- ESEF parser tests use controlled XHTML fixtures; no real issuer filing download/OAM discovery has been tested.\n\n## Import and persistence
 - Source-neutral issuer import gate validates authoritative identifiers, HTTPS provenance, and listing identity.
 - Issuer and listing records are deduplicated separately; ticker alone never identifies an issuer.
 - Validated issuer imports can be persisted with identifier mappings and source evidence in SQLite.
