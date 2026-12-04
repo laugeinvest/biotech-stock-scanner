@@ -48,8 +48,10 @@ def canonical_issuer_key(ids: IssuerIdentifiers) -> str:
 
     candidates = (
         ("CIK", ids.cik, "US"),
-        ("EDINET", ids.edinet_code, "JP"),
+        # Japan's 13-digit Corporate Number is cross-registry; EDINET code
+        # identifies the filer within EDINET and is retained as a fallback.
         ("JP_CORP", ids.japan_corporate_number, "JP"),
+        ("EDINET", ids.edinet_code, "JP"),
         ("UK_CH", ids.companies_house_number, "GB"),
         ("CA_SEDAR", ids.sedar_issuer_id, "CA"),
         ("AU_ASX", ids.asx_issuer_code, "AU"),
