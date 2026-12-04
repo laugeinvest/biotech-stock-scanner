@@ -21,6 +21,23 @@ class ESEFIndexClientTests(unittest.TestCase):
         self.assertEqual(normalized["entity_name"], "Example SE")
         self.assertEqual(normalized["package_url"], "https://filings.xbrl.org/example.zip")
 
+    def test_links_json_api_entity_to_filing(self):
+        payload = {
+            "data": [{
+                "id": "filing-2",
+                "attributes": {"period_end": "2025-12-31", "country": "DK"},
+                "relationships": {"entity": {"data": {"type": "entity", "id": "entity-1"}}},
+            }],
+            "included": [{
+                "type": "entity", "id": "entity-1",
+                "attributes": {"identifier": "5493001KJTIIGC8Y1R12", "name": "Example Bio A/S"},
+            }],
+        }
+        row = ESEFIndexClient.records(payload)[0]
+        normalized = ESEFIndexClient.normalize_filing(row)
+        self.assertEqual(normalized["lei"], "5493001KJTIIGC8Y1R12")
+        self.assertEqual(normalized["entity_name"], "Example Bio A/S")
+
     def test_rejects_unknown_index_envelope(self):
         with self.assertRaises(ValueError):
             ESEFIndexClient.records({"unexpected": []})
