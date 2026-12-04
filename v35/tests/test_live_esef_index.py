@@ -12,7 +12,7 @@ class LiveESEFIndexSmokeTest(unittest.TestCase):
         payload = client.fetch_year_index(2025)
         rows = client.records(payload)
         self.assertTrue(rows, "ESEF 2025 index returned no filing records")
-        normalized = [client.normalize_filing(row) for row in rows[:20]]
+        normalized = [client.normalize_filing(row) for row in rows]
         self.assertTrue(any(row["lei"] or row["entity_name"] for row in normalized),
                         f"Index rows lack linked entity metadata; sample={rows[0]!r}")
 
