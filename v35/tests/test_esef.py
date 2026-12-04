@@ -17,6 +17,7 @@ class ESEFParserTest(unittest.TestCase):
     def test_extracts_scaled_numeric_and_text_facts(self):
         result = parse_esef_xhtml(DOC)
         self.assertEqual(result["fact_count"], 2)
+        self.assertEqual(result["numeric_fact_count"], 1)
         numeric = result["facts"][0]
         self.assertEqual(numeric["numeric_value"], "12500000.0")
         self.assertEqual(numeric["unit_ref"], "EUR")
