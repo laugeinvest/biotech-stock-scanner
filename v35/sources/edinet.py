@@ -78,3 +78,62 @@ class EdinetClient:
                 "csv_flag": item.get("csvFlag"),
             })
         return rows
+
+    @staticmethod
+    def to_issuer_records(rows: list[dict], filing_date: date,
+                          retrieved_at: str | None = None):
+        """Convert EDINET filing metadata into issuer/listing seed records.
+
+        Japan Corporate Number is preferred for cross-registry identity;
+        EDINET filer code is retained as a secondary identifier. EDINET
+        security codes are retained as security identifiers, not promoted
+        to exchange MICs or assumed to be ordinary-share tickers.
+        """
+        from datetime import datetime, timezone
+        from v35.core import Issuer, Listing, SourceEvidence
+        from v35.identity import IssuerIdentifiers
+        from v35.universe import IssuerRecord
+
+        retrieved_at = retrieved_at or datetime.now(timezone.utc).isoformat()
+        source_url = ("https://api.edinet-fsa.go.jp/api/v2/documents.json"
+                      f"?date={filing_date.isoformat()}&type=2")
+        records = []
+        for row in rows:
+            name = str(row.get("filer_name") or "").strip()
+            edinet_code = str(row.get("issuer_edinet_code") or row.get("edinet_code") or "").strip()
+            corporate_number = str(row.get("corporate_number") or "").strip()
+            security_code = str(row.get("security_code") or "").strip()
+            if not name or not (edinet_code or corporate_number) or not security_code:
+                continue
+            identifiers = IssuerIdentifiers(
+                country_code="JP",
+                edinet_code=edinet_code or None,
+                japan_corporate_number=corporate_number or None,
+            )
+            # canonical_issuer_key enforces 13-digit JCN validity when present.
+            from v35.identity import canonical_issuer_key
+            issuer_id = canonical_issuer_key(identifiers)
+            issuer = Issuer(
+                issuer_id=issuer_id,
+                legal_name=name,
+                country_code="JP",
+                primary_ticker=security_code,
+            )
+            listing = Listing(
+                issuer_id=issuer_id,
+                ticker=security_code,
+                exchange_mic=None,
+                country_code="JP",
+                currency="JPY",
+                listing_type="EDINET_SECURITY_CODE",
+                is_primary=False,
+            )
+            evidence = SourceEvidence(
+                source_name="Japan FSA EDINET API v2",
+                source_url=source_url,
+                retrieved_at=retrieved_at,
+                document_type="EDINET_FILING_METADATA",
+                excerpt=str(row.get("document_description") or row.get("document_type_code") or "")[:500],
+            )
+            records.append(IssuerRecord(issuer, identifiers, listing, evidence))
+        return records
