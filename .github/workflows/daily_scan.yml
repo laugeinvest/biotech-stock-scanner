@@ -1,4 +1,4 @@
-name: Daily biotech email scan V31.0
+name: Daily biotech email scan V32.0
 
 'on':
   schedule:
@@ -32,7 +32,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt pypdf>=4.0
       - name: Run daily scan
         env:
           GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
@@ -42,7 +42,7 @@ jobs:
           MAX_CANDIDATES: "300"
           INTERNATIONAL_MAX_CANDIDATES: "200"
           SCANNER_STATE_DIR: .scanner_state
-          REPORT_CSV_PATH: biotech_daily_scan_v31.csv
+          REPORT_CSV_PATH: biotech_daily_scan_v32.csv
           FORCE_SCAN: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
           SCHEDULE_CRON: ${{ github.event.schedule || '' }}
         run: python daily_scan.py
@@ -56,9 +56,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: biotech-scan-v31-${{ github.run_number }}
+          name: biotech-scan-v32-${{ github.run_number }}
           path: |
-            biotech_daily_scan_v31.csv
+            biotech_daily_scan_v32.csv
             .scanner_state/history.json
           if-no-files-found: ignore
           retention-days: 30
