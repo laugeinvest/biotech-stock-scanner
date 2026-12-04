@@ -57,7 +57,7 @@ class ESEFIndexClient:
         entities = {
             str(item.get("id")): item
             for item in included
-            if isinstance(item, dict) and item.get("type") == "entity"
+            if isinstance(item, dict)
         }
         result = []
         for row in rows:
