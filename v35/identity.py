@@ -63,7 +63,7 @@ def canonical_issuer_key(ids: IssuerIdentifiers) -> str:
                 if not value.isdigit():
                     raise IdentityError("CIK must be numeric")
                 value = value.zfill(10)
-            elif namespace == "JP_CORP" and not re.fullmatch(r"\d{13}", value):
+            elif namespace == "JP_CORP" and not (value.isdigit() and len(value) == 13):
                 raise IdentityError("Japan corporate number must contain 13 digits")
             elif namespace == "UK_CH" and not re.fullmatch(r"[A-Z0-9]{8}", value):
                 raise IdentityError("Companies House number must contain 8 alphanumeric characters")
