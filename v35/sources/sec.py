@@ -113,3 +113,12 @@ class SecClient:
                 evidence=evidence,
             ))
         return records
+
+    @staticmethod
+    def sector_classification(submissions: dict[str, Any]):
+        """Classify an SEC submissions record using its SIC as a reviewable hint."""
+        from v35.classification import classify_sec_sic
+        return classify_sec_sic(
+            submissions.get("sic"),
+            submissions.get("sicDescription"),
+        )
