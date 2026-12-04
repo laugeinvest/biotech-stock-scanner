@@ -33,3 +33,5 @@ jobs:
         run: python -m unittest v35.tests.test_live_sources -v
       - name: Test live regional public and credentialed sources
         run: python -m unittest v35.tests.test_live_regional_sources -v
+      - name: Test live ESEF public filing index
+        run: python -m unittest v35.tests.test_live_esef_index -v
