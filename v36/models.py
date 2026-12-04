@@ -1,0 +1,62 @@
+"""Typed, auditable contracts for V36. Model output is not a verified fact."""
+from __future__ import annotations
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Optional
+import hashlib, json
+
+class EvidenceLevel(str, Enum):
+    VERIFIED = "VERIFIED"
+    PARTIAL = "PARTIAL"
+    UNVERIFIED = "UNVERIFIED"
+    UNKNOWN = "UNKNOWN"
+
+@dataclass(frozen=True)
+class EvidenceRef:
+    source: str
+    url: str
+    retrieved_at: str
+    published_at: Optional[str] = None
+    document_id: Optional[str] = None
+    content_hash: Optional[str] = None
+    @classmethod
+    def from_bytes(cls, source, url, payload: bytes, published_at=None, document_id=None):
+        return cls(source, url, datetime.now(timezone.utc).isoformat(), published_at, document_id, hashlib.sha256(payload).hexdigest())
+
+@dataclass(frozen=True)
+class Signal:
+    name: str
+    value: Optional[float]
+    direction: str
+    evidence_level: EvidenceLevel
+    confidence: float
+    evidence: tuple[EvidenceRef, ...] = ()
+    rationale: str = ""
+    as_of: str = ""
+    def __post_init__(self):
+        if self.direction not in {"POSITIVE", "NEGATIVE", "NEUTRAL", "UNKNOWN"}: raise ValueError("invalid signal direction")
+        if not 0 <= self.confidence <= 1: raise ValueError("confidence must be in [0,1]")
+        if self.evidence_level == EvidenceLevel.UNKNOWN and self.value is not None: raise ValueError("UNKNOWN signal cannot contain a factual value")
+
+@dataclass(frozen=True)
+class IntelligenceCard:
+    issuer_id: str
+    ticker: str
+    as_of: str
+    opportunity_score: Optional[float]
+    risk_score: Optional[float]
+    evidence_confidence: float
+    data_coverage: float
+    signals: tuple[Signal, ...] = ()
+    warnings: tuple[str, ...] = ()
+    methodology_version: str = "v36.0.0"
+    def __post_init__(self):
+        for score in (self.opportunity_score, self.risk_score):
+            if score is not None and not 0 <= score <= 100: raise ValueError("scores must be in [0,100]")
+        for ratio in (self.evidence_confidence, self.data_coverage):
+            if not 0 <= ratio <= 1: raise ValueError("coverage/confidence must be in [0,1]")
+
+def stable_signal_id(signal: Signal) -> str:
+    raw = json.dumps({"name":signal.name,"value":signal.value,"direction":signal.direction,"level":signal.evidence_level.value,"as_of":signal.as_of,"evidence":[e.content_hash or e.url for e in signal.evidence]}, sort_keys=True)
+    return hashlib.sha256(raw.encode()).hexdigest()[:24]
