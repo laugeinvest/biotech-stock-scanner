@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 5
     env:
       V35_LIVE_TESTS: "1"
+      COMPANIES_HOUSE_API_KEY: ${{ secrets.COMPANIES_HOUSE_API_KEY }}
+      EDINET_API_KEY: ${{ secrets.EDINET_API_KEY }}
     steps:
       - name: Checkout V35
         uses: actions/checkout@v4
@@ -29,3 +31,5 @@ jobs:
         run: python -m pip install -r v35/requirements.txt
       - name: Test live SEC and ClinicalTrials.gov APIs
         run: python -m unittest v35.tests.test_live_sources -v
+      - name: Test live regional public and credentialed sources
+        run: python -m unittest v35.tests.test_live_regional_sources -v
