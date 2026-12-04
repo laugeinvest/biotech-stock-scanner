@@ -31,8 +31,8 @@ class EdinetAdapterTest(unittest.TestCase):
 
     def test_parses_edinet_utf16_tab_delimited_xbrl_csv(self):
         buffer = BytesIO()
-        csv_text = "Element ID\\tContext ID\\tValue\\tUnit ID\\tDecimals\\n"
-        csv_text += "jpcrp_cor:Revenue\\tCurrentYearDuration\\t12345\\tJPY\\t0\\n"
+        csv_text = "Element ID\tContext ID\tValue\tUnit ID\tDecimals\n"
+        csv_text += "jpcrp_cor:Revenue\tCurrentYearDuration\t12345\tJPY\t0\n"
         with ZipFile(buffer, "w") as archive:
             archive.writestr("XBRL_TO_CSV/PublicDoc/facts.csv",
                              csv_text.encode("utf-16"))
