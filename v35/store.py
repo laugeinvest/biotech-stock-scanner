@@ -1,10 +1,11 @@
 """SQLite evidence store for issuer, listing, fact and source provenance records."""
 from __future__ import annotations
 import json, sqlite3
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Iterable
 from v35.core import Issuer, Listing, FinancialFact, SourceEvidence
+from v35.identity import IssuerIdentifiers, canonical_issuer_key
 
 SCHEMA = """
 PRAGMA foreign_keys=ON;
@@ -29,7 +30,7 @@ CREATE TABLE IF NOT EXISTS financial_facts (
  period_end TEXT, filing_date TEXT, status TEXT NOT NULL, evidence_id TEXT NOT NULL REFERENCES evidence(evidence_id),
  extraction_method TEXT NOT NULL, original_value TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_facts_issuer_metric ON financial_facts(issuer_id, metric, period_end);
+CREATE TABLE IF NOT EXISTS issuer_identifiers (\n namespace TEXT NOT NULL, identifier_value TEXT NOT NULL, issuer_id TEXT NOT NULL REFERENCES issuers(issuer_id),\n PRIMARY KEY(namespace, identifier_value)\n);\nCREATE INDEX IF NOT EXISTS idx_identifiers_issuer ON issuer_identifiers(issuer_id);\nCREATE INDEX IF NOT EXISTS idx_facts_issuer_metric ON financial_facts(issuer_id, metric, period_end);
 CREATE INDEX IF NOT EXISTS idx_listings_ticker ON listings(ticker);
 """
 
@@ -51,6 +52,70 @@ class EvidenceStore:
           lei=excluded.lei,cik=excluded.cik,primary_exchange=excluded.primary_exchange,
           primary_ticker=excluded.primary_ticker,website=excluded.website""", d)
         self.db.commit()
+
+    def upsert_identified_issuer(self, issuer: Issuer, identifiers: IssuerIdentifiers) -> str:
+        """Persist an issuer under its authoritative identity and reserve its identifiers.
+
+        Existing identifier-to-issuer conflicts are rejected; this method never
+        silently merges two issuer records. Listings are stored separately.
+        """
+        issuer_id = canonical_issuer_key(identifiers)
+        normalized_issuer = replace(
+            issuer,
+            issuer_id=issuer_id,
+            lei=(identifiers.lei or issuer.lei),
+            cik=(str(identifiers.cik).zfill(10) if identifiers.cik else issuer.cik),
+        )
+        identity_values = []
+        if identifiers.lei:
+            identity_values.append(("LEI", identifiers.lei.replace(" ", "").upper()))
+        if identifiers.cik:
+            identity_values.append(("CIK", str(identifiers.cik).strip().zfill(10)))
+        if identifiers.edinet_code:
+            identity_values.append(("EDINET", identifiers.edinet_code.strip().upper()))
+        if identifiers.japan_corporate_number:
+            identity_values.append(("JP_CORP", identifiers.japan_corporate_number.strip()))
+        if identifiers.companies_house_number:
+            identity_values.append(("UK_CH", identifiers.companies_house_number.strip().upper()))
+        if identifiers.sedar_issuer_id:
+            identity_values.append(("CA_SEDAR", identifiers.sedar_issuer_id.strip().upper()))
+        if identifiers.asx_issuer_code:
+            identity_values.append(("AU_ASX", identifiers.asx_issuer_code.strip().upper()))
+
+        try:
+            self.db.execute("BEGIN")
+            self.db.execute("""INSERT INTO issuers VALUES (?,?,?,?,?,?,?,?)
+              ON CONFLICT(issuer_id) DO UPDATE SET legal_name=excluded.legal_name,
+              country_code=excluded.country_code,lei=excluded.lei,cik=excluded.cik,
+              primary_exchange=excluded.primary_exchange,primary_ticker=excluded.primary_ticker,
+              website=excluded.website""",
+              (normalized_issuer.issuer_id, normalized_issuer.legal_name,
+               normalized_issuer.country_code, normalized_issuer.lei, normalized_issuer.cik,
+               normalized_issuer.primary_exchange, normalized_issuer.primary_ticker,
+               normalized_issuer.website))
+            for namespace, value in identity_values:
+                row = self.db.execute(
+                    "SELECT issuer_id FROM issuer_identifiers WHERE namespace=? AND identifier_value=?",
+                    (namespace, value),
+                ).fetchone()
+                if row and row[0] != issuer_id:
+                    raise ValueError(f"{namespace} identifier already belongs to {row[0]}")
+                self.db.execute(
+                    "INSERT OR IGNORE INTO issuer_identifiers(namespace,identifier_value,issuer_id) VALUES (?,?,?)",
+                    (namespace, value, issuer_id),
+                )
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return issuer_id
+
+    def issuer_id_for_identifier(self, namespace: str, value: str) -> str | None:
+        row = self.db.execute(
+            "SELECT issuer_id FROM issuer_identifiers WHERE namespace=? AND identifier_value=?",
+            (namespace.upper(), value.strip().upper()),
+        ).fetchone()
+        return row[0] if row else None
 
     def upsert_listing(self, listing: Listing):
         d = asdict(listing); d["is_primary"] = int(d["is_primary"])
