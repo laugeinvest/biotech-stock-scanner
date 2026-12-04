@@ -26,4 +26,38 @@ class EdinetAdapterTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             client.list_documents(date(2026, 12, 4))
 
+
+    def test_metadata_rows_convert_to_japan_issuer_records_with_jcn_identity(self):
+        rows = EdinetClient.biotech_filing_candidates({"results": [{
+            "docID": "S100TEST",
+            "docTypeCode": "120",
+            "edinetCode": "E01234",
+            "issuerEdinetCode": "E01234",
+            "secCode": "12340",
+            "JCN": "1234567890123",
+            "filerName": "Example Bio KK",
+            "docDescription": "Annual securities report",
+        }]})
+        records = EdinetClient.to_issuer_records(
+            rows, date(2026, 12, 4), "2026-12-04T12:00:00Z")
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0].issuer.issuer_id, "JP_CORP:1234567890123")
+        self.assertEqual(records[0].listing.ticker, "12340")
+        self.assertIsNone(records[0].listing.exchange_mic)
+        self.assertEqual(records[0].listing.currency, "JPY")
+        self.assertEqual(records[0].listing.listing_type, "EDINET_SECURITY_CODE")
+        self.assertIn("date=2026-12-04", records[0].evidence.source_url)
+
+    def test_edinet_code_is_fallback_identity_when_jcn_missing(self):
+        rows = [{"filer_name": "Example Bio KK", "edinet_code": "E01234",
+                 "security_code": "12340"}]
+        records = EdinetClient.to_issuer_records(rows, date(2026, 12, 4))
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0].issuer.issuer_id, "EDINET:E01234")
+
+    def test_invalid_jcn_metadata_is_skipped(self):
+        rows = [{"filer_name": "Example Bio KK", "edinet_code": "E01234",
+                 "corporate_number": "123", "security_code": "12340"}]
+        self.assertEqual(EdinetClient.to_issuer_records(rows, date(2026, 12, 4)), [])
+
 if __name__ == "__main__": unittest.main()
