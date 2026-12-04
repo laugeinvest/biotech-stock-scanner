@@ -6,6 +6,7 @@ V36 is developed on its own branch and does not replace V35 or the protected mai
 - **Sector classification:** separates direct product/pipeline evidence from indirect industry signals and adjacent medtech.
 - **Clinical trial sponsor linking:** normalized legal names and explicitly supplied aliases create review-required candidates only. Ambiguous names, missing sponsors and invalid source records are not silently assigned.
 - **Unified issuer profile:** combines sector classification, trial-link candidates, provenance-checked evidence and a transparent research-coverage gate.
+- **Instrument-level dilution:** records warrants, options, convertibles and other instruments without treating missing conversion terms as zero. Fully diluted shares are reported only when all active instruments are quantified and identifiers are not duplicated; expired and settled instruments are handled separately.
 - **Evidence discipline:** ticker/name-only matching, fuzzy sponsor attribution and unsupported source claims are excluded.
 
 ## Research readiness
