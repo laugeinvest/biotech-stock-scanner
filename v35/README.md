@@ -11,7 +11,7 @@ V35 is a modular research and evidence engine. It is not yet a production global
 - Fully diluted share count requires instrument-level reconciliation; filing keyword hits are not a share count.
 
 ## Current adapters and tested capabilities
-- **SEC EDGAR (live smoke-tested):** official exchange-listed issuer/security directory, CIK normalization, submissions and companyfacts retrieval. The directory is a US-listed seed universe, not a biotech-only universe.
+- **SEC EDGAR (live smoke-tested):** official exchange-listed issuer/security directory, CIK normalization, submissions and companyfacts retrieval. The directory is a US-listed seed universe, not a biotech-only universe. SEC SIC codes now produce cautious biopharma, biological-research and adjacent-medtech screening buckets; SIC is only a candidate signal and requires review.
 - **ClinicalTrials.gov API v2 (live smoke-tested):** sponsor search, trial normalization and conservative sponsor matching.
 - **Japan FSA EDINET API v2 (contract-tested):** date-based filing metadata retrieval and conversion into issuer/listing seed records. Japan Corporate Number is preferred for cross-registry identity; EDINET filer code is a fallback. Security codes are not guessed into exchange MICs. API key required; live EDINET ingestion has not yet been verified.
 - **Companies House (mock/contract-tested):** UK company search/profile/filing-history client; API key required. Live ingestion not yet verified.
