@@ -77,5 +77,5 @@ def asx_announcement_search_url(query: str) -> str:
     ASX's complete real-time ComNews feed is a separately provisioned data
     product; the public search UI is not represented as a bulk API here.
     """
-    base = "https://www.asx.com.au/markets/trade-our-cash-market/announcements"
+    base = "https://www.asx.com.au/markets/trade-our-cash-market/announcements.api"
     return base + ("?" + urlencode({"search": query}) if query else "")
