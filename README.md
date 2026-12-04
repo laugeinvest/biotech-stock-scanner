@@ -1,0 +1,38 @@
+# V35 Global Biotech Intelligence — isolated starter
+
+This folder is an isolated V35 development starter. It does not modify or replace V34.
+
+## Current verified baseline
+The 4 Dec 2026 V34 Actions artifact contained 388 rows: 300 United States and 88 Australia ASX.
+The reproducible 100-row audit used an 80/20 stratified sample. Its results are in
+`baseline_test3_report.md`. This is a data-quality audit of the existing artifact,
+not a fresh global scan and not a validation of clinical or financial truth.
+
+## First engineering priorities
+1. Global issuer master: canonical issuer ID, LEI/ISIN where available, primary listing,
+   exchange, country, share class, ADR/secondary listing links.
+2. Source adapters with explicit provenance and retrieval timestamps:
+   SEC EDGAR, ASX announcements/Appendix 4C, EDINET, ESEF/OAM/national OAMs,
+   SEDAR+, UK RNS/FCA, then additional exchanges.
+3. Normalized financial facts preserving original value, currency, period, units,
+   filing accession/document URL, and extraction method.
+4. Clinical-trial matching with exact sponsor/organization matching and a review queue
+   for ambiguous subsidiary or partner-sponsored studies.
+5. Dilution ledger: warrants, ATM, converts, offerings, expiry, strike, capacity,
+   drawn amount, source evidence; never infer fully diluted shares from keyword hits.
+6. Evidence-aware scoring: missing data is UNKNOWN, not zero; confidence and coverage
+   remain separate from opportunity score.
+7. Regression tests against original filings before V35 can supersede V34.
+
+## Run the baseline audit
+```bash
+python -m pip install pandas
+python v35_test3_audit.py --input biotech_daily_scan_v34.csv --out results
+```
+
+## Release gates
+- Do not claim global coverage until each market adapter has a verified issuer universe
+  and a filing retrieval test.
+- Do not publish cash runway unless cash and burn periods/currencies are comparable.
+- Do not label dilution as cleared unless instruments are reconciled to source documents.
+- Keep V34 production workflow unchanged until V35 passes the regression suite.
