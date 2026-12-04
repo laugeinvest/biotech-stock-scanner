@@ -111,9 +111,15 @@ class EvidenceStore:
         return issuer_id
 
     def issuer_id_for_identifier(self, namespace: str, value: str) -> str | None:
+        namespace = namespace.strip().upper()
+        normalized = value.strip().upper()
+        if namespace == "CIK" and normalized.isdigit():
+            normalized = normalized.zfill(10)
+        elif namespace == "LEI":
+            normalized = normalized.replace(" ", "")
         row = self.db.execute(
             "SELECT issuer_id FROM issuer_identifiers WHERE namespace=? AND identifier_value=?",
-            (namespace.upper(), value.strip().upper()),
+            (namespace, normalized),
         ).fetchone()
         return row[0] if row else None
 
