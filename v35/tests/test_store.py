@@ -2,6 +2,7 @@ import tempfile, unittest
 from pathlib import Path
 from v35.core import Issuer, Listing, SourceEvidence, FinancialFact, EvidenceStatus
 from v35.store import EvidenceStore
+from v35.identity import IssuerIdentifiers
 
 class EvidenceStoreTest(unittest.TestCase):
     def test_round_trip_issuer_listing_and_fact(self):
