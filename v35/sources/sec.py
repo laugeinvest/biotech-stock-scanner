@@ -40,3 +40,76 @@ class SecClient:
                          "primary_document": primary,
                          "url": f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-', '')}/{primary}"})
         return rows
+
+    def company_ticker_universe(self) -> list[dict[str, Any]]:
+        """Return SEC's official exchange-listed issuer/security directory.
+
+        This is a US-listed issuer seed universe, not a biotech-only universe.
+        Rows retain the SEC exchange label and are not silently classified as
+        biotech. Multiple tickers for one CIK remain separate listings.
+        """
+        raw = self._json("https://www.sec.gov/files/company_tickers_exchange.json")
+        rows = raw.get("data", []) if isinstance(raw, dict) else []
+        fields = raw.get("fields", []) if isinstance(raw, dict) else []
+        if not fields or not rows:
+            raise ValueError("SEC company_tickers_exchange.json has no fields or rows")
+        result = []
+        for row in rows:
+            item = dict(zip(fields, row))
+            ticker = item.get("ticker")
+            cik = item.get("cik")
+            title = item.get("name")
+            if not ticker or cik is None or not title:
+                continue
+            result.append({
+                "ticker": str(ticker).strip().upper(),
+                "cik": str(cik).strip().zfill(10),
+                "legal_name": str(title).strip(),
+                "exchange": str(item.get("exchange") or "").strip(),
+            })
+        return result
+
+    @staticmethod
+    def to_issuer_records(rows: list[dict[str, Any]], retrieved_at: str | None = None):
+        """Convert SEC directory rows to validated V35 issuer/listing records."""
+        from datetime import datetime, timezone
+        from v35.core import Issuer, Listing, SourceEvidence
+        from v35.identity import IssuerIdentifiers
+        from v35.universe import IssuerRecord
+
+        retrieved_at = retrieved_at or datetime.now(timezone.utc).isoformat()
+        exchange_mics = {
+            "Nasdaq": "XNAS",
+            "New York Stock Exchange": "XNYS",
+            "NYSE American": "XASE",
+            "NYSE Arca": "ARCX",
+            "Cboe BZX": "BATS",
+            "OTC": None,
+        }
+        records = []
+        for row in rows:
+            ticker = str(row.get("ticker") or "").strip().upper()
+            cik = str(row.get("cik") or "").strip()
+            name = str(row.get("legal_name") or row.get("name") or "").strip()
+            exchange = str(row.get("exchange") or "").strip()
+            if not ticker or not cik or not name:
+                continue
+            mic = exchange_mics.get(exchange)
+            issuer_id = "CIK:" + cik.zfill(10)
+            issuer = Issuer(issuer_id, name, "US", cik=cik.zfill(10),
+                            primary_exchange=mic, primary_ticker=ticker)
+            listing = Listing(issuer_id, ticker, mic, "US", "USD",
+                              listing_type="COMMON_EQUITY", is_primary=True)
+            evidence = SourceEvidence(
+                source_name="SEC EDGAR company_tickers_exchange.json",
+                source_url="https://www.sec.gov/files/company_tickers_exchange.json",
+                retrieved_at=retrieved_at,
+                document_type="OFFICIAL_ISSUER_LISTING_DIRECTORY",
+            )
+            records.append(IssuerRecord(
+                issuer=issuer,
+                identifiers=IssuerIdentifiers(country_code="US", cik=cik),
+                listing=listing,
+                evidence=evidence,
+            ))
+        return records
