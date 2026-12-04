@@ -34,6 +34,36 @@ class PersistIssuerRecordsTests(unittest.TestCase):
             self.assertEqual(store.issuer_id_for_identifier("CIK", "1234"), "CIK:0000001234")
             store.close()
 
+    def test_conflicting_duplicate_name_is_not_persisted_under_valid_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = EvidenceStore(Path(tmp) / "v35.sqlite")
+            valid = self.make_record("BIO", "XNAS", "Class A")
+            conflicting = IssuerRecord(
+                Issuer("temporary", "Different Legal Company", "US", primary_ticker="FAKE"),
+                IssuerIdentifiers(country_code="US", cik="1234"),
+                Listing("temporary", "FAKE", "XNYS", "US", "USD", "Class A",
+                        "COMMON_EQUITY", False),
+                SourceEvidence("SEC EDGAR", "https://www.sec.gov/other",
+                               "2026-12-04T00:00:00Z"),
+            )
+            report = persist_issuer_records(store, [valid, conflicting])
+            self.assertEqual(len(report.rejected_records), 1)
+            self.assertEqual(report.persisted_issuers, 1)
+            self.assertEqual(report.persisted_listings, 1)
+            self.assertEqual(store.issuer_for_ticker("FAKE"), [])
+            store.close()
+
+    def test_identical_evidence_is_counted_once_for_multiple_listings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = EvidenceStore(Path(tmp) / "v35.sqlite")
+            report = persist_issuer_records(store, [
+                self.make_record("BIO", "XNAS", "Class A"),
+                self.make_record("BIO.B", "XNYS", "Class A"),
+            ])
+            self.assertEqual(report.persisted_listings, 2)
+            self.assertEqual(report.persisted_evidence, 1)
+            store.close()
+
     def test_invalid_identity_is_reported_not_persisted(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = EvidenceStore(Path(tmp) / "v35.sqlite")
