@@ -92,3 +92,62 @@ def match_trial_sponsor(issuer: Issuer, study: ClinicalStudyLead) -> SponsorMatc
         status="NO_MATCH"
         warning="No conservative sponsor-name match"
     return SponsorMatch(issuer.issuer_id,study.nct_id,status,round(similarity,4),warning)
+
+
+class ClinicalTrialsClient:
+    """Read-only ClinicalTrials.gov API v2 sponsor search with bounded pagination."""
+    API_URL="https://clinicaltrials.gov/api/v2/studies"
+
+    def __init__(self,timeout: int=30,opener=None,max_response_bytes: int=25_000_000):
+        if not isinstance(timeout,int) or timeout<=0:
+            raise ValueError("timeout must be a positive integer")
+        if not isinstance(max_response_bytes,int) or max_response_bytes<=0:
+            raise ValueError("max_response_bytes must be positive")
+        self.timeout=timeout
+        self.opener=opener
+        self.max_response_bytes=max_response_bytes
+
+    def search_sponsor(self,sponsor_query: str,page_size: int=1000,max_pages: int=20) -> tuple[ClinicalStudyLead,...]:
+        import json
+        from urllib.parse import urlencode
+        from urllib.request import Request,urlopen
+        if not isinstance(sponsor_query,str) or not sponsor_query.strip():
+            raise ValueError("sponsor query must be non-empty")
+        if not isinstance(page_size,int) or isinstance(page_size,bool) or not 1<=page_size<=1000:
+            raise ValueError("page_size must be between 1 and 1000")
+        if not isinstance(max_pages,int) or isinstance(max_pages,bool) or max_pages<=0:
+            raise ValueError("max_pages must be a positive integer")
+        leads=[]
+        token=None
+        seen_tokens=set()
+        opener=self.opener or urlopen
+        for _ in range(max_pages):
+            params={"query.spons":sponsor_query.strip(),"pageSize":page_size,"format":"json","countTotal":"true"}
+            if token:
+                params["pageToken"]=token
+            request=Request(self.API_URL+"?"+urlencode(params),
+                headers={"User-Agent":"V36 biotech scanner; read-only ClinicalTrials.gov client"})
+            response=opener(request,timeout=self.timeout)
+            try:
+                payload_bytes=response.read(self.max_response_bytes+1)
+            finally:
+                close=getattr(response,"close",None)
+                if callable(close):
+                    close()
+            if len(payload_bytes)>self.max_response_bytes:
+                raise ValueError("ClinicalTrials.gov response exceeds configured size limit")
+            try:
+                payload=json.loads(payload_bytes)
+            except (UnicodeDecodeError,json.JSONDecodeError) as exc:
+                raise ValueError("ClinicalTrials.gov returned invalid JSON") from exc
+            if not isinstance(payload,dict) or not isinstance(payload.get("studies",[]),list):
+                raise ValueError("ClinicalTrials.gov response has unexpected shape")
+            leads.extend(normalize_clinical_study(study) for study in payload.get("studies",[]))
+            next_token=payload.get("nextPageToken")
+            if not next_token:
+                break
+            if next_token in seen_tokens:
+                raise ValueError("ClinicalTrials.gov repeated a pagination token")
+            seen_tokens.add(next_token)
+            token=next_token
+        return tuple(leads)
