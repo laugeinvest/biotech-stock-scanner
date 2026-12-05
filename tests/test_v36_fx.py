@@ -59,3 +59,12 @@ def test_same_currency_needs_no_fx_rate():
 def test_fx_rate_rejects_non_positive_values():
     with pytest.raises(ValueError,match="positive"):
         fx(rate="0")
+
+
+def test_batch_conversion_quarantines_duplicate_same_day_rates():
+    from v36.fx import convert_financial_facts
+    source=fact()
+    rates=(fx("1.10"),fx("1.11"))
+    result=convert_financial_facts((source,),rates,"USD")
+    assert result[0].status=="AMBIGUOUS_RATE"
+    assert result[0].converted_value is None
