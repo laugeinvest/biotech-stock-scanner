@@ -123,14 +123,18 @@ def select_cash_and_operating_flow(
 
     restricted_value = None
     if restricted:
-        # Multiple current/noncurrent components may be distinct; only sum when
-        # their concepts are unique and both are explicitly reported.
+        # Multiple current/noncurrent components are distinct categories.
+        # Within each concept/context, prefer the most precise reported fact.
         by_concept = {}
         for fact in restricted:
             by_concept.setdefault(fact.name, []).append(fact)
-        if all(len(items) == 1 for items in by_concept.values()):
-            restricted_value = sum(float(items[0].value) for items in by_concept.values())
-        else:
+        try:
+            selected_restricted = [
+                _select_unique(items, f"restricted cash {concept}")
+                for concept, items in by_concept.items()
+            ]
+            restricted_value = sum(float(fact.value) for fact in selected_restricted)
+        except LookupError:
             warnings.append("RESTRICTED_CASH_AMBIGUOUS_NOT_AGGREGATED")
 
     return SelectedFinancialFacts(
