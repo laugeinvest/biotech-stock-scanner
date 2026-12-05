@@ -198,3 +198,16 @@ def test_clinical_trials_client_rejects_invalid_runtime_configuration(kwargs):
     from v36.clinical_trials import ClinicalTrialsClient
     with pytest.raises((TypeError,ValueError)):
         ClinicalTrialsClient(**kwargs)
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda data: data["protocolSection"]["identificationModule"]["organization"].update({"fullName": 42}),
+    lambda data: data["protocolSection"]["statusModule"].update({"overallStatus": []}),
+    lambda data: data["protocolSection"]["statusModule"].update({"startDateStruct": "2026-01-01"}),
+    lambda data: data["protocolSection"]["statusModule"]["startDateStruct"].update({"date": 20260101}),
+])
+def test_normalizer_rejects_malformed_sponsor_and_status_metadata(mutate):
+    data = study()
+    mutate(data)
+    with pytest.raises(ValueError):
+        normalize_clinical_study(data)
