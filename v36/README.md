@@ -322,3 +322,4 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Global discovery now persists all adjusted source-coverage records in one SQLite transaction. Invalid or duplicate coverage entries are rejected before writes, preventing partially updated coverage dashboards.
 - Scheduler history is keyed through unambiguous source names, validates persisted timezone-aware timestamps, and rejects future or malformed attempts instead of silently suppressing refreshes.
 - Adapter batches must come from the configured official source host and cannot claim a retrieval timestamp in the future.
+- Issuer profiles apply a strict point-in-time cutoff: financial facts and FX rates retrieved after the profile's `as_of` date are excluded, as are later ClinicalTrials.gov study snapshots and later source-coverage observations. This prevents backtests and historical cards from leaking future information.
