@@ -36,7 +36,7 @@ def extract_dart_xbrl_members(
                     path.is_absolute()
                     or not path.parts
                     or ".." in path.parts
-                    or "\\\\" in item.filename
+                    or "\\" in item.filename
                     or any(ord(char) < 0x20 for char in item.filename)
                 ):
                     raise ValueError("DART archive contains an unsafe member path")
