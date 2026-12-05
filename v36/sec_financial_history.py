@@ -99,6 +99,8 @@ def estimate_sec_cash_runway(history: SecFinancialHistory, quarters_required: in
     cash=history.cash_balance
     if cash is None:
         return SecRunwayEstimate(None,"UNKNOWN",None,None,None,0,"Cash balance is missing")
+    if cash.value < 0:
+        return SecRunwayEstimate(None,"INVALID_CASH_BALANCE",cash.unit,cash.as_of,None,0,"Cash balance is negative and requires source review")
     if cash.unit not in {"USD","EUR","GBP","CAD","AUD","JPY","KRW","CNY","CHF"}:
         return SecRunwayEstimate(None,"INCOMPARABLE",cash.unit,cash.as_of,None,0,"Cash currency is not supported")
     rows=sorted((item for item in history.operating_cash_flow_quarters if item.unit==cash.unit),key=lambda x:x.end)
@@ -119,4 +121,4 @@ def estimate_sec_cash_runway(history: SecFinancialHistory, quarters_required: in
     monthly_burn=-average/Decimal("3")
     months=(cash.value/monthly_burn).quantize(Decimal("0.1"))
     return SecRunwayEstimate(months,"ESTIMATED_UNVERIFIED",cash.unit,cash.as_of,recent[-1].end,
-        len(recent),"Indicative only: SEC extraction and accounting interpretation remain unverified; uses average quarterly operating cash flow")
+        len(recent),"Indicative only: SEC extraction and accounting interpretation remain unverified; uses average quarterly operating cash flow. "+cash.warning)
