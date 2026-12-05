@@ -124,6 +124,9 @@ def estimate_sec_cash_runway(history: SecFinancialHistory, quarters_required: in
         flow_label="free cash flow"
     else:
         rows=sorted((item for item in history.operating_cash_flow_quarters if item.unit==cash.unit),key=lambda x:x.end)
+        if rows and rows[-1].end>cash.as_of:
+            return SecRunwayEstimate(None,"INCOMPARABLE",cash.unit,cash.as_of,rows[-1].end,
+                len(rows),"Latest available cash-flow quarter ends after the cash-balance date")
         if len(rows)<quarters_required:
             return SecRunwayEstimate(None,"INSUFFICIENT_HISTORY",cash.unit,cash.as_of,
                 rows[-1].end if rows else None,len(rows),"Not enough comparable quarterly operating cash-flow facts")
