@@ -47,11 +47,17 @@ def run_global_discovery(registry: SourceRegistry,store: V36Store,
     result=run_due_sources(registry,last_attempts,now)
     universe=build_global_universe(result.batches)
     adjusted={(item.source_name,item.market):item for item in universe.source_coverage}
-    persisted_coverage=[]
-    for coverage in result.coverage:
-        persisted=adjusted.get((coverage.source_name,coverage.market),coverage)
-        store.save_coverage(persisted)
-        persisted_coverage.append(persisted)
+    persisted_coverage=[
+        adjusted.get((coverage.source_name,coverage.market),coverage)
+        for coverage in result.coverage
+    ]
+    save_coverages=getattr(store,"save_coverages",None)
+    if callable(save_coverages):
+        coverage_saved=save_coverages(tuple(persisted_coverage))
+    else:
+        for coverage in persisted_coverage:
+            store.save_coverage(coverage)
+        coverage_saved=len(persisted_coverage)
     provenance_by_issuer={}
     for batch in result.batches:
         for issuer in batch.issuers:
@@ -105,5 +111,5 @@ def run_global_discovery(registry: SourceRegistry,store: V36Store,
         )
         profiles_saved=len(profiles)
     return GlobalDiscoveryRun(
-        universe,len(result.coverage),tuple(errors),skipped,saved,identifiers_saved,
+        universe,coverage_saved,tuple(errors),skipped,saved,identifiers_saved,
         clinical_result,clinical_result_id,profiles_saved)
