@@ -38,7 +38,7 @@ def _require_canonical_iso_date(value, field_name):
     try:
         parsed = date.fromisoformat(value)
     except ValueError as exc:
-        raise ValueError(f"{field_name} date must be an ISO calendar date") from exc
+        raise ValueError(f"{field_name} date must be a canonical ISO calendar date") from exc
     if parsed.isoformat() != value:
         raise ValueError(f"{field_name} date must use canonical YYYY-MM-DD format")
 
