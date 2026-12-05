@@ -14,6 +14,7 @@ class FinancingTermClueTests(unittest.TestCase):
         atm = [item for item in clues if item.category == "ATM"]
         self.assertTrue(atm)
         self.assertTrue(any(item.amount_text and "55.9 million" in item.amount_text for item in atm))
+        self.assertTrue(any(item.amount_qualifier == "remaining for future offerings" for item in atm))
         self.assertTrue(any("remaining for future offerings" in item.lifecycle_clues for item in atm))
         self.assertTrue(all(item.status == "REQUIRES_PRIMARY_EXHIBIT_AND_SUBSEQUENT_FILING_REVIEW" for item in atm))
 
