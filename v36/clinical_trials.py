@@ -205,10 +205,20 @@ class ClinicalTrialsClient:
                 payload=json.loads(payload_bytes)
             except (UnicodeDecodeError,json.JSONDecodeError) as exc:
                 raise ValueError("ClinicalTrials.gov returned invalid JSON") from exc
-            if not isinstance(payload,dict) or not isinstance(payload.get("studies",[]),list):
-                raise ValueError("ClinicalTrials.gov response has unexpected shape")
-            leads.extend(normalize_clinical_study(study) for study in payload.get("studies",[]))
+            if not isinstance(payload,dict) or "studies" not in payload or not isinstance(payload["studies"],list):
+                raise ValueError("ClinicalTrials.gov response must contain a studies list")
+            if "totalCount" in payload and (
+                not isinstance(payload["totalCount"], int)
+                or isinstance(payload["totalCount"], bool)
+                or payload["totalCount"] < 0
+            ):
+                raise ValueError("ClinicalTrials.gov totalCount must be a non-negative integer")
+            leads.extend(normalize_clinical_study(study) for study in payload["studies"])
             next_token=payload.get("nextPageToken")
+            if next_token is not None and (
+                not isinstance(next_token, str) or not next_token.strip()
+            ):
+                raise ValueError("ClinicalTrials.gov nextPageToken must be a non-empty string")
             if not next_token:
                 break
             if _ + 1 >= max_pages:
