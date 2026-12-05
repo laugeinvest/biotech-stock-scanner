@@ -43,3 +43,20 @@ def test_profile_uses_latest_period_debt_and_share_count_candidates():
     assert result.debt_candidates[0].fact.value==Decimal("80")
     assert len(result.share_count_candidates)==1
     assert result.share_count_candidates[0].fact.value==Decimal("1000000")
+
+def test_financial_history_quality_flags_stale_cash_and_unsupported_currency():
+    from dataclasses import replace
+    from v36.sec_financial_history import financial_history_quality_checks
+    base=build_sec_financial_history((
+        fact("CashAndCashEquivalentsAtCarryingValue","100","2026-03-31",None,"cash",unit="XXX"),
+        fact("NetCashProvidedByUsedInOperatingActivities","-20","2026-09-30","2026-07-01","cfo"),
+    ))
+    flags=financial_history_quality_checks(base)
+    assert "CASH_BALANCE_OLDER_THAN_LATEST_CASH_FLOW" in flags
+    assert "CASH_CURRENCY_NOT_SUPPORTED_FOR_RUNWAY" in flags
+
+def test_quality_checks_are_empty_for_minimal_noncontradictory_history():
+    from v36.sec_financial_history import financial_history_quality_checks
+    result=build_sec_financial_history((fact("CashAndCashEquivalentsAtCarryingValue","100","2026-09-30"),))
+    # Missing metrics are already represented as coverage warnings, not contradictory-data flags.
+    assert financial_history_quality_checks(result)==()
