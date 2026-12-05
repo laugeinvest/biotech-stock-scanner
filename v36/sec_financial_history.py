@@ -50,3 +50,29 @@ def build_sec_financial_history(facts: tuple[SecXbrlFact,...]) -> SecFinancialHi
     coverage="PARTIAL" if warnings else "CANDIDATES_AVAILABLE_REVIEW_REQUIRED"
     return SecFinancialHistory(cik,cash,operating,free,operating_trend,fcf_trend,
         debt,shares,len(facts),coverage,tuple(warnings))
+
+
+def financial_history_quality_checks(history: SecFinancialHistory) -> tuple[str,...]:
+    """Return deterministic review flags; never promote extracted candidates to verified facts."""
+    flags=[]
+    if not history.cik:
+        flags.append("MISSING_CIK")
+    if history.cash_balance is not None and history.cash_balance.as_of < max(
+        (item.end for item in history.operating_cash_flow_quarters), default=history.cash_balance.as_of
+    ):
+        flags.append("CASH_BALANCE_OLDER_THAN_LATEST_CASH_FLOW")
+    if history.cash_balance is not None and history.cash_balance.unit not in {
+        "USD","EUR","GBP","CAD","AUD","JPY","KRW","CNY","CHF"
+    }:
+        flags.append("CASH_CURRENCY_NOT_SUPPORTED_FOR_RUNWAY")
+    if history.debt_candidates:
+        debt_units={item.fact.unit for item in history.debt_candidates}
+        if len(debt_units)>1:
+            flags.append("DEBT_CANDIDATES_HAVE_MIXED_CURRENCIES")
+    if history.share_count_candidates:
+        share_dates={item.fact.end for item in history.share_count_candidates}
+        if len(share_dates)>1:
+            flags.append("SHARE_COUNT_CANDIDATES_HAVE_MIXED_DATES")
+    if history.free_cash_flow_quarters and not history.operating_cash_flow_quarters:
+        flags.append("FCF_WITHOUT_OPERATING_CASH_FLOW_HISTORY")
+    return tuple(flags)
