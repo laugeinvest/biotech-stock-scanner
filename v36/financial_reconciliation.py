@@ -86,7 +86,7 @@ def reconcile_financial_facts(
     if len(currencies) != 1 or len(units) != 1:
         return FinancialFactResolution(
             issuer_id, concept, "INCOMPARABLE", period_end, None, None, None,
-            len(rows), len(source_urls), source_urls, verified,
+            len(rows), independent_source_count, source_urls, verified,
             "Observations use different currencies or units; no implicit conversion is allowed",
         )
 
@@ -105,7 +105,7 @@ def reconcile_financial_facts(
     warning = (
         "Matching values across sources are corroboration, not proof of accounting correctness"
         if status == "CORROBORATED"
-        else "Only one distinct source URL is available; independent corroboration is absent"
+        else "Only one distinct source identity is available; independent corroboration is absent"
     )
     if not verified:
         warning += "; at least one source observation remains unverified"
