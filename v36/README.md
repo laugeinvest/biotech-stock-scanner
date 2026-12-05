@@ -145,3 +145,10 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Identical NCT records are deduplicated; conflicting records for one NCT ID are quarantined.
 - Sponsor matching can consider declared aliases but remains a review lead, never proof of a subsidiary or legal sponsor relationship.
 - Issuer profiles now omit explicit `NO_MATCH` and `UNKNOWN` sponsor results and add a manual verification warning to every attached clinical-trial link.
+
+
+## Persistent issuer profile snapshots
+- `v36.store.V36Store.save_issuer_profile` stores the complete unified issuer profile as deterministic JSON, including nested clinical links, financial candidates, source coverage and warnings.
+- Snapshots are content-addressed by issuer, as-of date and canonical payload; saving an identical snapshot is idempotent.
+- `issuer_profile_rows` supports retrieval by issuer ID and preserves Decimal/date/enum values as explicit JSON strings/values.
+- This is a persistence layer only: live source orchestration and profile construction still need to be wired into the scheduled scanner before daily global profiles are produced.
