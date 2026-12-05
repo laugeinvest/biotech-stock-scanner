@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import Optional
 import hashlib, json
 from math import isfinite
+from .currencies import is_iso4217_currency
 
 class EvidenceLevel(str, Enum):
     VERIFIED = "VERIFIED"
@@ -76,8 +77,10 @@ class FinancialFact:
     unit: str = "currency"
     verified: bool = False
     def __post_init__(self):
-        if not self.currency or not self.source_url or not self.source_name:
-            raise ValueError("currency and source provenance are required")
+        if not is_iso4217_currency(self.currency):
+            raise ValueError("currency must be a recognized ISO 4217 code")
+        if not self.source_url.startswith("https://") or not self.source_name.strip():
+            raise ValueError("HTTPS source URL and source name are required")
         if not self.value.is_finite():
             raise ValueError("financial fact value must be finite")
         if self.value < 0 and self.unit == "cash":
