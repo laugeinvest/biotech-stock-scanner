@@ -92,7 +92,7 @@ def test_identifier_rejects_non_string_identity_fields(kwargs):
 
 def test_identifier_rejects_noncanonical_validity_date():
     with pytest.raises(ValueError, match="canonical"):
-        identifier(valid_from="2026-1-2")
+        identifier(valid_from="20261201")
 
 
 @pytest.mark.parametrize("namespace,value", [
