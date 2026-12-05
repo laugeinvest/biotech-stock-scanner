@@ -12,7 +12,8 @@ def test_cash_balance_uses_instant_fact_and_prefers_unrestricted_concept():
     rows=(fact("CashAndCashEquivalentsAtCarryingValue","100","2026-09-30"),
           fact("CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents","120","2026-09-30"),
           fact("CashAndCashEquivalentsAtCarryingValue","90","2026-06-30"),
-          fact("CashAndCashEquivalentsAtCarryingValue","999","2026-09-30","2026-01-01"))
+          fact("CashAndCashEquivalentsAtCarryingValue","999","2026-09-30","2026-01-01"),
+          fact("CashAndCashEquivalentsAtCarryingValue","500","2026-09-30",unit="shares"))
     result=select_latest_cash_balance(rows)
     assert result is not None and result.value==Decimal("100")
     assert result.concept=="CashAndCashEquivalentsAtCarryingValue"
