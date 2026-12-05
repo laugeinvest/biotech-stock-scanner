@@ -198,4 +198,34 @@ class StoreTests(unittest.TestCase):
 if __name__=="__main__":
     unittest.main()
 
+    def test_clinical_enrichment_snapshot_roundtrip_is_deterministic(self):
+        from v36.clinical_enrichment import (
+            ClinicalIssuerCoverage, ClinicalTrialsEnrichment,
+        )
+        with tempfile.TemporaryDirectory() as d:
+            store=V36Store(Path(d)/"clinical.db")
+            enrichment=ClinicalTrialsEnrichment(
+                studies=(),
+                sponsor_matches=(),
+                coverage=(ClinicalIssuerCoverage(
+                    "issuer-1","SUCCESS",0,0,()),),
+                conflicted_study_ids=(),
+                errors=(),
+            )
+            first=store.save_clinical_enrichment(enrichment,"2026-12-05")
+            second=store.save_clinical_enrichment(enrichment,"2026-12-05")
+            self.assertEqual(first,second)
+            rows=store.clinical_enrichment_rows("2026-12-05")
+            self.assertEqual(len(rows),1)
+            self.assertEqual(rows[0]["run_id"],first)
+            self.assertEqual(rows[0]["payload"]["coverage"][0]["issuer_id"],"issuer-1")
+            store.close()
 
+    def test_clinical_enrichment_snapshot_rejects_invalid_date(self):
+        from v36.clinical_enrichment import ClinicalTrialsEnrichment
+        with tempfile.TemporaryDirectory() as d:
+            store=V36Store(Path(d)/"clinical-invalid.db")
+            with self.assertRaises(ValueError):
+                store.save_clinical_enrichment(
+                    ClinicalTrialsEnrichment((),(),(),(),()),"not-a-date")
+            store.close()
