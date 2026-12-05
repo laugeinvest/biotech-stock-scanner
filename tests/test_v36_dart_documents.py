@@ -82,3 +82,35 @@ def test_dart_parser_rejects_empty_or_wrongly_typed_members():
         parse_dart_xbrl_members(
             {"one.xbrl": "not bytes"}, "20261205000001"
         )
+
+
+def test_dart_client_end_to_end_downloads_archive_and_parses_fact_with_provenance():
+    from v36.dart import DartClient
+
+    xml = b"""<xbrl xmlns="http://www.xbrl.org/2003/instance">
+      <context id="c1"><entity><identifier scheme="https://example.test">1</identifier></entity>
+        <period><instant>2026-09-30</instant></period></context>
+      <unit id="KRW"><measure>iso4217:KRW</measure></unit>
+      <example:cash xmlns:example="urn:example:taxonomy" contextRef="c1" unitRef="KRW">12345</example:cash>
+    </xbrl>"""
+    payload = _archive([("reports/main.xbrl", xml)])
+
+    class Response:
+        def read(self, size=-1):
+            return payload
+        def close(self):
+            pass
+
+    seen = []
+    client = DartClient(
+        "runtime-secret",
+        opener=lambda request, timeout: (seen.append(request.full_url) or Response()),
+    )
+    documents = client.parse_filing_xbrl("20261205000001")
+
+    assert len(documents) == 1
+    assert documents[0].facts[0].raw_value == "12345"
+    assert "rcept_no=20261205000001" in seen[0]
+    assert documents[0].facts[0].source_url.endswith(
+        "?rcept_no=20261205000001#reports/main.xbrl"
+    )
