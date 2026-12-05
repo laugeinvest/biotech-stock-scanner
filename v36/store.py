@@ -223,10 +223,19 @@ class V36Store:
 
     def save_issuer_profiles(self,profiles):
         """Persist a batch of profile snapshots in one SQLite transaction."""
+        from .issuer_profile import IssuerProfile
+        if not isinstance(profiles, (tuple, list)):
+            raise TypeError("issuer profiles must be a tuple or list")
         prepared=[]
+        seen_issuers=set()
         for profile in profiles:
-            if not isinstance(getattr(profile,"issuer_id",None),str) or not profile.issuer_id.strip():
+            if not isinstance(profile, IssuerProfile):
+                raise TypeError("every profile must be an IssuerProfile")
+            if not isinstance(profile.issuer_id,str) or not profile.issuer_id.strip():
                 raise ValueError("issuer profile requires issuer_id")
+            if profile.issuer_id in seen_issuers:
+                raise ValueError("profile batch contains duplicate issuer IDs")
+            seen_issuers.add(profile.issuer_id)
             _require_canonical_iso_date(getattr(profile,"as_of",None),"issuer profile as_of")
             payload_json=json.dumps(_json_value(profile),sort_keys=True,separators=(",",":"),allow_nan=False)
             profile_id=hashlib.sha256(
