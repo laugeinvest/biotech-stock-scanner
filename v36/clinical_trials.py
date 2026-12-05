@@ -19,12 +19,12 @@ class ClinicalStudyLead:
     overall_status: str | None
     start_date: str | None
     primary_completion_date: str | None
-    last_update_submitted: str | None
-    study_first_submitted: str | None
     conditions: tuple[str,...]
     interventions: tuple[str,...]
     source_url: str
     retrieved_at: datetime
+    last_update_submitted: str | None = None
+    study_first_submitted: str | None = None
 
 @dataclass(frozen=True)
 class SponsorMatch:
