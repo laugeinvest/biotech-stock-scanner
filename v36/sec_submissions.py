@@ -1,4 +1,7 @@
-"""SEC EDGAR submissions-history reader for a known CIK."""
+"""SEC EDGAR submissions-history reader for a known CIK.
+
+Filing archive URLs use the unpadded numeric CIK path and full accession number.
+"""
 from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
