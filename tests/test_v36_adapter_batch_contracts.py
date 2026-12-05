@@ -42,3 +42,28 @@ def test_adapter_batch_rejects_untyped_issuers_and_warnings():
     with pytest.raises(TypeError, match="tuple of strings"):
         AdapterBatch("Official Registry", "US", NOW,
                      "https://registry.example", (), ["warning"])
+
+
+
+def test_adapter_batch_defaults_discovered_count_to_accepted_plus_rejected():
+    batch = AdapterBatch(
+        "Official Registry", "US", NOW, "https://registry.example",
+        (Issuer("issuer-1", "Example Bio", "US"),),
+        rejected_records=2,
+    )
+    assert batch.discovered_records == 3
+    assert batch.rejected_records == 2
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"discovered_records": 0},
+    {"discovered_records": 1, "rejected_records": 1},
+    {"rejected_records": -1},
+    {"rejected_records": True},
+])
+def test_adapter_batch_rejects_inconsistent_discovery_counts(kwargs):
+    with pytest.raises(ValueError, match="discovered_records|rejected_records"):
+        AdapterBatch(
+            "Official Registry", "US", NOW, "https://registry.example",
+            (Issuer("issuer-1", "Example Bio", "US"),), **kwargs,
+        )
