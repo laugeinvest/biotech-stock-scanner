@@ -1,7 +1,7 @@
-"""Conservative structured clues for financing terms in SEC filing text.
+"""Conservative phrase-level financing clues from SEC filing text.
 
-Amounts and lifecycle phrases are evidence snippets only. They are never treated
-as verified available capacity or an active instrument without exhibit review.
+Amounts are emitted only when tied to an explicit financing qualifier in the
+same sentence. These remain review clues, never verified remaining capacity.
 """
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ class FinancingTermClue:
     category: str
     anchor: str
     amount_text: str | None
+    amount_qualifier: str | None
     lifecycle_clues: tuple[str, ...]
     excerpt: str
     status: str = "REQUIRES_PRIMARY_EXHIBIT_AND_SUBSEQUENT_FILING_REVIEW"
@@ -46,16 +47,23 @@ _ANCHORS = {
     "EQUITY_FACILITY": r"equity line of credit|standby equity purchase agreement|committed equity facility",
     "OFFERING": r"registered direct offering|underwritten public offering|private placement",
 }
-_AMOUNT = re.compile(
-    r"(?<![A-Za-z])(?:US\s*)?\$\s*\d[\d,]*(?:\.\d+)?\s*"
-    r"(?:billion|million|thousand|bn|mm|m|k)?",
-    re.IGNORECASE,
+_MONEY = r"\$\s*\d[\d,]*(?:\.\d+)?\s*(?:billion|million|thousand|bn|mm|m|k)"
+_AMOUNT_PHRASES = (
+    ("remaining for future offerings", re.compile(
+        rf"remaining for future offerings(?: of)?\s*(?:approximately\s*)?({_MONEY})", re.I)),
+    ("aggregate offering price", re.compile(
+        rf"aggregate offering price(?: of)?\s*(?:up to\s*)?(?:approximately\s*)?({_MONEY})", re.I)),
+    ("up to", re.compile(rf"up to\s*(?:approximately\s*)?({_MONEY})", re.I)),
+    ("principal amount", re.compile(rf"principal amount(?: of)?\s*({_MONEY})", re.I)),
+    ("gross proceeds", re.compile(rf"gross proceeds(?: of)?\s*({_MONEY})", re.I)),
+    ("conversion price", re.compile(rf"conversion price(?: of)?\s*({_MONEY})", re.I)),
+    ("exercise price", re.compile(rf"exercise price(?: of)?\s*({_MONEY})", re.I)),
 )
 _LIFECYCLE = re.compile(
     r"terminated|termination|expired|expiration|suspended|resumed|"
     r"remaining for future offerings|available for future sales|"
     r"entered into|effective as of|amended and restated",
-    re.IGNORECASE,
+    re.I,
 )
 
 
@@ -65,39 +73,59 @@ def _text(source: str) -> str:
     return re.sub(r"\s+", " ", " ".join(parser.parts))
 
 
+def _sentences(text: str):
+    # SEC HTML tables often lack punctuation; use punctuation boundaries while
+    # retaining a bounded fallback around each anchor.
+    for match in re.finditer(r"[^.!?;]{1,1200}[.!?;]?", text):
+        sentence = match.group(0).strip()
+        if sentence:
+            yield sentence
+
+
 def extract_financing_term_clues(
     source: str, *, window_chars: int = 1800, max_per_category: int = 8
 ) -> tuple[FinancingTermClue, ...]:
-    """Extract nearby amount/lifecycle phrases, retaining review-only status."""
+    """Extract qualified amount phrases and lifecycle clues near financing anchors."""
     if not isinstance(source, str) or not source.strip():
         raise ValueError("source must be non-empty filing HTML or text")
     if window_chars < 100 or max_per_category < 1:
         raise ValueError("window_chars must be >= 100 and max_per_category >= 1")
     text = _text(source)
+    sentence_list = list(_sentences(text))
     output: list[FinancingTermClue] = []
     for category, pattern in _ANCHORS.items():
-        seen: set[tuple[str, tuple[str, ...]]] = set()
+        seen: set[tuple[str, str, tuple[str, ...]]] = set()
         count = 0
-        for match in re.finditer(pattern, text, flags=re.IGNORECASE):
-            start = max(0, match.start() - window_chars // 2)
-            end = min(len(text), match.end() + window_chars // 2)
-            excerpt = text[start:end]
-            amounts = _AMOUNT.findall(excerpt)
+        for anchor_match in re.finditer(pattern, text, flags=re.I):
+            # Prefer the sentence containing the anchor; only use bounded local
+            # context if a table/text fragment has no usable sentence boundary.
+            sentence = next((s for s in sentence_list if anchor_match.group(0).lower() in s.lower()), "")
+            if not sentence:
+                start = max(0, anchor_match.start() - window_chars // 2)
+                end = min(len(text), anchor_match.end() + window_chars // 2)
+                sentence = text[start:end]
+            amount_text = None
+            qualifier = None
+            for phrase, amount_pattern in _AMOUNT_PHRASES:
+                amount_match = amount_pattern.search(sentence)
+                if amount_match:
+                    qualifier = phrase
+                    amount_text = amount_match.group(1).strip()
+                    break
             lifecycle = tuple(dict.fromkeys(
-                m.group(0).lower() for m in _LIFECYCLE.finditer(excerpt)
+                m.group(0).lower() for m in _LIFECYCLE.finditer(sentence)
             ))
-            # Emit one clue per unique amount/lifecycle combination in this category.
-            amount = amounts[0].strip() if amounts else None
-            signature = (amount or "", lifecycle)
+            signature = (amount_text or "", qualifier or "", lifecycle)
             if signature in seen:
                 continue
             seen.add(signature)
             output.append(FinancingTermClue(
                 category=category,
-                anchor=match.group(0),
-                amount_text=amount,
+                anchor=anchor_match.group(0),
+                amount_text=amount_text,
+                amount_qualifier=qualifier,
                 lifecycle_clues=lifecycle,
-                excerpt=excerpt,
+                excerpt=sentence[:window_chars],
             ))
             count += 1
             if count >= max_per_category:
