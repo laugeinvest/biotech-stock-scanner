@@ -49,7 +49,7 @@ def run_source_registry(registry: SourceRegistry, now: datetime | None=None) -> 
                 if not official_host or observed_host != official_host:
                     raise ValueError("adapter source URL host does not match configured official source")
             batches.append(batch)
-            state="PARTIAL" if batch.warnings else "SUCCESS"
+            state="PARTIAL" if batch.warnings or batch.rejected_records else "SUCCESS"
             coverage.append(SourceCoverage(definition.source_name,definition.market,state,
                 batch.retrieved_at,batch.discovered_records,len(batch.issuers),
                 batch.rejected_records,
