@@ -10,3 +10,22 @@ class ScoringTests(unittest.TestCase):
  def test_unknown_not_zero(self):
   s=Signal("clinical_momentum",None,"UNKNOWN",EvidenceLevel.UNKNOWN,0,as_of="2026-01-01"); card=build_intelligence_card("x","X","2026-01-01",[s],[]); self.assertIsNone(card.opportunity_score)
 if __name__=="__main__": unittest.main()
+
+ def test_duplicate_signal_dimensions_are_rejected():
+  with self.assertRaises(ValueError):
+   build_intelligence_card("x","X","2026-01-01",[self.sig("clinical_momentum",80),self.sig("clinical_momentum",90)],[])
+ def test_out_of_range_signal_is_rejected():
+  with self.assertRaises(ValueError):
+   build_intelligence_card("x","X","2026-01-01",[self.sig("clinical_momentum",101)],[])
+ def test_nonfinite_weight_is_rejected():
+  with self.assertRaises(ValueError):
+   build_intelligence_card("x","X","2026-01-01",[],[],weights={"clinical_momentum":float("nan")})
+ def test_negative_signal_is_inverted_for_opportunity_score():
+  names=["clinical_momentum","financial_resilience","catalyst_quality","commercial_progress","ownership_quality","valuation_context"]
+  signals=[Signal(n,20,"NEGATIVE",EvidenceLevel.VERIFIED,.9,as_of="2026-01-01") for n in names]
+  card=build_intelligence_card("x","X","2026-01-01",signals,[])
+  self.assertEqual(card.opportunity_score,80)
+ def test_unknown_direction_reduces_coverage():
+  signals=[Signal("clinical_momentum",90,"UNKNOWN",EvidenceLevel.PARTIAL,.9,as_of="2026-01-01")]
+  card=build_intelligence_card("x","X","2026-01-01",signals,[])
+  self.assertEqual(card.data_coverage,0)
