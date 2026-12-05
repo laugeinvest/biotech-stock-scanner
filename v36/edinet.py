@@ -41,7 +41,9 @@ def _valid_corporate_number(value):
 def normalize_edinet_documents(payload: dict, retrieved_at: datetime | None = None) -> tuple[EdinetDocumentLead,...]:
     if not isinstance(payload,dict):
         raise ValueError("EDINET payload must be an object")
-    metadata=payload.get("metadata") or {}
+    metadata=payload.get("metadata", {})
+    if metadata is None:
+        metadata={}
     if not isinstance(metadata, dict):
         raise ValueError("EDINET metadata must be an object")
     status=str(metadata.get("status","200"))
@@ -230,7 +232,9 @@ class EdinetClient:
         payload=json.loads(self._get(EDINET_DOCUMENTS_URL,{"date":filing_date.isoformat(),"type":2}))
         if not isinstance(payload,dict):
             raise ValueError("EDINET response must be a JSON object")
-        metadata=payload.get("metadata") or {}
+        metadata=payload.get("metadata", {})
+        if metadata is None:
+            metadata={}
         if not isinstance(metadata,dict):
             raise ValueError("EDINET response metadata must be an object")
         if str(metadata.get("status","200"))!="200":
