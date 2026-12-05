@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS source_coverage(coverage_id TEXT PRIMARY KEY,source_n
 CREATE TABLE IF NOT EXISTS issuer_profiles(profile_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,as_of TEXT NOT NULL,payload_json TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS issuer_records(record_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,as_of TEXT NOT NULL,payload_json TEXT NOT NULL,source_provenance_json TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE INDEX IF NOT EXISTS idx_issuer_records_id_date ON issuer_records(issuer_id,as_of);
+CREATE TABLE IF NOT EXISTS clinical_enrichment_runs(run_id TEXT PRIMARY KEY,as_of TEXT NOT NULL,payload_json TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS issuer_identifier_observations(observation_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,namespace TEXT NOT NULL,value TEXT NOT NULL,source_name TEXT NOT NULL,source_url TEXT NOT NULL,observed_at TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS fx_rate_observations(rate_id TEXT PRIMARY KEY,base_currency TEXT NOT NULL,quote_currency TEXT NOT NULL,rate TEXT NOT NULL,effective_date TEXT NOT NULL,source_name TEXT NOT NULL,source_url TEXT NOT NULL,retrieved_at TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS financial_fact_observations(fact_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,concept TEXT NOT NULL,value TEXT NOT NULL,currency TEXT NOT NULL,period_end TEXT NOT NULL,unit TEXT NOT NULL,source_name TEXT NOT NULL,source_url TEXT NOT NULL,retrieved_at TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0);
@@ -97,6 +98,45 @@ class V36Store:
                 outcome_up=excluded.outcome_up""",
                 (o.forecast_id,o.measured_on.isoformat(),o.price_at_horizon,o.total_return,int(o.outcome_up)))
 
+
+    def save_clinical_enrichment(self,enrichment,as_of: str):
+        """Persist a deterministic, auditable ClinicalTrials.gov enrichment snapshot."""
+        from .clinical_enrichment import ClinicalTrialsEnrichment
+        if not isinstance(enrichment,ClinicalTrialsEnrichment):
+            raise TypeError("enrichment must be a ClinicalTrialsEnrichment")
+        if not isinstance(as_of,str) or not as_of.strip():
+            raise ValueError("clinical enrichment as_of date is required")
+        try:
+            date.fromisoformat(as_of)
+        except ValueError as exc:
+            raise ValueError("clinical enrichment as_of must be an ISO date") from exc
+        payload_json=json.dumps(
+            _json_value(enrichment),sort_keys=True,separators=(",",":"),allow_nan=False
+        )
+        run_id=hashlib.sha256(
+            f"{as_of}|{payload_json}".encode("utf-8")
+        ).hexdigest()
+        with self.db:
+            self.db.execute("""INSERT INTO clinical_enrichment_runs(run_id,as_of,payload_json)
+                VALUES (?,?,?) ON CONFLICT(run_id) DO NOTHING""",
+                (run_id,as_of,payload_json))
+        return run_id
+
+    def clinical_enrichment_rows(self,as_of: str | None=None):
+        sql="SELECT run_id,as_of,payload_json,created_at FROM clinical_enrichment_runs"
+        args=()
+        if as_of is not None:
+            sql+=" WHERE as_of=?"
+            args=(as_of,)
+        sql+=" ORDER BY as_of,created_at,run_id"
+        cur=self.db.execute(sql,args)
+        names=[item[0] for item in cur.description]
+        rows=[]
+        for row in cur.fetchall():
+            item=dict(zip(names,row))
+            item["payload"]=json.loads(item.pop("payload_json"))
+            rows.append(item)
+        return rows
 
     def save_issuer_profile(self,profile):
         """Persist a complete issuer-profile snapshot without dropping evidence fields."""
