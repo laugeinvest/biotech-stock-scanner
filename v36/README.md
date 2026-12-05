@@ -111,3 +111,10 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - `v36.issuer_profile` assembles biotech triage, clinical-trial sponsor review, cash runway, debt, share count, dilution and source coverage into one issuer-level record.
 - Trial links are included only when a study record and a sponsor-match review both exist for the same NCT ID and issuer.
 - Conflicting study or sponsor records are quarantined. Failed sources and unavailable financial metrics remain explicit warnings rather than being replaced with zero values.
+
+
+## Global source operations
+- `v36.source_registry` declares each source, market, cadence, enabled state and optional environment-variable name for credentials. Secret values are never stored in the registry.
+- `v36.source_runner` executes adapters with fault isolation: one unavailable market does not stop the remaining sources.
+- `v36.source_scheduler` selects sources whose configured cadence has elapsed and can reload last actual attempts from SQLite.
+- `v36.source_health` reports HEALTHY, STALE, FAILED, UNKNOWN or NOT_CONFIGURED from persisted attempts. Freshness is compared to each source's configured cadence, not a universal hardcoded interval.
