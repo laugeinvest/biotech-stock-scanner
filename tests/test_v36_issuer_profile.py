@@ -54,3 +54,12 @@ def test_profile_marks_trial_sponsor_link_as_manual_review():
     profile=build_issuer_profile("issuer-1","2026-12-05",assessment(),
         (study(),),(match(),))
     assert any("manual entity verification required" in warning for warning in profile.warnings)
+
+
+def test_identical_trial_content_with_different_fetch_times_is_not_quarantined():
+    first=study()
+    later=first.__class__(**{**first.__dict__,"retrieved_at":datetime(2026,12,6,tzinfo=timezone.utc)})
+    profile=build_issuer_profile("issuer-1","2026-12-06",assessment(),
+        (first,later),(match(),))
+    assert len(profile.clinical_trial_links)==1
+    assert not any("Conflicting ClinicalTrials.gov" in warning for warning in profile.warnings)
