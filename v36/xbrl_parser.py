@@ -49,7 +49,7 @@ def _safe_xml(data: bytes | str, max_bytes: int):
     if not raw or len(raw)>max_bytes:
         raise ValueError("XBRL document is empty or exceeds configured size limit")
     # Removing NUL bytes before scanning also detects DTD declarations in UTF-16 XML.
-    upper=raw.replace(b"\\x00",b"").upper()
+    upper=raw.replace(bytes((0,)),b"").upper()
     if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
         raise ValueError("XBRL DTD and entity declarations are not accepted")
     try:
