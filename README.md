@@ -243,3 +243,7 @@ available. If that is not available, they fall back to operating cash flow and e
 state that capex is not reflected. Both paths remain unverified estimates and are not
 forward projections; financing proceeds, debt maturities, restricted cash and future trial
 spend still require separate review.
+
+
+### V36 global data-normalization work
+The isolated V36 branch now includes conservative payload normalizers for Japan EDINET filing metadata, Europe ESEF Inline XBRL facts, and ClinicalTrials.gov study records. These modules preserve source references and explicitly avoid treating filer/sponsor name similarity as confirmed identity. They are not yet full live crawlers or proof of complete international market coverage. See [V36 documentation](v36/README.md).
