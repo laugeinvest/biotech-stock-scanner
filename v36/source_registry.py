@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Callable
+import re
+from urllib.parse import urlparse
 from .adapters import AdapterBatch,MarketAdapter
 
 @dataclass(frozen=True)
@@ -34,10 +36,18 @@ class SourceDefinition:
             not isinstance(self.expected_universe,int) or isinstance(self.expected_universe,bool) or self.expected_universe<=0
         ):
             raise ValueError("expected universe must be a positive integer")
-        if not isinstance(self.official_source_url, str) or (self.official_source_url and not self.official_source_url.startswith("https://")):
+        if not isinstance(self.official_source_url, str):
             raise ValueError("official source URL must be a string using HTTPS when supplied")
-        if self.credential_env_var is not None and (not isinstance(self.credential_env_var, str) or not self.credential_env_var.replace("_","").isalnum()):
-            raise ValueError("credential env var must be a simple environment variable name")
+        if self.official_source_url:
+            parsed_url = urlparse(self.official_source_url)
+            if (parsed_url.scheme.casefold() != "https" or not parsed_url.hostname
+                    or parsed_url.username is not None or parsed_url.password is not None):
+                raise ValueError("official source URL must be an absolute HTTPS URL without credentials")
+        if self.credential_env_var is not None and (
+            not isinstance(self.credential_env_var, str)
+            or re.fullmatch(r"[A-Z_][A-Z0-9_]*", self.credential_env_var) is None
+        ):
+            raise ValueError("credential env var must be a valid uppercase environment variable name")
 
 class SourceRegistry:
     def __init__(self,definitions: tuple[SourceDefinition,...]=()):
