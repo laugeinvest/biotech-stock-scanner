@@ -8,6 +8,7 @@ from enum import Enum
 from .models import IntelligenceCard, stable_signal_id
 from .learning import ForecastRecord, OutcomeRecord
 from .coverage import SourceCoverage
+from .fx import FxRate
 
 SCHEMA="""
 PRAGMA foreign_keys=ON;
@@ -20,6 +21,8 @@ CREATE TABLE IF NOT EXISTS issuer_profiles(profile_id TEXT PRIMARY KEY,issuer_id
 CREATE TABLE IF NOT EXISTS issuer_records(record_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,as_of TEXT NOT NULL,payload_json TEXT NOT NULL,source_provenance_json TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE INDEX IF NOT EXISTS idx_issuer_records_id_date ON issuer_records(issuer_id,as_of);
 CREATE TABLE IF NOT EXISTS issuer_identifier_observations(observation_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,namespace TEXT NOT NULL,value TEXT NOT NULL,source_name TEXT NOT NULL,source_url TEXT NOT NULL,observed_at TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS fx_rate_observations(rate_id TEXT PRIMARY KEY,base_currency TEXT NOT NULL,quote_currency TEXT NOT NULL,rate TEXT NOT NULL,effective_date TEXT NOT NULL,source_name TEXT NOT NULL,source_url TEXT NOT NULL,retrieved_at TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS idx_fx_pair_date ON fx_rate_observations(base_currency,quote_currency,effective_date);
 CREATE INDEX IF NOT EXISTS idx_identifier_lookup ON issuer_identifier_observations(namespace,value);
 CREATE INDEX IF NOT EXISTS idx_profiles_issuer_date ON issuer_profiles(issuer_id,as_of);
 CREATE INDEX IF NOT EXISTS idx_cards_issuer_date ON intelligence_cards(issuer_id,as_of);
@@ -192,6 +195,39 @@ class V36Store:
             item["source_provenance"]=json.loads(item.pop("source_provenance_json"))
             rows.append(item)
         return rows
+
+    def save_fx_rate(self,rate: FxRate):
+        """Persist one dated FX observation; never overwrite another source observation."""
+        if not isinstance(rate,FxRate):
+            raise TypeError("rate must be an FxRate")
+        rate_id=hashlib.sha256(
+            f"{rate.base_currency}|{rate.quote_currency}|{rate.rate}|{rate.effective_date.isoformat()}|{rate.source_name}|{rate.source_url}|{rate.retrieved_at.isoformat()}|{int(rate.verified)}".encode()
+        ).hexdigest()
+        with self.db:
+            self.db.execute("""INSERT INTO fx_rate_observations
+                (rate_id,base_currency,quote_currency,rate,effective_date,source_name,source_url,retrieved_at,verified)
+                VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(rate_id) DO NOTHING""",
+                (rate_id,rate.base_currency,rate.quote_currency,str(rate.rate),rate.effective_date.isoformat(),
+                 rate.source_name,rate.source_url,rate.retrieved_at.isoformat(),int(rate.verified)))
+        return rate_id
+
+    def fx_rate_rows(self,base_currency: str | None=None,quote_currency: str | None=None,
+                     effective_date: str | None=None):
+        sql="SELECT rate_id,base_currency,quote_currency,rate,effective_date,source_name,source_url,retrieved_at,verified FROM fx_rate_observations WHERE 1=1"
+        args=[]
+        if base_currency is not None:
+            sql+=" AND base_currency=?"
+            args.append(base_currency)
+        if quote_currency is not None:
+            sql+=" AND quote_currency=?"
+            args.append(quote_currency)
+        if effective_date is not None:
+            sql+=" AND effective_date=?"
+            args.append(effective_date)
+        sql+=" ORDER BY effective_date,base_currency,quote_currency,source_name,rate_id"
+        cur=self.db.execute(sql,tuple(args))
+        names=[item[0] for item in cur.description]
+        return [dict(zip(names,row)) for row in cur.fetchall()]
 
     def save_coverage(self,coverage: SourceCoverage):
         timestamp=coverage.retrieved_at.isoformat() if coverage.retrieved_at else None
