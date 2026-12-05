@@ -15,7 +15,8 @@ def test_financing_forms_become_review_leads_not_confirmed_dilution():
     assert len(leads)==4
     assert {item.category for item in leads}=={
         "SHELF_REGISTRATION","PROSPECTUS_SUPPLEMENT","CURRENT_REPORT_REVIEW","QUARTERLY_CAPITAL_REVIEW"}
-    assert all("May" in item.reason or "Review" in item.reason or "Prospectus" in item.reason for item in leads)
+    assert any("not proof of issuance" in item.reason for item in leads)
+    assert any("may disclose financing" in item.reason for item in leads)
 
 def test_unknown_forms_are_ignored_and_result_is_newest_first():
     rows=(filing("S-1","0000000123-26-000001"),
