@@ -24,9 +24,10 @@ class ListingDirectoryRecord:
     is_primary: bool = False
 
 def build_listing_directory_batch(records: tuple[ListingDirectoryRecord,...], source_name: str,
-                                  market: str, retrieved_at: datetime | None = None) -> AdapterBatch:
-    if not source_name.strip() or not market.strip():
-        raise ValueError("source name and market are required")
+                                  market: str, source_url: str,
+                                  retrieved_at: datetime | None = None) -> AdapterBatch:
+    if not source_name.strip() or not market.strip() or not source_url.startswith("https://"):
+        raise ValueError("source name, market and HTTPS source URL are required")
     retrieved_at=retrieved_at or datetime.now(timezone.utc)
     if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
         raise ValueError("retrieved_at must be timezone-aware")
@@ -66,6 +67,4 @@ def build_listing_directory_batch(records: tuple[ListingDirectoryRecord,...], so
         # The source identifier is namespaced to prevent collisions between directories.
         issuer_id=f"directory:{market.upper()}:{source_id}"
         issuers.append(Issuer(issuer_id,bucket["name"],listings[0].country,listings=tuple(listings)))
-    return AdapterBatch(source_name,market.upper(),retrieved_at,
-        records[0].source_url if records else "https://example.invalid/no-records",
-        tuple(issuers),tuple(warnings))
+    return AdapterBatch(source_name,market.upper(),retrieved_at,source_url,tuple(issuers),tuple(warnings))
