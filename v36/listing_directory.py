@@ -29,14 +29,21 @@ class ListingDirectoryRecord:
 def build_listing_directory_batch(records: tuple[ListingDirectoryRecord,...], source_name: str,
                                   market: str, source_url: str,
                                   retrieved_at: datetime | None = None) -> AdapterBatch:
-    if not source_name.strip() or not market.strip() or not source_url.startswith("https://"):
+    if not isinstance(records, (tuple, list)) or any(
+        not isinstance(row, ListingDirectoryRecord) for row in records
+    ):
+        raise TypeError("listing records must be a tuple or list of ListingDirectoryRecord objects")
+    if (not isinstance(source_name, str) or not source_name.strip()
+            or not isinstance(market, str) or not market.strip()
+            or not isinstance(source_url, str) or not source_url.startswith("https://")):
         raise ValueError("source name, market and HTTPS source URL are required")
     retrieved_at=retrieved_at or datetime.now(timezone.utc)
-    if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
-        raise ValueError("retrieved_at must be timezone-aware")
+    if not isinstance(retrieved_at, datetime) or retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
+        raise ValueError("retrieved_at must be a timezone-aware datetime")
     grouped={}
     invalid=set()
     warnings=[]
+    rejected_records=0
     for row in records:
         try:
             if row.currency not in ISO4217_CODES:
@@ -45,8 +52,9 @@ def build_listing_directory_batch(records: tuple[ListingDirectoryRecord,...], so
                 security_type=row.security_type,isin=row.isin,is_primary=row.is_primary)
             if not row.issuer_source_id.strip() or not row.legal_name.strip() or not row.source_url.startswith("https://"):
                 raise ValueError("issuer source ID, legal name and HTTPS source URL are required")
-        except (AttributeError,ValueError) as exc:
+        except (AttributeError,TypeError,ValueError) as exc:
             warnings.append(f"Invalid listing-directory row skipped: {exc}")
+            rejected_records+=1
             continue
         key=row.issuer_source_id.strip()
         if key in invalid:
@@ -54,6 +62,7 @@ def build_listing_directory_batch(records: tuple[ListingDirectoryRecord,...], so
         bucket=grouped.setdefault(key,{"name":row.legal_name.strip(),"listings":[],"urls":[]})
         if bucket["name"]!=row.legal_name.strip():
             warnings.append(f"Conflicting legal names for source issuer key {key}; issuer excluded")
+            rejected_records+=len(bucket["listings"])+1
             grouped.pop(key,None)
             invalid.add(key)
             continue
@@ -65,15 +74,21 @@ def build_listing_directory_batch(records: tuple[ListingDirectoryRecord,...], so
         keys=[item.listing_key for item in listings]
         if len(keys)!=len(set(keys)):
             warnings.append(f"Duplicate listing rows for source issuer key {source_id}; issuer excluded")
+            rejected_records+=len(listings)
             continue
         if sum(item.is_primary for item in listings)!=1:
             warnings.append(f"Source issuer key {source_id} does not have exactly one primary listing; issuer excluded")
+            rejected_records+=len(listings)
             continue
         # The source identifier is namespaced to prevent collisions between directories.
         issuer_id=f"directory:{market.upper()}:{source_id}"
         issuers.append(Issuer(issuer_id,bucket["name"],"ZZ",listings=tuple(listings)))
     warnings.append("Issuer legal domicile is not inferred from listing venue; ZZ means unknown")
-    return AdapterBatch(source_name,market.upper(),retrieved_at,source_url,tuple(issuers),tuple(warnings))
+    return AdapterBatch(
+        source_name,market.upper(),retrieved_at,source_url,
+        tuple(issuers),tuple(warnings),
+        discovered_records=len(records),rejected_records=rejected_records,
+    )
 
 
 
