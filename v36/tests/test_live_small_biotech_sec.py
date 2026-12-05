@@ -50,6 +50,12 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
                 selected = select_cash_and_operating_flow(inline_doc, latest_filing["report_date"])
             except LookupError as exc:
                 print(f"V36_INLINE_SELECTION_GAP {name} report_date={latest_filing['report_date']}: {exc}")
+                print("V36_INLINE_CASH_METADATA " + name + " " + repr([
+                    (f.name, f.value, f.unit_ref, f.context_ref, f.decimals, f.scale, f.format)
+                    for f in inline_doc.facts if f.is_numeric and "cash" in f.name.lower()
+                    and inline_doc.contexts.get(f.context_ref)
+                    and inline_doc.contexts[f.context_ref].instant == latest_filing["report_date"]
+                ]))
                 raise
             self.assertGreater(selected.cash_value, 0, f"Non-positive unrestricted cash for {name}")
             self.assertLess(selected.operating_cash_flow_value, 0,
