@@ -185,3 +185,9 @@ verified capitalization figure.
 
 FCF derivation also rejects non-currency units. Cash flow and capex must match on exact
 quarter boundaries and currency unit; the selector does not perform FX conversion.
+
+
+Financial profile quality checks now flag cash balances older than the latest available
+operating cash-flow period and unsupported currency units. Identical duplicate quarterly
+observations can be consolidated while retaining all accession references; conflicting
+values for the same normalized quarter remain excluded as ambiguous.
