@@ -40,3 +40,10 @@ def test_source_coverage_rejects_non_datetime_retrieval_timestamp():
     with pytest.raises(ValueError, match="timezone-aware datetime"):
         SourceCoverage("Registry", "US", "SUCCESS", "2026-12-05",
                        0, 0, 0)
+
+
+
+@pytest.mark.parametrize("state", [None, [], "UNKNOWN"])
+def test_source_coverage_rejects_invalid_state_values(state):
+    with pytest.raises(ValueError, match="invalid source coverage state"):
+        SourceCoverage("Registry", "US", state, None, 0, 0, 0)
