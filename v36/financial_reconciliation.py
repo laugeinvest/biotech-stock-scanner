@@ -7,6 +7,7 @@ rounding tolerances, consolidation scope or accounting correctness.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from .models import FinancialFact
 
@@ -23,7 +24,7 @@ class FinancialFactResolution:
     issuer_id: str
     concept: str
     status: str
-    period_end: object | None
+    period_end: date | None
     currency: str | None
     unit: str | None
     value: Decimal | None
