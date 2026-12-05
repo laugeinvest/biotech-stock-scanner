@@ -81,8 +81,8 @@ def build_edinet_issuer_batch(leads: tuple[EdinetDocumentLead,...], retrieved_at
     for lead in leads:
         # EDINET code is the strongest local filer identifier. Corporate number is
         # a fallback, not a basis for merging two distinct EDINET codes.
-        key=("edinet:"+lead.edinet_code) if lead.edinet_code else (
-            "jcn:"+lead.corporate_number if lead.corporate_number else None)
+        key=("jcn:"+lead.corporate_number) if lead.corporate_number else (
+            "edinet:"+lead.edinet_code if lead.edinet_code else None)
         if key is None:
             warnings.append(f"Unmatched EDINET filer identity: {lead.filer_name}")
             continue
@@ -103,8 +103,8 @@ def edinet_identifiers(leads: tuple[EdinetDocumentLead,...]):
     from .issuer_identifiers import IssuerIdentifier
     records=[]
     for lead in leads:
-        issuer_id=("edinet:"+lead.edinet_code) if lead.edinet_code else (
-            "jcn:"+lead.corporate_number if lead.corporate_number else None)
+        issuer_id=("jcn:"+lead.corporate_number) if lead.corporate_number else (
+            "edinet:"+lead.edinet_code if lead.edinet_code else None)
         if issuer_id is None:
             continue
         if lead.edinet_code:
