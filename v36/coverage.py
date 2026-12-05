@@ -46,8 +46,12 @@ class MarketCoverage:
     sources: tuple[SourceCoverage,...]
 
     def __post_init__(self):
-        if not self.market.strip():
+        if not isinstance(self.market, str) or not self.market.strip():
             raise ValueError("market is required")
+        if not isinstance(self.sources, tuple) or any(
+            not isinstance(source, SourceCoverage) for source in self.sources
+        ):
+            raise TypeError("market sources must be a tuple of SourceCoverage records")
         if any(source.market.upper()!=self.market.upper() for source in self.sources):
             raise ValueError("market coverage cannot mix different markets")
 
