@@ -68,3 +68,9 @@ def test_sec_adapter_is_accepted_by_global_source_runner():
     assert result.errors == ()
     assert len(result.batches) == 1
     assert result.coverage[0].state == "SUCCESS"
+
+
+def test_edinet_and_dart_registry_hosts_match_their_concrete_api_endpoints():
+    registry = build_default_global_registry()
+    assert registry.get("edinet-jp").official_source_url == "https://api.edinet-fsa.go.jp"
+    assert registry.get("dart-kr").official_source_url == "https://opendart.fss.or.kr"
