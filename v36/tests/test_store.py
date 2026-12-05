@@ -42,7 +42,7 @@ class StoreTests(unittest.TestCase):
     def test_source_coverage_roundtrip_and_market_filter(self):
         with tempfile.TemporaryDirectory() as d:
             s=V36Store(Path(d)/"v36.db")
-            record=SourceCoverage("EDINET","JP","SUCCESS",datetime(2026,12,5,tzinfo=timezone.utc),100,80,20)
+            record=SourceCoverage("EDINET","JP","PARTIAL",datetime(2026,12,5,tzinfo=timezone.utc),100,80,20)
             s.save_coverage(record)
             rows=s.source_coverage_rows("JP")
             self.assertEqual(len(rows),1)
