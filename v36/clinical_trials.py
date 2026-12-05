@@ -193,6 +193,8 @@ class ClinicalTrialsClient:
     def search_issuer(self,issuer: Issuer,page_size: int=1000,max_pages_per_query: int=20,
                       max_queries: int=10):
         """Search legal name and declared aliases, then deduplicate by NCT ID."""
+        if not isinstance(issuer, Issuer):
+            raise TypeError("issuer must be a canonical Issuer record")
         queries=tuple(dict.fromkeys(name.strip() for name in
             (issuer.legal_name,*issuer.aliases) if isinstance(name,str) and name.strip()))
         if not isinstance(max_queries,int) or isinstance(max_queries,bool) or not 1<=max_queries<=50:
