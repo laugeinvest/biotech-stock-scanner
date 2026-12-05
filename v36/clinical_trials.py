@@ -198,10 +198,15 @@ def deduplicate_clinical_studies(studies: tuple[ClinicalStudyLead,...]):
     return tuple(by_id[key] for key in sorted(by_id)),tuple(warnings),tuple(sorted(conflicted))
 
 
-    def search_issuer(self,issuer: Issuer,page_size: int=1000,max_pages_per_query: int=20):
+    def search_issuer(self,issuer: Issuer,page_size: int=1000,max_pages_per_query: int=20,
+                      max_queries: int=10):
         """Search legal name and declared aliases, then deduplicate by NCT ID."""
         queries=tuple(dict.fromkeys(name.strip() for name in
             (issuer.legal_name,*issuer.aliases) if isinstance(name,str) and name.strip()))
+        if not isinstance(max_queries,int) or isinstance(max_queries,bool) or not 1<=max_queries<=50:
+            raise ValueError("max_queries must be between 1 and 50")
+        if len(queries)>max_queries:
+            raise ValueError("issuer has more legal-name/alias queries than configured maximum")
         studies=[]
         for query in queries:
             studies.extend(self.search_sponsor(query,page_size,max_pages_per_query))
