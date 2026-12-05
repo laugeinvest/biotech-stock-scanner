@@ -93,7 +93,7 @@ class V36Store:
         """Return the latest actual attempt per source; NOT_RUN snapshots do not reset cadence."""
         cur=self.db.execute("""SELECT source_name,market,retrieved_at,state FROM source_coverage
             WHERE state IN ('SUCCESS','PARTIAL','FAILED') AND retrieved_at IS NOT NULL
-            ORDER BY retrieved_at""")
+            ORDER BY rowid""")
         latest={}
         for source_name,market,retrieved_at,state in cur.fetchall():
             # Registry IDs are supplied by orchestration; this method exposes source names.
