@@ -75,3 +75,55 @@ def test_global_discovery_persists_quarantine_adjusted_coverage():
         assert all(row["accepted_issuers"]==0 and row["rejected_records"]==1 for row in rows)
         assert store.issuer_record_rows()==[]
         store.close()
+
+def test_global_discovery_optionally_runs_and_persists_clinical_enrichment():
+    from v36.clinical_trials import normalize_clinical_study
+
+    class ClinicalClient:
+        def __init__(self):
+            self.queried=[]
+        def search_issuer(self,issuer,**kwargs):
+            self.queried.append(issuer.issuer_id)
+            study=normalize_clinical_study({
+                "protocolSection":{
+                    "identificationModule":{
+                        "nctId":"NCT00000001",
+                        "briefTitle":"Example Bio Phase 2 Study",
+                        "organization":{"fullName":"Example Bio"},
+                    },
+                    "designModule":{"phases":["PHASE2"]},
+                    "statusModule":{"overallStatus":"RECRUITING"},
+                }
+            },NOW)
+            return (study,),(),()
+
+    with TemporaryDirectory() as folder:
+        store=V36Store(Path(folder)/"v36-clinical.db")
+        client=ClinicalClient()
+        result=run_global_discovery(
+            registry(),store,NOW,clinical_trials_client=client)
+        assert client.queried==["sec:0000000001"]
+        assert result.clinical_enrichment is not None
+        assert len(result.clinical_enrichment.studies)==1
+        assert len(result.clinical_enrichment.sponsor_matches)==1
+        assert result.clinical_enrichment.sponsor_matches[0].status=="EXACT_NAME_REVIEW"
+        rows=store.clinical_enrichment_rows("2026-12-05")
+        assert len(rows)==1
+        assert rows[0]["run_id"]==result.clinical_enrichment_id
+        assert rows[0]["payload"]["studies"][0]["nct_id"]=="NCT00000001"
+        store.close()
+
+
+def test_global_discovery_clinical_enrichment_limit_is_explicit():
+    class ClinicalClient:
+        def search_issuer(self,issuer,**kwargs):
+            raise AssertionError("NOT_RUN issuers must not be queried")
+
+    with TemporaryDirectory() as folder:
+        store=V36Store(Path(folder)/"v36-clinical-limit.db")
+        result=run_global_discovery(
+            registry(),store,NOW,clinical_trials_client=ClinicalClient(),
+            max_clinical_issuers=1)
+        assert result.clinical_enrichment is not None
+        assert result.clinical_enrichment.coverage[0].state=="SUCCESS"
+        store.close()
