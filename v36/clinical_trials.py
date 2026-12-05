@@ -200,7 +200,8 @@ def match_trials_to_issuers(studies: tuple[ClinicalStudyLead,...],
 
 
 def deduplicate_clinical_studies(studies: tuple[ClinicalStudyLead,...]):
-    """Deduplicate identical NCT records and quarantine conflicting duplicates."""
+    """Deduplicate identical NCT content across fetches; quarantine true conflicts."""
+    from dataclasses import replace
     by_id={}
     conflicted=set()
     warnings=[]
@@ -208,18 +209,15 @@ def deduplicate_clinical_studies(studies: tuple[ClinicalStudyLead,...]):
         if study.nct_id in conflicted:
             continue
         previous=by_id.get(study.nct_id)
-        if previous is not None and previous!=study:
+        if previous is None:
+            by_id[study.nct_id]=study
+            continue
+        # Alias searches retrieve the same registry record at different moments.
+        # Retrieval time is provenance, not study content, and must not create
+        # a false conflict.
+        comparable=replace(study,retrieved_at=previous.retrieved_at)
+        if comparable!=previous:
             by_id.pop(study.nct_id,None)
             conflicted.add(study.nct_id)
             warnings.append(f"Conflicting ClinicalTrials.gov records for {study.nct_id}; quarantined")
-        elif previous is None:
-            by_id[study.nct_id]=study
-        else:
-            # Retrieval timestamps differ across alias searches; compare the
-            # actual registry content, not when each query fetched it.
-            from dataclasses import replace
-            if replace(study,retrieved_at=previous.retrieved_at)!=previous:
-                by_id.pop(study.nct_id,None)
-                conflicted.add(study.nct_id)
-                warnings.append(f"Conflicting ClinicalTrials.gov records for {study.nct_id}; quarantined")
     return tuple(by_id[key] for key in sorted(by_id)),tuple(warnings),tuple(sorted(conflicted))
