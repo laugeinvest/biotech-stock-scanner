@@ -319,3 +319,6 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Source coverage records enforce typed names, immutable string-warning tuples and timezone-aware retrieval datetimes so coverage telemetry cannot silently accept malformed timestamps.
 - Canonical issuer/listing models validate immutable typed listing and alias collections, trimmed identifiers, ISO-style country/currency fields and depositary-receipt ratio shape before registry reconciliation.
 - Source registry configuration requires typed IDs/names/markets, a boolean enable flag, positive cadence, callable adapters and a tuple/list of definitions; invalid configuration is rejected before scheduling.
+- Global discovery now persists all adjusted source-coverage records in one SQLite transaction. Invalid or duplicate coverage entries are rejected before writes, preventing partially updated coverage dashboards.
+- Scheduler history is keyed through unambiguous source names, validates persisted timezone-aware timestamps, and rejects future or malformed attempts instead of silently suppressing refreshes.
+- Adapter batches must come from the configured official source host and cannot claim a retrieval timestamp in the future.
