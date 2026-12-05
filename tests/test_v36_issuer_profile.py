@@ -193,8 +193,12 @@ def test_profile_batch_builder_creates_unknown_profiles_without_biotech_evidence
     from v36.issuer_profile import build_issuer_profiles_from_store
 
     store = V36Store(tmp_path / "batch.sqlite")
+    with pytest.raises(ValueError, match="issuer_ids must be unique"):
+        build_issuer_profiles_from_store(
+            store, ["issuer-2", "issuer-1", "issuer-2"], "2026-12-05"
+        )
     profiles = build_issuer_profiles_from_store(
-        store, ["issuer-2", "issuer-1", "issuer-2"], "2026-12-05"
+        store, ["issuer-2", "issuer-1"], "2026-12-05"
     )
     assert [profile.issuer_id for profile in profiles] == ["issuer-1", "issuer-2"]
     assert all(profile.biotech_assessment.triage_status == "UNKNOWN" for profile in profiles)
