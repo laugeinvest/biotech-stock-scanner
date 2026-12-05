@@ -36,3 +36,30 @@ def test_companyfacts_rejects_invalid_cik():
 def test_companyfacts_skips_invalid_fact_values():
     client,_=make_client({"facts":{"us-gaap":{"Bad":{"units":{"USD":[{"val":"NaN","end":"2026-01-01"}]}}}}})
     assert client.fetch(123)==()
+
+
+
+@pytest.mark.parametrize("payload", [{}, {"facts": []}, {"facts": None}])
+def test_companyfacts_rejects_missing_or_malformed_facts_object(payload):
+    client,_=make_client(payload)
+    with pytest.raises(ValueError,match="facts object"):
+        client.fetch("123")
+
+
+def test_companyfacts_fact_model_rejects_invalid_cik_and_dates():
+    from datetime import datetime, timezone
+    from v36.sec_xbrl import SecXbrlFact
+
+    values=dict(
+        cik="0000000123",taxonomy="us-gaap",concept="Cash",
+        label="Cash",value=Decimal("100"),unit="USD",
+        start=None,end="2026-09-30",form="10-Q",filed="2026-11-01",
+        accession_number="0001-26-000001",frame="CY2026Q3",
+        source_url="https://data.sec.gov/api/xbrl/companyfacts/CIK0000000123.json",
+        retrieved_at=datetime(2026,12,5,tzinfo=timezone.utc),
+    )
+    assert SecXbrlFact(**values).cik=="0000000123"
+    with pytest.raises(ValueError,match="CIK"):
+        SecXbrlFact(**{**values,"cik":"123"})
+    with pytest.raises(ValueError,match="dates"):
+        SecXbrlFact(**{**values,"end":"not-a-date"})
