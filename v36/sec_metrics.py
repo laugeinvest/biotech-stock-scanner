@@ -59,3 +59,21 @@ def select_instant_candidates(facts: tuple[SecXbrlFact,...], metric: str) -> tup
           if fact.taxonomy=="us-gaap" and fact.concept in concepts and fact.start is None
           and (fact.unit in allowed_units if allowed_units is not None else len(fact.unit)==3 and fact.unit.isalpha() and fact.unit.isupper())]
     return tuple(sorted(rows,key=lambda x:(x.fact.end,x.fact.filed or "",x.fact.concept),reverse=True))
+
+
+def select_latest_instant_candidates(facts: tuple[SecXbrlFact,...], metric: str) -> tuple[MetricCandidate,...]:
+    """Return only facts from the newest reporting date, retaining same-date alternatives."""
+    rows=select_instant_candidates(facts,metric)
+    if not rows:
+        return ()
+    latest_end=max(row.fact.end for row in rows)
+    latest=[row for row in rows if row.fact.end==latest_end]
+    # Keep one latest-filed observation per concept/unit. Distinct concepts remain separate
+    # because they may be components or overlapping disclosures and must not be added blindly.
+    chosen={}
+    for row in latest:
+        key=(row.fact.concept,row.fact.unit)
+        previous=chosen.get(key)
+        if previous is None or (row.fact.filed or "")>(previous.fact.filed or ""):
+            chosen[key]=row
+    return tuple(sorted(chosen.values(),key=lambda row:(row.fact.concept,row.fact.unit)))
