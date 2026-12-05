@@ -148,7 +148,7 @@ def normalize_esef_document(parsed: dict, source_url: str, retrieved_at: datetim
             numeric_value=numeric,
             decimals=str(decimals) if decimals is not None else None,
             scale=scale,
-            sign=row.get("sign"),
+            sign=sign,
             hidden=hidden,
             source_url=source_url,
             retrieved_at=retrieved_at,
