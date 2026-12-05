@@ -72,3 +72,15 @@ def test_issuer_profile_rejects_duplicate_clinical_trial_links():
         IssuerProfile(
             **{**valid.__dict__, "clinical_trial_links": (link, link)}
         )
+
+
+
+def test_issuer_profile_rejects_clinical_links_for_another_issuer():
+    valid = build_issuer_profile("issuer-1", "2026-12-05", assessment())
+    other_issuer_link = ClinicalTrialLink(
+        study(), sponsor(issuer_id="issuer-2")
+    )
+    with pytest.raises(ValueError, match="another issuer"):
+        IssuerProfile(
+            **{**valid.__dict__, "clinical_trial_links": (other_issuer_link,)}
+        )
