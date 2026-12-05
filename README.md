@@ -59,3 +59,14 @@ python -m pip install pytest
 python -m compileall -q v36 tests/test_v36_*.py
 python -m pytest -q tests/test_v36_*.py
 ```
+
+### V36 identity and adapter contracts
+
+The issuer registry now supports name aliases as candidate matches (not automatic merges),
+unique LEI ownership, depositary-receipt underlying references with explicit ratios, and
+source-linked corporate-action relationships. Corporate actions are recorded as links;
+they do not silently combine issuer histories.
+
+A market-adapter contract now requires a source name, market scope, timezone-aware retrieval
+timestamp, source URL, and a duplicate-free issuer batch. This is an interface and validation
+layer only; it is not yet a live SEC/ASX/EDINET/DART connector.
