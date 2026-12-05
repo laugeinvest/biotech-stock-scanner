@@ -535,3 +535,15 @@ def test_profile_batch_builder_rejects_untyped_source_coverage(tmp_path):
             source_coverage_by_issuer={"issuer-1": [object()]},
         )
     store.close()
+
+
+
+@pytest.mark.parametrize("as_of", ["", "2026-2-5", "2026-02-30", None])
+def test_empty_profile_batch_still_validates_as_of_date(tmp_path, as_of):
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profiles_from_store
+
+    store = V36Store(tmp_path / "empty-batch-date.sqlite")
+    with pytest.raises(ValueError, match="as-of date"):
+        build_issuer_profiles_from_store(store, [], as_of)
+    store.close()
