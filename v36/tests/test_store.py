@@ -111,6 +111,23 @@ class StoreTests(unittest.TestCase):
             self.assertEqual({row["verified"] for row in rows},{0})
             store.close()
 
+    def test_fx_observations_rehydrate_as_typed_rates_for_conversion(self):
+        from decimal import Decimal
+        from v36.fx import FxRate, convert_financial_fact
+        from v36.models import FinancialFact
+        with tempfile.TemporaryDirectory() as d:
+            store=V36Store(Path(d)/"fx-load.db")
+            rate=FxRate("EUR","USD",Decimal("1.10"),date(2025,12,31),
+                "ECB","https://www.ecb.europa.eu/rates",date(2026,1,2),True)
+            store.save_fx_rate(rate)
+            loaded=store.load_fx_rates("EUR","USD","2025-12-31")
+            self.assertEqual(len(loaded),1)
+            self.assertIsInstance(loaded[0],FxRate)
+            self.assertEqual(loaded[0].rate,Decimal("1.10"))
+            self.assertEqual(loaded[0].effective_date,date(2025,12,31))
+            self.assertTrue(loaded[0].verified)
+            store.close()
+
 if __name__=="__main__":
     unittest.main()
 
