@@ -114,3 +114,10 @@ cash or operating cash-flow value. No runway is calculated from these raw facts.
 ## Warrant movement reconciliation
 
 The new `v36/warrant_rollforward.py` module reconciles a single warrant series from a source-backed opening balance through newly issued, exercised, expired and cancelled warrants to a reported closing balance. It reports the variance and only marks a series reconciled when the opening and closing balances are present, movements have valid HTTPS source references, event IDs are unique, and the arithmetic matches. This is a calculation control, not automatic extraction or legal verification of warrant terms. It does not infer that exercised warrants resulted in issued common shares or cash proceeds; those require separate confirmation from the filing and transaction documents.
+
+
+## Warrant balance tables and period comparisons
+
+The SEC HTML warrant-table reader now detects two reporting periods from table headers when callers do not supply them, preserves section labels, ignores nested-table cell text, and checks whether reported section subtotals reconcile to the grand total in both periods. Its status remains `REPORTED_BALANCES_EXTRACTED_REQUIRES_FILING_VALIDATION`; a parsed table is not proof of a complete instrument register.
+
+`v36/warrant_history.py` compares same-labelled rows across sequential filing periods and reports observed increases/decreases and unmatched labels. It deliberately does not attribute changes to exercises, new issuance, expirations, cancellations, splits or reclassifications. Those require event-level evidence from transaction documents and subsequent filings.
