@@ -1,0 +1,28 @@
+from datetime import datetime, timezone
+
+import pytest
+
+from v36.coverage import MarketCoverage, SourceCoverage
+
+
+def source(market="US"):
+    return SourceCoverage("Registry", market, "SUCCESS",
+                          datetime(2026, 12, 5, tzinfo=timezone.utc),
+                          1, 1, 0)
+
+
+def test_market_coverage_accepts_typed_same_market_sources():
+    coverage = MarketCoverage("US", (source(),))
+    assert coverage.successful_sources == 1
+
+
+def test_market_coverage_rejects_mixed_market_sources():
+    with pytest.raises(ValueError, match="mix different markets"):
+        MarketCoverage("US", (source("US"), source("JP")))
+
+
+def test_market_coverage_rejects_untyped_or_mutable_source_collections():
+    with pytest.raises(TypeError, match="tuple of SourceCoverage"):
+        MarketCoverage("US", [source()])
+    with pytest.raises(TypeError, match="tuple of SourceCoverage"):
+        MarketCoverage("US", (object(),))
