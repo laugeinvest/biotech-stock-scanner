@@ -38,6 +38,16 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
             facts = payload.get("facts")
             self.assertIsInstance(facts, dict, f"Missing Company Facts for {name}")
             submissions = self.client.submissions(cik)
+            latest_filing = self.client.latest_periodic_filing_record(submissions)
+            primary_document = self.client.filing_document(cik, latest_filing)
+            self.assertTrue(primary_document.strip(), f"Empty primary filing for {name}")
+            inline_fact_markers = primary_document.lower().count("<ix:nonfraction")
+            print(
+                f"V36_LATEST_FILING_DOCUMENT {name} form={latest_filing['form']} "
+                f"filed={latest_filing['filing_date']} report_date={latest_filing.get('report_date')} "
+                f"document={latest_filing['primary_document']} bytes={len(primary_document.encode('utf-8'))} "
+                f"inline_nonfraction_markers={inline_fact_markers}"
+            )
             try:
                 snapshot = extract_financial_snapshot(payload)
             except LookupError as exc:
