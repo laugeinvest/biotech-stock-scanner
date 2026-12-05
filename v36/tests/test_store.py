@@ -50,6 +50,33 @@ class StoreTests(unittest.TestCase):
             self.assertIsNone(rows[0]["expected_universe"])
             s.close()
 
+    def test_issuer_profile_snapshot_roundtrip_is_deterministic(self):
+        import json
+        from v36.issuer_profile import build_issuer_profile
+        from v36.biotech_candidates import BiotechCandidateAssessment
+        from v36.models import EvidenceLevel, EvidenceRef
+        with tempfile.TemporaryDirectory() as d:
+            store=V36Store(Path(d)/"profiles.db")
+            assessment=BiotechCandidateAssessment("issuer-1","REVIEW",("PIPELINE_DISCLOSURE",),0,1,
+                ("https://issuer.example/pipeline",),"Review only")
+            profile=build_issuer_profile("issuer-1","2026-12-05",assessment)
+            first=store.save_issuer_profile(profile)
+            second=store.save_issuer_profile(profile)
+            self.assertEqual(first,second)
+            rows=store.issuer_profile_rows("issuer-1")
+            self.assertEqual(len(rows),1)
+            self.assertEqual(rows[0]["payload"]["issuer_id"],"issuer-1")
+            self.assertEqual(rows[0]["payload"]["biotech_assessment"]["status"],"REVIEW")
+            store.close()
+
+    def test_profile_serializer_rejects_unsupported_objects(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as d:
+            store=V36Store(Path(d)/"profiles.db")
+            with self.assertRaises(TypeError):
+                store._json_value(object())
+            store.close()
+
 if __name__=="__main__":
     unittest.main()
 
