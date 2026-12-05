@@ -104,10 +104,10 @@ def extract_warrant_transaction_terms(
             section,
         ),
         series_a_term=_capture(
-            r"Series A Warrants?.{0,250}?term of exercise equal to\s+(.+?)(?=\s+and the Series B|[.;,])", section
+            r"Series A Warrants?(?:(?!Series B).){0,350}?term of exercise equal to\s+([^.;,]+)", section
         ),
         series_b_term=_capture(
-            r"Series B Warrants?.{0,250}?term of exercise equal to\s+([^.;,]+)", section
+            r"Series B Warrants?(?:(?!Series A).){0,350}?term of exercise equal to\s+([^.;,]+)", section
         ),
         placement_agent_warrant_shares=_capture(
             r"PA Warrants?.{0,180}?up to an aggregate of\s+([\d,]+)\s+shares",
