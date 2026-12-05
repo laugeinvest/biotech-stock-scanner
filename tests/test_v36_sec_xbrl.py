@@ -63,3 +63,22 @@ def test_companyfacts_fact_model_rejects_invalid_cik_and_dates():
         SecXbrlFact(**{**values,"cik":"123"})
     with pytest.raises(ValueError,match="dates"):
         SecXbrlFact(**{**values,"end":"not-a-date"})
+
+
+
+@pytest.mark.parametrize("details", [
+    {"label":"Cash","units":[]},
+    {"label":"Cash","units":{"USD":{}}},
+])
+def test_companyfacts_rejects_malformed_nested_units(details):
+    client,_=make_client({"facts":{"us-gaap":{"Cash":details}}})
+    with pytest.raises(ValueError,match="units|observations"):
+        client.fetch("123")
+
+
+def test_companyfacts_rejects_non_object_observation_rows():
+    client,_=make_client({
+        "facts":{"us-gaap":{"Cash":{"units":{"USD":[None]}}}}
+    })
+    with pytest.raises(ValueError,match="observation"):
+        client.fetch("123")
