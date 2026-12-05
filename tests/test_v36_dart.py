@@ -293,3 +293,15 @@ def test_dart_identifier_builder_rejects_untyped_rows():
     from v36.dart import dart_identifiers
     with pytest.raises(TypeError,match="DartCorporationLead"):
         dart_identifiers((object(),))
+
+@pytest.mark.parametrize("source_url", [
+    "https://opendart.fss.or.kr.evil.test/api/company.json",
+    "https://user:secret@opendart.fss.or.kr/api/company.json",
+    "http://opendart.fss.or.kr/api/company.json",
+])
+def test_dart_lead_rejects_noncanonical_official_source_hosts(source_url):
+    from v36.dart import DartCorporationLead
+    with pytest.raises(ValueError, match="official OpenDART HTTPS host"):
+        DartCorporationLead(
+            "00123456", "Example Bio", "123456", "20261201", source_url
+        )
