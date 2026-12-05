@@ -49,3 +49,46 @@ def test_rejects_oversized_xml_payload(monkeypatch):
     monkeypatch.setattr(module, "MAX_ECB_XML_BYTES", 8)
     with pytest.raises(ValueError, match="size limit"):
         parse_ecb_reference_rates(XML, date(2026, 1, 2))
+
+
+class FakeResponse:
+    def __init__(self, payload):
+        self.payload = payload
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+    def read(self, limit=-1):
+        return self.payload[:limit]
+
+
+def test_fetch_uses_fixed_https_endpoint_and_parses_payload():
+    from v36.ecb_fx import fetch_ecb_reference_rates, ECB_DAILY_URL
+    calls = []
+    def opener(request, timeout):
+        calls.append((request.full_url, timeout, request.get_header("Accept")))
+        return FakeResponse(XML)
+    rates = fetch_ecb_reference_rates(opener, date(2026, 1, 2), timeout=7)
+    assert len(rates) == 3
+    assert calls == [(ECB_DAILY_URL, 7, "application/xml,text/xml;q=0.9,*/*;q=0.1")]
+
+
+def test_fetch_rejects_response_over_size_limit(monkeypatch):
+    import v36.ecb_fx as module
+    monkeypatch.setattr(module, "MAX_ECB_XML_BYTES", 8)
+    def opener(request, timeout):
+        return FakeResponse(b"0123456789")
+    with pytest.raises(ValueError, match="size limit"):
+        module.fetch_ecb_reference_rates(opener, date(2026, 1, 2))
+
+
+def test_fetch_requires_positive_timeout():
+    from v36.ecb_fx import fetch_ecb_reference_rates
+    with pytest.raises(ValueError, match="timeout"):
+        fetch_ecb_reference_rates(lambda *a, **k: FakeResponse(XML), date(2026, 1, 2), 0)
+
+
+def test_parser_rejects_datetime_as_retrieval_date():
+    from datetime import datetime, timezone
+    with pytest.raises(ValueError, match="not a datetime"):
+        parse_ecb_reference_rates(XML, datetime(2026, 1, 2, tzinfo=timezone.utc))
