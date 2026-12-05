@@ -68,3 +68,48 @@ def test_clinical_enrichment_preserves_issuer_level_fault_isolation():
     states = {row.issuer_id: row.state for row in result.coverage}
     assert states == {"issuer-a": "FAILED", "issuer-b": "SUCCESS"}
     assert len(result.errors) == 1
+
+
+def test_cross_issuer_study_conflict_marks_batch_coverage_partial():
+    from datetime import datetime, timezone
+    from v36.clinical_trials import ClinicalStudyLead
+
+    retrieved = datetime(2026, 12, 5, tzinfo=timezone.utc)
+
+    def study(sponsor):
+        return ClinicalStudyLead(
+            nct_id="NCT12345678",
+            title="Conflicting sponsor record",
+            sponsor_name=sponsor,
+            phase=(),
+            overall_status="RECRUITING",
+            start_date=None,
+            primary_completion_date=None,
+            conditions=(),
+            interventions=(),
+            source_url="https://clinicaltrials.gov/study/NCT12345678",
+            retrieved_at=retrieved,
+        )
+
+    class ConflictingClient:
+        def search_issuer(self, issuer, **kwargs):
+            sponsor = "Alpha Bio" if issuer.issuer_id == "issuer-a" else "Beta Bio"
+            return (study(sponsor),), (), ()
+
+    issuers = (
+        Issuer("issuer-a", "Alpha Bio", "US"),
+        Issuer("issuer-b", "Beta Bio", "US"),
+    )
+    result = enrich_issuers_with_clinical_trials(issuers, ConflictingClient())
+
+    assert result.studies == ()
+    assert result.conflicted_study_ids == ("NCT12345678",)
+    assert result.sponsor_matches == ()
+    assert {row.issuer_id: row.state for row in result.coverage} == {
+        "issuer-a": "PARTIAL",
+        "issuer-b": "PARTIAL",
+    }
+    assert all(
+        "conflicted across issuer queries" in row.warnings[-1]
+        for row in result.coverage
+    )
