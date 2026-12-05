@@ -47,3 +47,11 @@ def test_source_coverage_rejects_non_datetime_retrieval_timestamp():
 def test_source_coverage_rejects_invalid_state_values(state):
     with pytest.raises(ValueError, match="invalid source coverage state"):
         SourceCoverage("Registry", "US", state, None, 0, 0, 0)
+
+
+
+def test_source_coverage_state_must_match_rejected_record_counts():
+    with pytest.raises(ValueError, match="must be PARTIAL"):
+        SourceCoverage("Registry", "US", "SUCCESS", NOW, 3, 1, 2)
+    with pytest.raises(ValueError, match="unattempted sources"):
+        SourceCoverage("Registry", "US", "NOT_RUN", NOW, 1, 0, 0)
