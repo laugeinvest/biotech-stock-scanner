@@ -1,7 +1,8 @@
-"""Conservative phrase-level financing clues from SEC filing text.
+"""Conservative local-context financing clues from SEC filing text.
 
-Amounts are emitted only when tied to an explicit financing qualifier in the
-same sentence. These remain review clues, never verified remaining capacity.
+Amounts are emitted only when an explicit financing qualifier occurs close to
+the matched financing anchor. Every clue remains unverified pending exhibit and
+subsequent-filing review.
 """
 from __future__ import annotations
 
@@ -74,53 +75,36 @@ def _text(source: str) -> str:
     return re.sub(r"\s+", " ", " ".join(parser.parts))
 
 
-def _sentences(text: str):
-    # Split only at punctuation followed by whitespace and a new sentence
-    # starter. This preserves decimal amounts such as $55.9 million.
-    for sentence in re.split(r"(?<=[.!?;])\\s+(?=[A-Z])", text):
-        sentence = sentence.strip()
-        if sentence:
-            yield sentence
-
-
 def extract_financing_term_clues(
-    source: str, *, window_chars: int = 1800, max_per_category: int = 8
+    source: str, *, window_chars: int = 450, max_per_category: int = 8
 ) -> tuple[FinancingTermClue, ...]:
-    """Extract qualified amount phrases and lifecycle clues near financing anchors."""
+    """Extract qualified amount phrases in bounded context around each anchor."""
     if not isinstance(source, str) or not source.strip():
         raise ValueError("source must be non-empty filing HTML or text")
     if window_chars < 100 or max_per_category < 1:
         raise ValueError("window_chars must be >= 100 and max_per_category >= 1")
     text = _text(source)
-    sentence_list = list(_sentences(text))
     output: list[FinancingTermClue] = []
     for category, pattern in _ANCHORS.items():
         seen: set[tuple[str, str, tuple[str, ...]]] = set()
         count = 0
         for anchor_match in re.finditer(pattern, text, flags=re.I):
-            # Prefer the sentence containing the anchor; only use bounded local
-            # context if a table/text fragment has no usable sentence boundary.
-            sentence_index = next(
-                (i for i, item in enumerate(sentence_list)
-                 if anchor_match.group(0).lower() in item.lower()),
-                None,
-            )
-            if sentence_index is not None:
-                sentence = " ".join(sentence_list[max(0, sentence_index - 1):sentence_index + 2])
-            else:
-                start = max(0, anchor_match.start() - window_chars // 2)
-                end = min(len(text), anchor_match.end() + window_chars // 2)
-                sentence = text[start:end]
+            start = max(0, anchor_match.start() - window_chars // 2)
+            end = min(len(text), anchor_match.end() + window_chars // 2)
+            context = text[start:end]
             amount_text = None
             qualifier = None
             for phrase, amount_pattern in _AMOUNT_PHRASES:
-                amount_match = amount_pattern.search(sentence)
+                amount_match = amount_pattern.search(context)
                 if amount_match:
                     qualifier = phrase
-                    amount_text = (amount_match.group(1) or amount_match.group(2)).strip()
+                    amount_text = next(
+                        (group.strip() for group in amount_match.groups() if group),
+                        None,
+                    )
                     break
             lifecycle = tuple(dict.fromkeys(
-                m.group(0).lower() for m in _LIFECYCLE.finditer(sentence)
+                m.group(0).lower() for m in _LIFECYCLE.finditer(context)
             ))
             signature = (amount_text or "", qualifier or "", lifecycle)
             if signature in seen:
@@ -132,7 +116,7 @@ def extract_financing_term_clues(
                 amount_text=amount_text,
                 amount_qualifier=qualifier,
                 lifecycle_clues=lifecycle,
-                excerpt=sentence[:window_chars],
+                excerpt=context,
             ))
             count += 1
             if count >= max_per_category:
