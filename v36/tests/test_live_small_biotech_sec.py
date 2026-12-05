@@ -41,6 +41,22 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
             latest_filing = self.client.latest_periodic_filing_record(submissions)
             primary_document = self.client.filing_document(cik, latest_filing)
             self.assertTrue(primary_document.strip(), f"Empty primary filing for {name}")
+            from v36.inline_financials import select_cash_and_operating_flow
+            selected = select_cash_and_operating_flow(inline_doc, latest_filing["report_date"])
+            self.assertGreater(selected.cash_value, 0, f"Non-positive unrestricted cash for {name}")
+            self.assertLess(selected.operating_cash_flow_value, 0,
+                            f"Expected operating cash burn for clinical-stage sample {name}")
+            self.assertIn(selected.operating_period_months, {3, 6, 9, 12})
+            print(
+                f"V36_INLINE_SELECTED_FINANCIALS {name} "
+                f"cash={selected.cash_value} currency={selected.cash_currency} "
+                f"cash_concept={selected.cash_concept} "
+                f"restricted_cash={selected.restricted_cash_value} "
+                f"ocf={selected.operating_cash_flow_value} "
+                f"ocf_concept={selected.operating_cash_flow_concept} "
+                f"period_months={selected.operating_period_months} "
+                f"status={selected.status} warnings={selected.warnings}"
+            )
             inline_fact_markers = primary_document.lower().count("<ix:nonfraction")
             from v36.inline_xbrl import parse_inline_xbrl
             inline_doc = parse_inline_xbrl(primary_document)
