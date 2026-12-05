@@ -508,3 +508,30 @@ def test_profile_batch_builder_requires_mapping_inputs(tmp_path, kwargs):
             store, ["issuer-1"], "2026-12-05", **kwargs
         )
     store.close()
+
+
+
+def test_profile_batch_builder_rejects_untyped_biotech_assessment(tmp_path):
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profiles_from_store
+
+    store = V36Store(tmp_path / "bad-assessment.sqlite")
+    with pytest.raises(TypeError, match="BiotechCandidateAssessment"):
+        build_issuer_profiles_from_store(
+            store, ["issuer-1"], "2026-12-05",
+            biotech_assessments={"issuer-1": object()},
+        )
+    store.close()
+
+
+def test_profile_batch_builder_rejects_untyped_source_coverage(tmp_path):
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profiles_from_store
+
+    store = V36Store(tmp_path / "bad-coverage.sqlite")
+    with pytest.raises(TypeError, match="SourceCoverage"):
+        build_issuer_profiles_from_store(
+            store, ["issuer-1"], "2026-12-05",
+            source_coverage_by_issuer={"issuer-1": [object()]},
+        )
+    store.close()
