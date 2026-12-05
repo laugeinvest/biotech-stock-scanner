@@ -1,0 +1,31 @@
+name: V36 live small-biotech SEC coverage
+
+on:
+  push:
+    branches: [v36-global-engine]
+    paths:
+      - "v36/sec_client.py"
+      - "v36/sec_financials.py"
+      - "v36/tests/test_live_small_biotech_sec.py"
+      - ".github/workflows/v36_live_small_biotech_sec.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-small-biotech:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      V36_LIVE_SEC: "1"
+      SEC_USER_AGENT: "V36 Biotech Research Scanner superlauge99@gmail.com"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install scanner dependencies
+        run: python -m pip install -r v35/requirements.txt
+      - name: Test live small-issuer Company Facts coverage
+        run: python -m unittest v36.tests.test_live_small_biotech_sec -v
