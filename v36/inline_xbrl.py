@@ -57,6 +57,7 @@ class _Parser(HTMLParser):
         self.contexts: dict[str, dict[str, Any]] = {}
         self.units: dict[str, list[str]] = {}
         self.continuations: dict[str, str] = {}
+        self._continuation_next: dict[str, str | None] = {}
         self._stack: list[tuple[str, dict[str, str], list[str]]] = []
         self._fact_stack: list[dict[str, Any]] = []
         self._context_stack: list[str] = []
@@ -78,6 +79,7 @@ class _Parser(HTMLParser):
         elif local == "continuation" and attr.get("id"):
             self._continuation_stack.append(attr["id"])
             self.continuations[attr["id"]] = ""
+            self._continuation_next[attr["id"]] = attr.get("continuedat") or None
         elif local in {"nonfraction", "nonnumeric"}:
             numeric = local == "nonfraction"
             self._fact_stack.append({
@@ -172,15 +174,46 @@ class _Parser(HTMLParser):
                 self._pending.append(dict(self._fact_stack[-1]))
         self.handle_starttag = start
         self.feed(self.html)
+        # Resolve ix:continuation chains for non-numeric facts. Keep the
+        # original continued_at reference as provenance and fail closed on
+        # missing targets or cycles instead of silently truncating text.
+        resolved_facts: list[InlineXbrlFact] = []
+        warnings = ["RAW_INLINE_FACTS_ONLY_NO_SEMANTIC_MAPPING"]
+        for fact in self.facts:
+            if fact.is_numeric or not fact.continued_at:
+                resolved_facts.append(fact)
+                continue
+            pieces = [str(fact.value)]
+            target = fact.continued_at
+            seen: set[str] = set()
+            complete = True
+            while target:
+                if target in seen or target not in self.continuations:
+                    complete = False
+                    break
+                seen.add(target)
+                pieces.append(self.continuations[target])
+                # Continuations may point to another continuation. The parser
+                # stores text separately; chain pointers are retained below.
+                target = self._continuation_next.get(target)
+            if not complete:
+                warnings.append("UNRESOLVED_OR_CYCLIC_CONTINUATION")
+            resolved_facts.append(InlineXbrlFact(
+                name=fact.name, context_ref=fact.context_ref,
+                unit_ref=fact.unit_ref, value="".join(pieces),
+                is_numeric=fact.is_numeric, scale=fact.scale, sign=fact.sign,
+                decimals=fact.decimals, continued_at=fact.continued_at,
+                format=fact.format,
+            ))
         contexts = {
             key: InlineXbrlContext(context_id=key, **value)
             for key, value in self.contexts.items()
         }
         units = {key: " * ".join(value) for key, value in self.units.items()}
         return InlineXbrlDocument(
-            facts=tuple(self.facts), contexts=contexts, units=units,
+            facts=tuple(resolved_facts), contexts=contexts, units=units,
             continuation_count=len(self.continuations),
-            warnings=("RAW_INLINE_FACTS_ONLY_NO_SEMANTIC_MAPPING",),
+            warnings=tuple(dict.fromkeys(warnings)),
         )
 
 
