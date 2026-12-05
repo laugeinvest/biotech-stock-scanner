@@ -116,6 +116,13 @@ def parse_listing_directory_csv(payload: bytes, field_map: dict[str,str], source
     required={"issuer_source_id","legal_name","ticker","exchange_mic","country","currency"}
     if not isinstance(field_map,dict) or not required.issubset(field_map):
         raise ValueError(f"field_map must define {sorted(required)}")
+    if any(
+        not isinstance(name,str) or not isinstance(column,str) or not column.strip()
+        for name,column in field_map.items()
+    ):
+        raise ValueError("field_map keys and column names must be non-empty strings")
+    if not isinstance(default_security_type,str) or not default_security_type.strip():
+        raise ValueError("default security type must be a non-empty string")
     try:
         text=payload.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
