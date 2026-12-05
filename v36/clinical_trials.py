@@ -108,10 +108,14 @@ def normalize_clinical_study(study: dict, retrieved_at: datetime | None = None) 
     retrieved_at=retrieved_at or datetime.now(timezone.utc)
     if not isinstance(retrieved_at, datetime) or retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
         raise ValueError("retrieved_at must be a timezone-aware datetime")
-    conditions_module=protocol.get("conditionsModule") or {}
-    interventions_module=protocol.get("armsInterventionsModule") or {}
-    if not isinstance(conditions_module, dict) or not isinstance(interventions_module, dict):
+    conditions_module=protocol.get("conditionsModule")
+    interventions_module=protocol.get("armsInterventionsModule")
+    if (conditions_module is not None and not isinstance(conditions_module, dict)) or (
+        interventions_module is not None and not isinstance(interventions_module, dict)
+    ):
         raise ValueError("ClinicalTrials.gov conditions and interventions modules must be objects")
+    conditions_module=conditions_module or {}
+    interventions_module=interventions_module or {}
     conditions=conditions_module.get("conditions") or []
     interventions=interventions_module.get("interventions") or []
     phases=design.get("phases") or []
