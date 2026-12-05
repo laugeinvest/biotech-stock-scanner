@@ -105,8 +105,8 @@ class SecEdgarClient:
 
 
     @staticmethod
-    def latest_periodic_filing_record(submissions: dict[str, Any]) -> dict[str, Any]:
-        """Return metadata for the latest periodic filing in SEC Submissions."""
+    def periodic_filing_records(submissions: dict[str, Any]) -> list[dict[str, Any]]:
+        """Return recent periodic filing metadata, newest first."""
         recent = submissions.get("filings", {}).get("recent", {}) if isinstance(submissions, dict) else {}
         if not isinstance(recent, dict):
             raise ValueError("invalid SEC submissions payload")
@@ -133,9 +133,15 @@ class SecEdgarClient:
                 "report_date": report_dates[index] if index < len(report_dates) else None,
                 "primary_document": primary,
             })
+        return sorted(records, key=lambda row: (row["filing_date"], row["form"]), reverse=True)
+
+    @staticmethod
+    def latest_periodic_filing_record(submissions: dict[str, Any]) -> dict[str, Any]:
+        """Return metadata for the latest periodic filing in SEC Submissions."""
+        records = SecEdgarClient.periodic_filing_records(submissions)
         if not records:
             raise LookupError("no periodic filing with primary document in SEC submissions")
-        return max(records, key=lambda row: (row["filing_date"], row["form"]))
+        return records[0]
 
     def filing_document_url(self, cik: str | int, accession: str, primary_document: str) -> str:
         cik_number = str(int(self._cik(cik)))
