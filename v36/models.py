@@ -6,6 +6,7 @@ from enum import Enum
 from decimal import Decimal
 from typing import Optional
 import hashlib, json
+from math import isfinite
 
 class EvidenceLevel(str, Enum):
     VERIFIED = "VERIFIED"
@@ -37,7 +38,9 @@ class Signal:
     as_of: str = ""
     def __post_init__(self):
         if self.direction not in {"POSITIVE", "NEGATIVE", "NEUTRAL", "UNKNOWN"}: raise ValueError("invalid signal direction")
-        if not 0 <= self.confidence <= 1: raise ValueError("confidence must be in [0,1]")
+        if not isfinite(self.confidence) or not 0 <= self.confidence <= 1: raise ValueError("confidence must be finite and in [0,1]")
+        if self.value is not None and (not isfinite(self.value) or not 0 <= self.value <= 100):
+            raise ValueError("signal value must be finite and in [0,100]")
         if self.evidence_level == EvidenceLevel.UNKNOWN and self.value is not None: raise ValueError("UNKNOWN signal cannot contain a factual value")
 
 @dataclass(frozen=True)
@@ -54,9 +57,9 @@ class IntelligenceCard:
     methodology_version: str = "v36.0.0"
     def __post_init__(self):
         for score in (self.opportunity_score, self.risk_score):
-            if score is not None and not 0 <= score <= 100: raise ValueError("scores must be in [0,100]")
+            if score is not None and (not isfinite(score) or not 0 <= score <= 100): raise ValueError("scores must be finite and in [0,100]")
         for ratio in (self.evidence_confidence, self.data_coverage):
-            if not 0 <= ratio <= 1: raise ValueError("coverage/confidence must be in [0,1]")
+            if not isfinite(ratio) or not 0 <= ratio <= 1: raise ValueError("coverage/confidence must be finite and in [0,1]")
 
 def stable_signal_id(signal: Signal) -> str:
     raw = json.dumps({"name":signal.name,"value":signal.value,"direction":signal.direction,"level":signal.evidence_level.value,"as_of":signal.as_of,"evidence":[e.content_hash or e.url for e in signal.evidence]}, sort_keys=True)
@@ -75,6 +78,8 @@ class FinancialFact:
     def __post_init__(self):
         if not self.currency or not self.source_url or not self.source_name:
             raise ValueError("currency and source provenance are required")
+        if not self.value.is_finite():
+            raise ValueError("financial fact value must be finite")
         if self.value < 0 and self.unit == "cash":
             raise ValueError("cash cannot be negative")
 
@@ -108,8 +113,8 @@ class DilutionInstrument:
             raise ValueError("instrument type and source URL are required")
         if self.quantity is not None and (not isinstance(self.quantity, int) or isinstance(self.quantity, bool) or self.quantity < 0):
             raise ValueError("quantity must be a non-negative integer")
-        if self.strike_price is not None and self.strike_price < 0:
-            raise ValueError("strike price cannot be negative")
+        if self.strike_price is not None and (not self.strike_price.is_finite() or self.strike_price < 0):
+            raise ValueError("strike price must be finite and non-negative")
         if self.strike_price is not None and not self.currency:
             raise ValueError("strike price currency is required when a strike is supplied")
         if self.registered_capacity is not None and (not isinstance(self.registered_capacity, int) or isinstance(self.registered_capacity, bool) or self.registered_capacity < 0):
