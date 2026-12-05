@@ -117,3 +117,40 @@ def test_dart_client_rejects_expanded_zip_beyond_limit():
         def close(self): pass
     with pytest.raises(ValueError):
         DartClient("runtime-secret",opener=lambda *a,**k:Response(),max_archive_bytes=100).fetch_corporations()
+
+
+def test_dart_client_lists_bounded_filing_metadata_with_receipt_links():
+    import json
+    from v36.dart import DartClient
+    calls=[]
+    class Response:
+        def __init__(self,payload): self.payload=payload
+        def read(self,size=-1): return self.payload
+        def close(self): pass
+    payload=json.dumps({"status":"000","total_page":1,"list":[{
+        "rcept_no":"20261205000001","report_nm":"Annual Report","rcept_dt":"20261205"
+    }]}).encode()
+    def opener(request,timeout):
+        calls.append(request.full_url)
+        return Response(payload)
+    rows=DartClient("secret",opener=opener).list_filings("00123456","2026-01-01","2026-12-05")
+    assert rows[0]["receipt_number"]=="20261205000001"
+    assert rows[0]["source_url"].endswith("rcept_no=20261205000001")
+    assert "page_no=1" in calls[0]
+
+def test_dart_filing_list_stops_on_empty_result_and_handles_no_data():
+    import json
+    from v36.dart import DartClient
+    class Response:
+        def read(self,size=-1): return json.dumps({"status":"013","list":[]}).encode()
+        def close(self): pass
+    rows=DartClient("secret",opener=lambda *a,**k:Response()).list_filings(
+        "00123456","2026-01-01","2026-01-31")
+    assert rows==()
+
+def test_dart_filing_list_rejects_invalid_codes_dates_and_unbounded_ranges():
+    from v36.dart import DartClient
+    client=DartClient("secret",opener=lambda *a,**k:None)
+    with pytest.raises(ValueError): client.list_filings("bad","2026-01-01","2026-01-31")
+    with pytest.raises(ValueError): client.list_filings("00123456","2026-02-01","2026-01-01")
+    with pytest.raises(ValueError): client.list_filings("00123456","2024-01-01","2026-01-01")
