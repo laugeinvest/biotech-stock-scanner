@@ -69,10 +69,6 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(rows[0]["payload"]["biotech_assessment"]["status"],"REVIEW")
             store.close()
 
-if __name__=="__main__":
-    unittest.main()
-
-
     def test_latest_source_attempts_excludes_not_run_snapshots(self):
         from datetime import datetime,timezone
         from v36.coverage import SourceCoverage
@@ -84,3 +80,8 @@ if __name__=="__main__":
             latest=s.latest_source_attempts()
             self.assertEqual(latest["SEC EDGAR"]["state"],"SUCCESS")
             s.close()
+
+if __name__=="__main__":
+    unittest.main()
+
+
