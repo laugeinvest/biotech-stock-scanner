@@ -51,7 +51,8 @@ def run_source_registry(registry: SourceRegistry, now: datetime | None=None) -> 
             batches.append(batch)
             state="PARTIAL" if batch.warnings else "SUCCESS"
             coverage.append(SourceCoverage(definition.source_name,definition.market,state,
-                batch.retrieved_at,len(batch.issuers),len(batch.issuers),0,
+                batch.retrieved_at,batch.discovered_records,len(batch.issuers),
+                batch.rejected_records,
                 definition.expected_universe,batch.warnings))
         except Exception as exc:
             message=f"{definition.source_id}: {type(exc).__name__}: {exc}"
