@@ -24,6 +24,12 @@ class GlobalUniverseSnapshot:
             not isinstance(item, SourceCoverage) for item in self.source_coverage
         ):
             raise TypeError("global universe coverage must be a tuple of SourceCoverage records")
+        coverage_keys = [
+            (item.source_name.casefold(), item.market.upper())
+            for item in self.source_coverage
+        ]
+        if len(coverage_keys) != len(set(coverage_keys)):
+            raise ValueError("global universe source coverage identities must be unique")
         if not isinstance(self.quarantined_issuer_ids, tuple) or any(
             not isinstance(item, str) or not item.strip()
             for item in self.quarantined_issuer_ids
@@ -44,9 +50,14 @@ def build_global_universe(batches: tuple[AdapterBatch,...]) -> GlobalUniverseSna
         raise TypeError("global universe batches must be a tuple or list")
     grouped={}
     warnings=[]
+    batch_keys=set()
     for batch in batches:
         if not isinstance(batch,AdapterBatch):
             raise TypeError("all universe inputs must be validated AdapterBatch objects")
+        batch_key=(batch.source_name.casefold(),batch.market.upper())
+        if batch_key in batch_keys:
+            raise ValueError("global universe contains duplicate source/market batches")
+        batch_keys.add(batch_key)
         for issuer in batch.issuers:
             grouped.setdefault(issuer.issuer_id,[]).append((issuer,batch))
 
