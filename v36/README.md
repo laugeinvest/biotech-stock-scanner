@@ -231,4 +231,7 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Issuer profiles can retain the complete financial reconciliation result for each canonical concept.
 - A reconciliation result for a different issuer is rejected.
 - Conflicting values, incomparable units/currencies, missing observations and multiple periods are surfaced as profile warnings; no conflicting value is substituted into runway or valuation calculations.
-
+### Regulator adapter contract and EDINET metadata mapping
+- The SEC registry display name now exactly matches the concrete SEC adapter's source_name, preventing the shared runner from rejecting an otherwise valid SEC batch on a string-contract mismatch.
+- EDINET document-list normalization reads the official periodStart and periodEnd JSON fields first. Legacy localized aliases remain fallback-only for older fixtures.
+- Regression tests cover the SEC registry/runner contract and EDINET period metadata mapping.
