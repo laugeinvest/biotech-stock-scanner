@@ -78,3 +78,64 @@ def dart_identifiers(leads: tuple[DartCorporationLead,...]):
     from .issuer_identifiers import IssuerIdentifier
     return tuple(IssuerIdentifier(f"dart:{lead.corp_code}","DART_CORP",lead.corp_code,
         lead.source_url,True) for lead in leads)
+
+
+class DartClient:
+    """Read-only DART corpCode.xml client; API key is supplied at runtime, never stored."""
+    def __init__(self,api_key: str,timeout: int=30,opener=None,max_archive_bytes: int=25_000_000):
+        if not isinstance(api_key,str) or not api_key.strip():
+            raise ValueError("DART API key is required; provide it from a runtime secret")
+        if not isinstance(timeout,int) or timeout<=0:
+            raise ValueError("timeout must be a positive integer")
+        if not isinstance(max_archive_bytes,int) or max_archive_bytes<=0:
+            raise ValueError("max_archive_bytes must be positive")
+        self.api_key=api_key.strip()
+        self.timeout=timeout
+        self.opener=opener
+        self.max_archive_bytes=max_archive_bytes
+
+    def fetch_corporations(self) -> tuple[DartCorporationLead,...]:
+        from urllib.parse import urlencode
+        from urllib.request import Request,urlopen
+        from io import BytesIO
+        from zipfile import ZipFile,BadZipFile
+        from xml.etree import ElementTree as ET
+        opener=self.opener or urlopen
+        query=urlencode({"crtfc_key":self.api_key})
+        request=Request(f"{DART_CORPORATION_LIST_URL}?{query}",
+            headers={"User-Agent":"V36 biotech scanner contact: configured-at-runtime"})
+        response=opener(request,timeout=self.timeout)
+        try:
+            payload=response.read(self.max_archive_bytes+1)
+        finally:
+            close=getattr(response,"close",None)
+            if callable(close):
+                close()
+        if len(payload)>self.max_archive_bytes:
+            raise ValueError("DART corporation archive exceeds configured size limit")
+        try:
+            with ZipFile(BytesIO(payload)) as archive:
+                if archive.testzip() is not None:
+                    raise ValueError("DART corporation archive failed CRC validation")
+                names=[name for name in archive.namelist() if name.upper().endswith("CORPCODE.XML")]
+                if len(names)!=1:
+                    raise ValueError("DART archive must contain exactly one CORPCODE.xml file")
+                info=archive.getinfo(names[0])
+                if info.file_size>self.max_archive_bytes:
+                    raise ValueError("DART XML member exceeds configured size limit")
+                xml_bytes=archive.read(names[0])
+        except BadZipFile as exc:
+            raise ValueError("DART corporation response is not a valid ZIP archive") from exc
+        try:
+            root=ET.fromstring(xml_bytes)
+        except ET.ParseError as exc:
+            raise ValueError("DART corporation XML is malformed") from exc
+        rows=[]
+        for node in root.findall(".//list"):
+            rows.append({
+                "corp_code":(node.findtext("corp_code") or "").strip(),
+                "corp_name":(node.findtext("corp_name") or "").strip(),
+                "stock_code":(node.findtext("stock_code") or "").strip(),
+                "modify_date":(node.findtext("modify_date") or "").strip(),
+            })
+        return normalize_dart_corporations({"status":"000","list":rows})
