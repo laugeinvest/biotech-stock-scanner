@@ -67,6 +67,10 @@ class IssuerProfile:
         study_ids = [item.study.nct_id for item in self.clinical_trial_links]
         if len(study_ids) != len(set(study_ids)):
             raise ValueError("issuer profile clinical trial links must have unique NCT IDs")
+        if any(item.sponsor_match.issuer_id != self.issuer_id for item in self.clinical_trial_links):
+            raise ValueError("issuer profile clinical sponsor match belongs to another issuer")
+        if any(item.issuer_id != self.issuer_id for item in self.financial_reconciliations):
+            raise ValueError("issuer profile financial reconciliation belongs to another issuer")
         if not isinstance(self.warnings, tuple) or any(not isinstance(item, str) for item in self.warnings):
             raise TypeError("issuer profile warnings must be a tuple of strings")
         if self.reporting_currency is not None:
