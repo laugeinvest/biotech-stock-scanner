@@ -41,12 +41,14 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
             latest_filing = self.client.latest_periodic_filing_record(submissions)
             primary_document = self.client.filing_document(cik, latest_filing)
             self.assertTrue(primary_document.strip(), f"Empty primary filing for {name}")
-            if name == "SeaStar Medical":
-                from v36.warrant_table import extract_warrant_balance_table
+            from v36.warrant_table import extract_warrant_balance_table
+            warrant_table = None
+            try:
+                # Infer both period labels from the issuer's own table headers.
                 warrant_table = extract_warrant_balance_table(
                     primary_document,
-                    current_period="September 30, 2026",
-                    prior_period="December 31, 2025",
+                    current_period=None,
+                    prior_period=None,
                 )
                 for warrant_row in warrant_table.rows:
                     print(
@@ -55,12 +57,25 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
                         f"prior={warrant_row.prior_quantity} "
                         f"periods={warrant_row.current_period}->{warrant_row.prior_period}"
                     )
-                grand_total = next(
-                    row for row in warrant_table.rows if row.label.lower() == "grand total"
+                print(
+                    f"V36_WARRANT_TABLE_VALIDATION {name} "
+                    f"periods={warrant_table.current_period}->{warrant_table.prior_period} "
+                    f"checks={warrant_table.arithmetic_checks} status={warrant_table.status}"
                 )
-                self.assertEqual(grand_total.current_quantity, 2_699_924)
-                self.assertEqual(grand_total.prior_quantity, 2_699_924)
-                # Compare against the immediately preceding quarterly filing.
+                if name == "SeaStar Medical":
+                    grand_total = warrant_table.grand_total
+                    self.assertIsNotNone(grand_total)
+                    self.assertEqual(grand_total.current_quantity, 2_699_924)
+                    self.assertEqual(grand_total.prior_quantity, 2_699_924)
+                    self.assertEqual(warrant_table.arithmetic_checks, ())
+            except LookupError as exc:
+                print(f"V36_WARRANT_TABLE_GAP {name}: {exc}")
+                if name == "SeaStar Medical":
+                    raise
+
+            # Compare the latest and immediately preceding periodic filing when
+            # both contain a parseable two-period warrant balance table.
+            if warrant_table is not None:
                 prior_record = next(
                     (
                         item for item in self.client.periodic_filing_records(submissions)
@@ -71,28 +86,31 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
                 )
                 if prior_record:
                     from v36.warrant_history import compare_warrant_tables
-                    prior_html = self.client.filing_document(cik, prior_record)
-                    prior_warrant_table = extract_warrant_balance_table(
-                        prior_html,
-                        current_period="June 30, 2026",
-                        prior_period="December 31, 2025",
-                    )
-                    comparison = compare_warrant_tables(prior_warrant_table, warrant_table)
-                    for change in comparison.changes:
-                        print(
-                            f"V36_WARRANT_HISTORY {name} label={change.label!r} "
-                            f"prior={change.prior_quantity} current={change.current_quantity} "
-                            f"change={change.absolute_change} "
-                            f"pct={change.percentage_change} status={change.status}"
+                    try:
+                        prior_html = self.client.filing_document(cik, prior_record)
+                        prior_warrant_table = extract_warrant_balance_table(
+                            prior_html,
+                            current_period=None,
+                            prior_period=None,
                         )
-                    print(
-                        f"V36_WARRANT_HISTORY_SUMMARY {name} "
-                        f"prior_period={comparison.prior_period} "
-                        f"current_period={comparison.current_period} "
-                        f"unmatched_prior={comparison.unmatched_prior_labels} "
-                        f"unmatched_current={comparison.unmatched_current_labels} "
-                        f"status={comparison.status}"
-                    )
+                        comparison = compare_warrant_tables(prior_warrant_table, warrant_table)
+                        for change in comparison.changes:
+                            print(
+                                f"V36_WARRANT_HISTORY {name} label={change.label!r} "
+                                f"prior={change.prior_quantity} current={change.current_quantity} "
+                                f"change={change.absolute_change} "
+                                f"pct={change.percentage_change} status={change.status}"
+                            )
+                        print(
+                            f"V36_WARRANT_HISTORY_SUMMARY {name} "
+                            f"prior_period={comparison.prior_period} "
+                            f"current_period={comparison.current_period} "
+                            f"unmatched_prior={comparison.unmatched_prior_labels} "
+                            f"unmatched_current={comparison.unmatched_current_labels} "
+                            f"status={comparison.status}"
+                        )
+                    except LookupError as exc:
+                        print(f"V36_WARRANT_HISTORY_GAP {name}: {exc}")
             inline_fact_markers = primary_document.lower().count("<ix:nonfraction")
             from v36.inline_xbrl import parse_inline_xbrl
             inline_doc = parse_inline_xbrl(primary_document)
