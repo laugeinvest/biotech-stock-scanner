@@ -34,3 +34,13 @@ def test_rejects_http_source_and_naive_timestamp():
         parse_xbrl_document("<x/>","http://example.com")
     with pytest.raises(ValueError):
         parse_xbrl_document("<x/>","https://example.com",datetime(2026,1,1))
+
+
+def test_parsed_inline_xbrl_adapts_to_esef_metrics():
+    from v36.xbrl_parser import to_esef_document
+    from v36.esef_metrics import select_esef_metric_candidates
+    document=parse_xbrl_document(XML,"https://example.com/report",NOW)
+    esef=to_esef_document(document,"https://example.com/report")
+    candidates=select_esef_metric_candidates(esef,"cash")
+    assert len(candidates)==1
+    assert candidates[0].value==Decimal("-1250000")
