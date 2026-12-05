@@ -214,3 +214,34 @@ def test_profile_batch_builder_rejects_assessment_for_wrong_issuer(tmp_path):
             biotech_assessments={"issuer-1": assessment("issuer-2")},
         )
     store.close()
+
+
+
+def test_global_universe_profile_builder_persists_every_profile(tmp_path):
+    from types import SimpleNamespace
+    from v36.issuers import Issuer
+    from v36.store import V36Store
+    from v36.issuer_profile import build_and_store_issuer_profiles
+
+    store = V36Store(tmp_path / "global-profiles.sqlite")
+    universe = SimpleNamespace(issuers=(
+        Issuer("issuer-2", "Second Bio", "US"),
+        Issuer("issuer-1", "First Bio", "DK"),
+    ))
+    profiles = build_and_store_issuer_profiles(
+        universe, store, "2026-12-05"
+    )
+    stored = store.issuer_profile_rows()
+    assert [item.issuer_id for item in profiles] == ["issuer-1", "issuer-2"]
+    assert {item["issuer_id"] for item in stored} == {"issuer-1", "issuer-2"}
+    assert all(item["payload"]["biotech_assessment"]["triage_status"] == "UNKNOWN"
+               for item in stored)
+    store.close()
+
+
+def test_global_universe_profile_builder_rejects_missing_issuer_collection():
+    from types import SimpleNamespace
+    from v36.issuer_profile import build_and_store_issuer_profiles
+
+    with pytest.raises(TypeError, match="issuers"):
+        build_and_store_issuer_profiles(SimpleNamespace(), object(), "2026-12-05")
