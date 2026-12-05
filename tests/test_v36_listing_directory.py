@@ -158,3 +158,12 @@ def test_listing_directory_counts_all_rows_for_already_quarantined_source_key():
     assert batch.discovered_records==3
     assert batch.rejected_records==3
     assert batch.issuers==()
+
+
+
+def test_listing_identifier_builder_rejects_untyped_rows_and_blank_market():
+    from v36.listing_directory import listing_directory_identifiers
+    with pytest.raises(TypeError,match="ListingDirectoryRecord"):
+        listing_directory_identifiers((object(),),"AU")
+    with pytest.raises(ValueError,match="market"):
+        listing_directory_identifiers((record(),)," ")
