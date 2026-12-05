@@ -34,3 +34,26 @@ def test_free_cash_flow_omits_missing_or_negative_ambiguous_capex():
     assert derive_free_cash_flow(op,())==()
     capex=derive_quarterly_capex((fact("PaymentsToAcquirePropertyPlantAndEquipment","-5","2026-09-30","2026-07-01"),))
     assert derive_free_cash_flow(op,capex)==()
+
+def test_fcf_trend_requires_contiguous_quarters_and_compares_ttm():
+    from v36.sec_financials import FreeCashFlowQuarter, summarize_free_cash_flow_trend
+    from datetime import timedelta
+    starts=[date(2024,1,1),date(2024,4,1),date(2024,7,1),date(2024,10,1),
+            date(2025,1,1),date(2025,4,1),date(2025,7,1),date(2025,10,1)]
+    ends=[date(2024,3,31),date(2024,6,30),date(2024,9,30),date(2024,12,31),
+          date(2025,3,31),date(2025,6,30),date(2025,9,30),date(2025,12,31)]
+    rows=tuple(FreeCashFlowQuarter(Decimal("-35" if i<4 else "-20"),"USD",starts[i],ends[i],
+        Decimal("-30"),Decimal("5"),("https://sec.example",),(f"a{i}",),"test") for i in range(8))
+    result=summarize_free_cash_flow_trend(rows)
+    assert result is not None
+    assert result.trailing_twelve_months==Decimal("-80")
+    assert result.prior_trailing_twelve_months==Decimal("-140")
+    assert result.direction=="IMPROVING"
+
+def test_conversion_to_financial_facts_is_not_marked_verified():
+    from v36.sec_financials import to_financial_facts
+    quarter=derive_quarterly_capex((fact("PaymentsToAcquirePropertyPlantAndEquipment","5","2026-09-30","2026-07-01"),))
+    converted=to_financial_facts(quarter)
+    assert len(converted)==1
+    assert converted[0].verified is False
+    assert converted[0].unit=="cash_flow"
