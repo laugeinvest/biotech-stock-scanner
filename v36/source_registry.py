@@ -18,21 +18,31 @@ class SourceDefinition:
     official_source_url: str = ""
 
     def __post_init__(self):
-        if not self.source_id.strip() or not self.source_name.strip() or not self.market.strip():
-            raise ValueError("source ID, name and market are required")
-        if self.cadence.total_seconds()<=0:
-            raise ValueError("source cadence must be positive")
+        if not isinstance(self.source_id, str) or not self.source_id.strip():
+            raise ValueError("source ID is required")
+        if not isinstance(self.source_name, str) or not self.source_name.strip():
+            raise ValueError("source name is required")
+        if not isinstance(self.market, str) or not self.market.strip():
+            raise ValueError("source market is required")
+        if not isinstance(self.enabled, bool):
+            raise ValueError("source enabled flag must be a boolean")
+        if not isinstance(self.cadence, timedelta) or self.cadence.total_seconds()<=0:
+            raise ValueError("source cadence must be a positive timedelta")
+        if self.adapter_factory is not None and not callable(self.adapter_factory):
+            raise ValueError("adapter_factory must be callable when supplied")
         if self.expected_universe is not None and (
             not isinstance(self.expected_universe,int) or isinstance(self.expected_universe,bool) or self.expected_universe<=0
         ):
             raise ValueError("expected universe must be a positive integer")
         if self.official_source_url and not self.official_source_url.startswith("https://"):
             raise ValueError("official source URL must be HTTPS")
-        if self.credential_env_var and not self.credential_env_var.replace("_","").isalnum():
+        if self.credential_env_var is not None and (not isinstance(self.credential_env_var, str) or not self.credential_env_var.replace("_","").isalnum()):
             raise ValueError("credential env var must be a simple environment variable name")
 
 class SourceRegistry:
     def __init__(self,definitions: tuple[SourceDefinition,...]=()):
+        if not isinstance(definitions, (tuple, list)):
+            raise TypeError("source definitions must be a tuple or list")
         self._definitions={}
         for definition in definitions:
             self.register(definition)
