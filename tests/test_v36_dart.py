@@ -35,3 +35,9 @@ def test_conflicting_corporation_names_are_excluded():
     batch=build_dart_issuer_batch(leads)
     assert batch.issuers==()
     assert any("Conflicting" in warning for warning in batch.warnings)
+
+
+def test_conflicted_code_is_not_reintroduced_by_later_duplicate():
+    leads=normalize_dart_corporations({"list":[row(),row(corp_name="Conflicting Bio"),row(corp_name="Example Bio Co")]})
+    batch=build_dart_issuer_batch(leads)
+    assert batch.issuers==()
