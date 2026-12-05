@@ -39,3 +39,17 @@ class StoreTests(unittest.TestCase):
    s.close()
 
 if __name__=="__main__": unittest.main()
+
+
+ def test_source_coverage_roundtrip_and_market_filter():
+  from datetime import datetime,timezone
+  from v36.coverage import SourceCoverage
+  with tempfile.TemporaryDirectory() as d:
+   s=V36Store(Path(d)/"v36.db")
+   record=SourceCoverage("EDINET","JP","SUCCESS",datetime(2026,12,5,tzinfo=timezone.utc),100,80,20)
+   s.save_coverage(record)
+   rows=s.source_coverage_rows("JP")
+   assert len(rows)==1
+   assert rows[0]["accepted_issuers"]==80
+   assert rows[0]["expected_universe"] is None
+   s.close()
