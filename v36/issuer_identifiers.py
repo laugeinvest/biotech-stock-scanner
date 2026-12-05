@@ -23,8 +23,12 @@ class IssuerIdentifier:
             raise ValueError("identifier source URL must be HTTPS")
         if self.namespace=="LEI" and not re.fullmatch(r"[A-Z0-9]{20}",self.value):
             raise ValueError("LEI must contain 20 uppercase alphanumeric characters")
-        if self.namespace=="SEC_CIK" and not re.fullmatch(r"\d{1,10}",self.value):
-            raise ValueError("SEC CIK must contain up to 10 digits")
+        if self.namespace=="SEC_CIK":
+            if not re.fullmatch(r"\d{1,10}",self.value):
+                raise ValueError("SEC CIK must contain up to 10 digits")
+            object.__setattr__(self,"value",self.value.zfill(10))
+        if self.namespace=="ISIN" and not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{10}",self.value):
+            raise ValueError("ISIN must contain two country letters and ten alphanumeric characters")
         if self.namespace=="EDINET" and not re.fullmatch(r"E\d{5}",self.value):
             raise ValueError("EDINET code must be E followed by five digits")
         if self.namespace=="JCN" and not re.fullmatch(r"\d{13}",self.value):
