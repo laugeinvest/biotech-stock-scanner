@@ -38,3 +38,12 @@ def test_unknown_extension_concepts_are_not_guessed():
         "https://example.com/report",datetime(2026,1,1,tzinfo=timezone.utc),INSTANT,"EUR")
     doc=EsefDocument(fact.source_url,fact.retrieved_at,(fact,),{"c1":INSTANT},{"u1":"EUR"},())
     assert select_esef_metric_candidates(doc,"cash")==()
+
+
+def test_dimensioned_context_is_not_promoted_to_unqualified_metric():
+    dimensional=INSTANT.replace("</xbrli:entity>",
+        '<xbrli:segment><xbrldi:explicitMember dimension="ex:Region">ex:Europe</xbrldi:explicitMember></xbrli:segment></xbrli:entity>')
+    fact=EsefFact("ifrs-full:CashAndCashEquivalents","c1","u1","5",Decimal("5"),None,0,None,False,
+        "https://example.com/report",datetime(2026,1,1,tzinfo=timezone.utc),dimensional,"EUR")
+    doc=EsefDocument(fact.source_url,fact.retrieved_at,(fact,),{"c1":dimensional},{"u1":"EUR"},())
+    assert select_esef_metric_candidates(doc,"cash")==()
