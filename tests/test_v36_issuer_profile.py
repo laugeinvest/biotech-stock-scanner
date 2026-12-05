@@ -453,3 +453,28 @@ def test_profile_with_no_financial_facts_ignores_stored_fx_rates(tmp_path):
     assert profile.financial_conversions == ()
     assert profile.reporting_currency is None
     store.close()
+
+
+
+def test_profile_builder_does_not_replace_explicit_empty_reporting_currency(tmp_path):
+    from datetime import date
+    from decimal import Decimal
+    from v36.models import FinancialFact
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profile_from_store
+
+    store = V36Store(tmp_path / "empty-currency.sqlite")
+    store.save_financial_fact(
+        "issuer-1", "cash",
+        FinancialFact(
+            Decimal("100"), "EUR", date(2025, 12, 31),
+            "https://issuer.example/report", "ESEF",
+            date(2026, 2, 1), "cash", True,
+        ),
+    )
+    with pytest.raises(ValueError, match="reporting currency"):
+        build_issuer_profile_from_store(
+            store, "issuer-1", "2026-12-05", assessment(),
+            reporting_currency="",
+        )
+    store.close()
