@@ -61,3 +61,14 @@ def test_corporate_action_requires_both_issuer_records():
     registry.register(Issuer("old-co","Old Bio","US"))
     with pytest.raises(ValueError):
         registry.record_corporate_action(CorporateAction("ca-1","MERGER","2026-06-01","old-co","missing","https://example.org/merger"))
+
+
+def test_depositary_ratio_rejects_boolean_and_fractional_components():
+    with pytest.raises(ValueError):
+        listing("EXB","NYSE",False,"US","USD",underlying_listing_key="NASDAQ:EXB:COMMON",depositary_ratio=(True,1))
+    with pytest.raises(ValueError):
+        listing("EXB","NYSE",False,"US","USD",underlying_listing_key="NASDAQ:EXB:COMMON",depositary_ratio=(1.5,1))
+
+def test_corporate_action_requires_iso_effective_date():
+    with pytest.raises(ValueError):
+        CorporateAction("ca-2","MERGER","not-a-date","old-co","new-co","https://example.org/merger")
