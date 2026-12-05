@@ -41,32 +41,38 @@ def build_issuer_profile(issuer_id: str, as_of: str,
     if biotech_assessment.issuer_id!=issuer_id:
         raise ValueError("biotech assessment belongs to a different issuer")
     studies_by_id={}
+    conflicted_studies=set()
     warnings=[]
     for study in clinical_studies:
+        if study.nct_id in conflicted_studies:
+            continue
         previous=studies_by_id.get(study.nct_id)
         if previous is not None and previous!=study:
             warnings.append(f"Conflicting ClinicalTrials.gov records for {study.nct_id}; link quarantined")
             studies_by_id.pop(study.nct_id,None)
+            conflicted_studies.add(study.nct_id)
             continue
         if study.nct_id not in studies_by_id:
             studies_by_id[study.nct_id]=study
-    conflicted={warning.split()[4] for warning in warnings if warning.startswith("Conflicting ClinicalTrials.gov")}
     matches_by_id={}
+    conflicted_matches=set()
     for match in sponsor_matches:
         if match.issuer_id!=issuer_id:
             continue
-        if match.nct_id not in studies_by_id or match.nct_id in conflicted:
+        if match.nct_id not in studies_by_id or match.nct_id in conflicted_studies:
             warnings.append(f"Sponsor match references missing or conflicting study {match.nct_id}; ignored")
+            continue
+        if match.nct_id in conflicted_matches:
             continue
         previous=matches_by_id.get(match.nct_id)
         if previous is not None and previous!=match:
             warnings.append(f"Conflicting sponsor match results for {match.nct_id}; link quarantined")
             matches_by_id.pop(match.nct_id,None)
-            conflicted.add(match.nct_id)
+            conflicted_matches.add(match.nct_id)
             continue
         matches_by_id[match.nct_id]=match
     links=tuple(ClinicalTrialLink(studies_by_id[nct],match)
-        for nct,match in sorted(matches_by_id.items()) if nct not in conflicted)
+        for nct,match in sorted(matches_by_id.items()) if nct not in conflicted_studies and nct not in conflicted_matches)
     for source in source_coverage:
         if source.state in {"FAILED","NOT_CONFIGURED","NOT_RUN"}:
             warnings.append(f"Source {source.source_name} status is {source.state} for {source.market}")
