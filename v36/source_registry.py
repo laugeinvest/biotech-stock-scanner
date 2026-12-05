@@ -1,0 +1,57 @@
+"""Declarative registry for global discovery sources; secrets are never stored here."""
+from __future__ import annotations
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Callable
+from .adapters import AdapterBatch,MarketAdapter
+
+@dataclass(frozen=True)
+class SourceDefinition:
+    source_id: str
+    source_name: str
+    market: str
+    enabled: bool
+    cadence: timedelta
+    adapter_factory: Callable[[],MarketAdapter] | None = None
+    credential_env_var: str | None = None
+    expected_universe: int | None = None
+    official_source_url: str = ""
+
+    def __post_init__(self):
+        if not self.source_id.strip() or not self.source_name.strip() or not self.market.strip():
+            raise ValueError("source ID, name and market are required")
+        if self.cadence.total_seconds()<=0:
+            raise ValueError("source cadence must be positive")
+        if self.expected_universe is not None and (
+            not isinstance(self.expected_universe,int) or isinstance(self.expected_universe,bool) or self.expected_universe<=0
+        ):
+            raise ValueError("expected universe must be a positive integer")
+        if self.official_source_url and not self.official_source_url.startswith("https://"):
+            raise ValueError("official source URL must be HTTPS")
+        if self.credential_env_var and not self.credential_env_var.replace("_","").isalnum():
+            raise ValueError("credential env var must be a simple environment variable name")
+
+class SourceRegistry:
+    def __init__(self,definitions: tuple[SourceDefinition,...]=()):
+        self._definitions={}
+        for definition in definitions:
+            self.register(definition)
+
+    def register(self,definition: SourceDefinition):
+        if not isinstance(definition,SourceDefinition):
+            raise TypeError("only SourceDefinition objects can be registered")
+        if definition.source_id in self._definitions:
+            raise ValueError(f"duplicate source ID: {definition.source_id}")
+        self._definitions[definition.source_id]=definition
+
+    def get(self,source_id: str) -> SourceDefinition:
+        return self._definitions[source_id]
+
+    def enabled(self) -> tuple[SourceDefinition,...]:
+        return tuple(item for item in self._definitions.values() if item.enabled)
+
+    def all(self) -> tuple[SourceDefinition,...]:
+        return tuple(self._definitions.values())
+
+    def markets(self) -> tuple[str,...]:
+        return tuple(sorted({item.market.upper() for item in self._definitions.values()}))
