@@ -81,3 +81,10 @@ The small-issuer live test also compares the extracted fact date with the latest
 successfully parsed but still be labelled `STALE_SUPPORTED_FACTS` when a newer
 periodic filing exists. This is intentional: successful parsing is not the same
 as current coverage or a usable runway estimate.
+
+The SEC client can now select the latest periodic filing from Submissions and
+retrieve its primary filing document from the official Archives endpoint. The
+small-biotech live cohort checks that these latest documents can be downloaded
+and logs document size and Inline XBRL fact markers. This is a retrieval test;
+full parsing of issuer-specific Inline XBRL contexts and custom taxonomy facts is
+still under development and is not yet used to calculate runway.
