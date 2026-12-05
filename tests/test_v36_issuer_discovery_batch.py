@@ -74,3 +74,16 @@ def test_issuer_discovery_batch_rejects_duplicate_issuer_ids(tmp_path):
         assert store.issuer_record_rows() == []
     finally:
         store.close()
+
+
+
+def test_issuer_discovery_batch_requires_typed_issuer_records(tmp_path):
+    store = V36Store(tmp_path / "typed-issuer.sqlite")
+    try:
+        with pytest.raises(TypeError, match="Issuer records"):
+            store.save_issuer_discovery_batch(
+                ((object(), (), ()),), "2026-12-05"
+            )
+        assert store.issuer_record_rows() == []
+    finally:
+        store.close()
