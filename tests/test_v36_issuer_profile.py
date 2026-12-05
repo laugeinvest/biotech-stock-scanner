@@ -30,7 +30,7 @@ def test_other_issuer_sponsor_match_is_not_attached():
 
 def test_conflicting_study_records_are_quarantined():
     profile=build_issuer_profile("issuer-1","2026-12-05",assessment(),
-        (study(),study().__class__(**{**study().__dict__,"title":"Different title"})),(match(),))
+        (study(),study().__class__(**{**study().__dict__,"title":"Different title"}),study()),(match(),))
     assert profile.clinical_trial_links==()
     assert any("Conflicting ClinicalTrials.gov" in warning for warning in profile.warnings)
 
