@@ -84,8 +84,9 @@ def test_clinical_trials_client_caps_pagination_pages():
     class Response:
         def read(self,size=-1): return json.dumps({"studies":[],"nextPageToken":"next"}).encode()
         def close(self): pass
-    leads=ClinicalTrialsClient(opener=lambda *a,**k:(calls.append(1) or Response())).search_sponsor("Example",max_pages=2)
-    assert leads==()
+    client=ClinicalTrialsClient(opener=lambda *a,**k:(calls.append(1) or Response()))
+    with pytest.raises(RuntimeError,match="page limit reached"):
+        client.search_sponsor("Example",max_pages=2)
     assert len(calls)==2
 
 def test_clinical_trials_client_rejects_repeated_page_token():
