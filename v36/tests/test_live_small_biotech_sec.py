@@ -45,6 +45,24 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
             from v36.inline_xbrl import parse_inline_xbrl
             inline_doc = parse_inline_xbrl(primary_document)
             self.assertGreater(len(inline_doc.facts), 0, f"No Inline XBRL facts parsed for {name}")
+            from v36.dilution_events import find_financing_language_candidates
+            candidates = find_financing_language_candidates(primary_document)
+            event_url = self.client.filing_document_url(
+                cik, latest_filing["accession"], latest_filing["primary_document"]
+            )
+            for candidate in candidates:
+                print(
+                    f"V36_FINANCING_LANGUAGE_CANDIDATE {name} "
+                    f"filing_date={latest_filing['filing_date']} "
+                    f"category={candidate.category} term={candidate.matched_term!r} "
+                    f"source={event_url} excerpt={candidate.excerpt!r}"
+                )
+            print(
+                f"V36_FINANCING_LANGUAGE_SUMMARY {name} "
+                f"candidate_count={len(candidates)} "
+                f"categories={sorted({item.category for item in candidates})} "
+                f"status=REVIEW_REQUIRED_NOT_VERIFIED"
+            )
             from v36.inline_financials import select_cash_and_operating_flow
             from v36.inline_shares import select_shares_outstanding
             try:
