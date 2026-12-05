@@ -16,17 +16,23 @@ class BiotechEvidence:
     detail: str
 
     def __post_init__(self):
-        if not self.issuer_id.strip() or self.evidence_type not in {
+        if not isinstance(self.issuer_id,str) or not self.issuer_id.strip():
+            raise ValueError("issuer ID is required")
+        if self.evidence_type not in {
             "INDUSTRY_CLASSIFICATION","OFFICIAL_COMPANY_DESCRIPTION","PIPELINE_DISCLOSURE",
             "CLINICAL_TRIAL","REGULATORY_PRODUCT"}:
-            raise ValueError("issuer ID and supported biotech evidence type are required")
-        if not self.source_url.startswith("https://"):
+            raise ValueError("supported biotech evidence type is required")
+        if not isinstance(self.source_url,str) or not self.source_url.startswith("https://"):
             raise ValueError("biotech evidence source must be HTTPS")
+        if not isinstance(self.observed_on,str):
+            raise ValueError("observed_on must be an ISO date string")
         try:
             date.fromisoformat(self.observed_on)
         except ValueError as exc:
             raise ValueError("observed_on must be an ISO date") from exc
-        if not self.detail.strip():
+        if not isinstance(self.verified,bool):
+            raise ValueError("biotech evidence verified flag must be a boolean")
+        if not isinstance(self.detail,str) or not self.detail.strip():
             raise ValueError("evidence detail is required")
 
 @dataclass(frozen=True)
