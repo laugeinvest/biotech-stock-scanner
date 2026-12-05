@@ -338,3 +338,20 @@ class DartClient:
         except BadZipFile as exc:
             raise ValueError("DART filing response is not a valid ZIP archive") from exc
         return payload
+
+
+    def download_filing_xbrl_members(self,receipt_number: str) -> dict[str,bytes]:
+        """Safely extract XML/XBRL members from one downloaded DART filing archive."""
+        from .dart_documents import extract_dart_xbrl_members
+        payload=self.download_filing_document(receipt_number)
+        return extract_dart_xbrl_members(
+            payload,
+            max_expanded_bytes=self.max_archive_bytes,
+            max_member_bytes=min(self.max_archive_bytes,25_000_000),
+        )
+
+    def parse_filing_xbrl(self,receipt_number: str,retrieved_at=None):
+        """Parse XBRL/XML members while retaining DART filing provenance."""
+        from .dart_documents import parse_dart_xbrl_members
+        members=self.download_filing_xbrl_members(receipt_number)
+        return parse_dart_xbrl_members(members,receipt_number,retrieved_at)
