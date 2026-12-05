@@ -69,3 +69,14 @@ def test_clinical_trials_client_rejects_non_issuer_search_input():
     from v36.clinical_trials import ClinicalTrialsClient
     with pytest.raises(TypeError, match="canonical Issuer"):
         ClinicalTrialsClient().search_issuer(object())
+
+
+
+@pytest.mark.parametrize("field", [
+    "sponsor_name", "overall_status", "start_date",
+    "primary_completion_date", "last_update_submitted",
+    "study_first_submitted",
+])
+def test_clinical_study_optional_metadata_must_be_string_or_none(field):
+    with pytest.raises(ValueError, match=field):
+        study(**{field: 42})
