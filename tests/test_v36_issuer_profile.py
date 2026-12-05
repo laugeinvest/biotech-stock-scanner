@@ -667,3 +667,18 @@ def test_profile_builder_rejects_untyped_financial_summaries(kwargs, expected):
         build_issuer_profile(
             "issuer-1", "2026-12-05", assessment(), **kwargs
         )
+
+
+
+def test_global_universe_profile_builder_requires_typed_issuer_objects(tmp_path):
+    from types import SimpleNamespace
+    from v36.store import V36Store
+    from v36.issuer_profile import build_and_store_issuer_profiles
+
+    store = V36Store(tmp_path / "fake-issuer-object.sqlite")
+    with pytest.raises(TypeError, match="typed Issuer"):
+        build_and_store_issuer_profiles(
+            SimpleNamespace(issuers=[SimpleNamespace(issuer_id="issuer-1")]),
+            store, "2026-12-05",
+        )
+    store.close()
