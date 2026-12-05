@@ -34,6 +34,7 @@ class InlineXbrlContext:
     start_date: str | None
     end_date: str | None
     instant: str | None
+    dimensions: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -63,6 +64,7 @@ class _Parser(HTMLParser):
         self._context_stack: list[str] = []
         self._unit_stack: list[str] = []
         self._continuation_stack: list[str] = []
+        self._dimension_stack: list[dict[str, Any]] = []
 
     def handle_starttag(self, tag: str, attrs):
         attr = {str(k).lower(): (v or "") for k, v in attrs}
@@ -70,8 +72,16 @@ class _Parser(HTMLParser):
         if local == "context" and attr.get("id"):
             cid = attr["id"]
             self.contexts[cid] = {"identifier": None, "scheme": None,
-                                  "start_date": None, "end_date": None, "instant": None}
+                                  "start_date": None, "end_date": None, "instant": None,
+                                  "dimensions": []}
             self._context_stack.append(cid)
+        elif local in {"explicitmember", "typedmember"} and self._context_stack:
+            self._dimension_stack.append({
+                "context_id": self._context_stack[-1],
+                "dimension": attr.get("dimension", ""),
+                "kind": local,
+                "text": [],
+            })
         elif local == "unit" and attr.get("id"):
             uid = attr["id"]
             self.units[uid] = []
@@ -114,6 +124,13 @@ class _Parser(HTMLParser):
             # Fact object is built below from the saved attributes.
             # The active fact attributes are retained in a parallel pending list.
             self._finish_fact(raw)
+        elif local in {"explicitmember", "typedmember"} and self._dimension_stack:
+            member = self._dimension_stack.pop()
+            value = "".join(member["text"]).strip()
+            if member["dimension"] and value:
+                self.contexts[member["context_id"]]["dimensions"].append(
+                    (member["dimension"], value)
+                )
         elif local == "context" and self._context_stack:
             self._context_stack.pop()
         elif local == "unit" and self._unit_stack:
@@ -149,6 +166,8 @@ class _Parser(HTMLParser):
             self._fact_stack[-1]["text"].append(data)
         if self._continuation_stack:
             self.continuations[self._continuation_stack[-1]] += data
+        if self._dimension_stack:
+            self._dimension_stack[-1]["text"].append(data)
         if self._context_stack:
             # Context child values are parsed by tracking the most recent local tag.
             if self._stack:
@@ -206,7 +225,13 @@ class _Parser(HTMLParser):
                 format=fact.format,
             ))
         contexts = {
-            key: InlineXbrlContext(context_id=key, **value)
+            key: InlineXbrlContext(
+                context_id=key,
+                identifier=value["identifier"], scheme=value["scheme"],
+                start_date=value["start_date"], end_date=value["end_date"],
+                instant=value["instant"],
+                dimensions=tuple(value["dimensions"]),
+            )
             for key, value in self.contexts.items()
         }
         units = {key: " * ".join(value) for key, value in self.units.items()}
