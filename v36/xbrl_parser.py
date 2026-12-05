@@ -119,3 +119,30 @@ def parse_xbrl_document(data: bytes | str,source_url: str,
         if fact.unit_ref and fact.unit_ref not in units:
             warnings.append(f"Fact references missing unit: {fact.unit_ref}")
     return ParsedXbrlDocument(tuple(facts),contexts,units,tuple(dict.fromkeys(warnings)))
+
+
+def to_esef_document(parsed: ParsedXbrlDocument,source_url: str):
+    """Adapt generic inline-XBRL extraction to the existing ESEF fact model."""
+    from .esef import EsefDocument,EsefFact
+    if not isinstance(source_url,str) or not source_url.startswith("https://"):
+        raise ValueError("ESEF source URL must be HTTPS")
+    facts=[]
+    for item in parsed.facts:
+        facts.append(EsefFact(
+            concept=item.concept,
+            context_ref=item.context_ref,
+            unit_ref=item.unit_ref,
+            raw_value=item.raw_value,
+            numeric_value=item.numeric_value,
+            decimals=item.decimals,
+            scale=item.scale,
+            sign=item.sign,
+            hidden=False,
+            source_url=item.source_url,
+            retrieved_at=item.retrieved_at,
+            context_xml=parsed.contexts.get(item.context_ref) if item.context_ref else None,
+            unit_definition=parsed.units.get(item.unit_ref) if item.unit_ref else None,
+        ))
+    retrieved=max((item.retrieved_at for item in parsed.facts),default=datetime.now(timezone.utc))
+    return EsefDocument(source_url,retrieved,tuple(facts),dict(parsed.contexts),
+        dict(parsed.units),parsed.warnings)
