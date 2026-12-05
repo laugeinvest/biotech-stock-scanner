@@ -178,8 +178,9 @@ class V36Store:
 
     def save_issuer_snapshot(self,issuer,as_of: str,source_provenance):
         """Persist a deterministic issuer/listing snapshot with the exact source references."""
-        if not getattr(issuer,"issuer_id",None) or not as_of:
-            raise ValueError("issuer snapshot requires issuer_id and as_of")
+        if not isinstance(getattr(issuer,"issuer_id",None), str) or not issuer.issuer_id.strip():
+            raise ValueError("issuer snapshot requires issuer_id")
+        _require_canonical_iso_date(as_of, "issuer snapshot as_of")
         payload_json=json.dumps(_json_value(issuer),sort_keys=True,separators=(",",":"),allow_nan=False)
         provenance=[]
         for item in source_provenance:
