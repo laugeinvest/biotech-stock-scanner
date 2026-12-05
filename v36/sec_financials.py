@@ -80,3 +80,29 @@ def derive_free_cash_flow(operating: tuple[QuarterlyCashFlowFact,...],
             tuple(dict.fromkeys(op.accession_numbers+spend.accession_numbers)),
             "operating cash flow minus reported positive capex outflow"))
     return tuple(sorted(result,key=lambda x:x.end))
+
+def to_financial_facts(quarters: tuple[QuarterlyCashFlowFact,...], source_name: str = "SEC companyfacts"):
+    """Convert normalized quarterly amounts to unverified model facts.
+
+    SEC extraction provenance is retained, but extraction alone is not treated as
+    independent verification of accounting interpretation.
+    """
+    from .models import FinancialFact
+    from datetime import date
+    result=[]
+    for item in quarters:
+        if item.unit not in {"USD","EUR","GBP","CAD","AUD","JPY","KRW","CNY","CHF"}:
+            continue
+        if not item.source_urls:
+            continue
+        result.append(FinancialFact(
+            value=item.value,
+            currency=item.unit,
+            period_end=item.end,
+            source_url=item.source_urls[-1],
+            source_name=source_name,
+            retrieved_at=date.today(),
+            unit="cash_flow",
+            verified=False,
+        ))
+    return tuple(result)
