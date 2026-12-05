@@ -93,3 +93,31 @@ class SecSubmissionsClient:
             datetime.now(timezone.utc),url,tuple(filings),
             str(sic).zfill(4) if sic is not None and str(sic).isdigit() else None,
             payload.get("sicDescription"),tuple(older))
+
+    def fetch_history_file(self, cik: str | int, history_file: SecHistoryFile) -> tuple[SecFiling, ...]:
+        """Fetch one validated SEC older-history shard and parse its filing rows."""
+        digits=str(cik).strip()
+        if not digits.isdigit() or not 1<=int(digits)<=9999999999:
+            raise ValueError("CIK must be a positive integer with at most 10 digits")
+        normalized=f"{int(digits):010d}"
+        expected=re.fullmatch(rf"CIK{normalized}-submissions-\\d{{3}}\\.json",history_file.name)
+        if not expected or history_file.source_url != f"https://data.sec.gov/submissions/{history_file.name}":
+            raise ValueError("History shard does not belong to this CIK or has an invalid source URL")
+        payload=sec_get_json(history_file.source_url,self.user_agent,self.opener,self.min_interval)
+        columns=("accessionNumber","form","filingDate","primaryDocument")
+        recent=payload.get("filings",payload).get("recent",payload.get("filings",payload))
+        lengths=[len(recent.get(key,[])) for key in columns]
+        if len(set(lengths))>1:
+            raise ValueError("SEC history filing columns have inconsistent lengths")
+        filings=[]
+        for accession,form,filing_date,document in zip(*(recent.get(key,[]) for key in columns)):
+            if not isinstance(accession,str) or not _ACCESSION.fullmatch(accession):
+                raise ValueError(f"Invalid SEC accession number in history shard: {accession!r}")
+            if not isinstance(document,str) or not _SAFE_DOCUMENT.fullmatch(document) or document in (".",".."):
+                raise ValueError(f"Unsafe SEC primary document name in history shard: {document!r}")
+            if not isinstance(form,str) or not form.strip():
+                raise ValueError("SEC filing form must be a non-empty string")
+            accession_path=accession.replace("-","")
+            doc_url=f"https://www.sec.gov/Archives/edgar/data/{int(normalized)}/{accession_path}/{document}"
+            filings.append(SecFiling(normalized,accession,form,filing_date,document,doc_url))
+        return tuple(filings)
