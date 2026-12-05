@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS source_coverage(coverage_id TEXT PRIMARY KEY,source_n
 CREATE TABLE IF NOT EXISTS issuer_profiles(profile_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,as_of TEXT NOT NULL,payload_json TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS issuer_records(record_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,as_of TEXT NOT NULL,payload_json TEXT NOT NULL,source_provenance_json TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE INDEX IF NOT EXISTS idx_issuer_records_id_date ON issuer_records(issuer_id,as_of);
+CREATE TABLE IF NOT EXISTS issuer_identifier_observations(observation_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,namespace TEXT NOT NULL,value TEXT NOT NULL,source_name TEXT NOT NULL,source_url TEXT NOT NULL,observed_at TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS idx_identifier_lookup ON issuer_identifier_observations(namespace,value);
 CREATE INDEX IF NOT EXISTS idx_profiles_issuer_date ON issuer_profiles(issuer_id,as_of);
 CREATE INDEX IF NOT EXISTS idx_cards_issuer_date ON intelligence_cards(issuer_id,as_of);
 CREATE INDEX IF NOT EXISTS idx_forecasts_created ON forecasts(created_on,methodology_version);
@@ -139,6 +141,40 @@ class V36Store:
                 VALUES (?,?,?,?,?) ON CONFLICT(record_id) DO NOTHING""",
                 (record_id,issuer.issuer_id,as_of,payload_json,provenance_json))
         return record_id
+
+    def save_issuer_identifiers_from_snapshot(self,issuer,source_name: str,source_url: str,observed_at: str):
+        """Store only identifiers explicitly present on the issuer/listings; never infer or verify them."""
+        if not source_name.strip() or not source_url.startswith("https://") or not observed_at.strip():
+            raise ValueError("identifier observation requires source name, HTTPS URL and observation time")
+        identifiers=[]
+        if getattr(issuer,"lei",None):
+            identifiers.append(("LEI",issuer.lei))
+        for listing in getattr(issuer,"listings",()):
+            if listing.isin:
+                identifiers.append(("ISIN",listing.isin))
+        saved=0
+        with self.db:
+            for namespace,value in sorted(set(identifiers)):
+                observation_id=hashlib.sha256(
+                    f"{issuer.issuer_id}|{namespace}|{value}|{source_name}|{source_url}|{observed_at}".encode()
+                ).hexdigest()
+                self.db.execute("""INSERT INTO issuer_identifier_observations
+                    (observation_id,issuer_id,namespace,value,source_name,source_url,observed_at,verified)
+                    VALUES (?,?,?,?,?,?,?,0) ON CONFLICT(observation_id) DO NOTHING""",
+                    (observation_id,issuer.issuer_id,namespace,value,source_name,source_url,observed_at))
+                saved+=1
+        return saved
+
+    def issuer_identifier_rows(self,issuer_id: str | None=None):
+        sql="SELECT issuer_id,namespace,value,source_name,source_url,observed_at,verified FROM issuer_identifier_observations"
+        args=()
+        if issuer_id is not None:
+            sql+=" WHERE issuer_id=?"
+            args=(issuer_id,)
+        sql+=" ORDER BY issuer_id,namespace,value,observed_at"
+        cur=self.db.execute(sql,args)
+        names=[item[0] for item in cur.description]
+        return [dict(zip(names,row)) for row in cur.fetchall()]
 
     def issuer_record_rows(self,issuer_id: str | None=None):
         sql="SELECT record_id,issuer_id,as_of,payload_json,source_provenance_json,created_at FROM issuer_records"
