@@ -95,6 +95,12 @@ def build_listing_directory_batch(records: tuple[ListingDirectoryRecord,...], so
 
 def listing_directory_identifiers(records: tuple[ListingDirectoryRecord,...], market: str):
     """Emit ISIN identifiers only where the official directory supplied a valid ISIN."""
+    if not isinstance(records, (tuple, list)) or any(
+        not isinstance(row, ListingDirectoryRecord) for row in records
+    ):
+        raise TypeError("listing identifiers require typed ListingDirectoryRecord rows")
+    if not isinstance(market, str) or not market.strip():
+        raise ValueError("listing identifier market is required")
     from .issuer_identifiers import IssuerIdentifier
     identifiers=[]
     for row in records:
