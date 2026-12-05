@@ -74,3 +74,53 @@ def test_conflicting_edinet_code_is_not_assigned_to_multiple_jcn_owners():
     leads=normalize_edinet_documents({"results":[row(),row(JCN="9999999999999",docID="S100OTHER")]})
     records=edinet_identifiers(leads)
     assert not any(item.namespace=="EDINET" for item in records)
+
+
+def test_edinet_client_fetches_document_list_with_runtime_key():
+    import json
+    from v36.edinet import EdinetClient
+    class Response:
+        def read(self,size=-1): return json.dumps({"metadata":{"status":"200"},"results":[row()]}).encode()
+        def close(self): pass
+    seen=[]
+    def opener(request,timeout):
+        seen.append((request.full_url,timeout))
+        return Response()
+    client=EdinetClient("runtime-secret",opener=opener)
+    batch=client.fetch_batch("2026-12-01")
+    assert batch.market=="JP"
+    assert batch.issuers[0].issuer_id=="jcn:1234567890123"
+    assert "Subscription-Key=runtime-secret" in seen[0][0]
+
+def test_edinet_client_enforces_minimum_rate_interval():
+    from v36.edinet import EdinetClient
+    with pytest.raises(ValueError):
+        EdinetClient("runtime-secret",min_interval_seconds=1.0)
+
+def test_edinet_client_rejects_path_like_document_id():
+    from v36.edinet import EdinetClient
+    client=EdinetClient("runtime-secret",opener=lambda *a,**k:None)
+    with pytest.raises(ValueError):
+        client.download_document("../bad")
+
+def test_edinet_client_downloads_valid_zip_document():
+    from io import BytesIO
+    from zipfile import ZipFile
+    from v36.edinet import EdinetClient
+    output=BytesIO()
+    with ZipFile(output,"w") as archive:
+        archive.writestr("report.txt","ok")
+    class Response:
+        def read(self,size=-1): return output.getvalue()
+        def close(self): pass
+    payload=EdinetClient("runtime-secret",opener=lambda *a,**k:Response()).download_document("S100TEST")
+    assert payload.startswith(b"PK")
+
+def test_edinet_client_rejects_oversized_response():
+    from v36.edinet import EdinetClient
+    class Response:
+        def read(self,size=-1): return b"x"*100
+        def close(self): pass
+    client=EdinetClient("runtime-secret",opener=lambda *a,**k:Response(),max_response_bytes=10)
+    with pytest.raises(ValueError):
+        client.list_documents("2026-12-01")
