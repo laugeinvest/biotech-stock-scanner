@@ -168,3 +168,10 @@ Financial selector safeguards were tightened: cash balances must be instant fact
 currency unit; debt candidates must be instant currency facts; share-count candidates must
 be instant facts measured in shares. The selector intentionally does not aggregate debt
 components or infer total shares from similarly named monetary concepts.
+
+
+A first issuer-level SEC financial-history assembler now combines the latest eligible cash
+balance, quarterly operating cash flow, aligned free cash flow, TTM trend candidates, and
+instant debt/share-count candidates into one CIK-scoped record. It rejects mixed-CIK inputs
+and reports missing components as warnings. It does not publish a cash-runway estimate or
+an investment score from these extracted facts; review and verification remain required.
