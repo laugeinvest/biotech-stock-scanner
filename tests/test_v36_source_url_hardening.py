@@ -185,3 +185,18 @@ def test_dart_filing_pagination_rejects_repeated_full_page():
         client.list_filings(
             "00123456", "2026-01-01", "2026-12-05", page_size=1, max_pages=2
         )
+
+
+@pytest.mark.parametrize(
+    "source_url",
+    [
+        "https://opendart.fss.or.kr/api/company.json?corp_code=87654321",
+        "https://opendart.fss.or.kr/api/company.json?corp_code=00123456&extra=1",
+        "https://opendart.fss.or.kr/api/company.json?corp_code",
+    ],
+)
+def test_dart_source_url_must_match_exact_corporation_identity(source_url):
+    with pytest.raises(ValueError, match="match its corp_code"):
+        DartCorporationLead(
+            "00123456", "Example Bio", "123456", "20261201", source_url
+        )
