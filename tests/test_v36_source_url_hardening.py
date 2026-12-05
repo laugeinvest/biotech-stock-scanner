@@ -52,3 +52,70 @@ def test_dart_source_url_accepts_official_canonical_endpoint():
         "https://opendart.fss.or.kr/api/company.json?corp_code=00123456",
     )
     assert lead.source_url.startswith("https://opendart.fss.or.kr/api/company.json?")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://user:pass@api.edinet-fsa.go.jp/api/v2/documents.json",
+        "https://api.edinet-fsa.go.jp:444/api/v2/documents.json",
+        "https://api.edinet-fsa.go.jp.evil.test/api/v2/documents.json",
+        "https://api.edinet-fsa.go.jp/api/v2/other",
+        "https://api.edinet-fsa.go.jp/api/v2/documents.json#fragment",
+    ],
+)
+def test_edinet_transport_rejects_noncanonical_official_urls(url):
+    from v36.edinet import EdinetClient
+
+    client = EdinetClient("runtime-secret", opener=lambda *args, **kwargs: None)
+    with pytest.raises(ValueError, match="canonical official HTTPS"):
+        client._get(url, {})
+
+
+def test_dart_client_rejects_xml_entity_declarations_in_corporation_archive():
+    from io import BytesIO
+    from zipfile import ZipFile
+    from v36.dart import DartClient
+
+    output = BytesIO()
+    xml = b'<!DOCTYPE result [<!ENTITY x "expanded">]><result><list><corp_code>00123456</corp_code><corp_name>&x;</corp_name></list></result>'
+    with ZipFile(output, "w") as archive:
+        archive.writestr("CORPCODE.xml", xml)
+
+    class Response:
+        def read(self, size=-1):
+            return output.getvalue()
+
+        def close(self):
+            pass
+
+    client = DartClient("runtime-secret", opener=lambda *args, **kwargs: Response())
+    with pytest.raises(ValueError, match="DTD or entity"):
+        client.fetch_corporations()
+
+
+def test_dart_filing_pagination_fails_instead_of_silently_truncating_without_total_pages():
+    import json
+    from v36.dart import DartClient
+
+    payload = {
+        "status": "000",
+        "list": [{
+            "rcept_no": "20261205000001",
+            "report_nm": "Annual Report",
+            "rcept_dt": "20261205",
+        }],
+    }
+
+    class Response:
+        def read(self, size=-1):
+            return json.dumps(payload).encode()
+
+        def close(self):
+            pass
+
+    client = DartClient("secret", opener=lambda *args, **kwargs: Response())
+    with pytest.raises(RuntimeError, match="pagination page limit reached"):
+        client.list_filings(
+            "00123456", "2026-01-01", "2026-12-05", page_size=1, max_pages=2
+        )
