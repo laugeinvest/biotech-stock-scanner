@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from typing import Iterable, Optional
+from urllib.parse import urlsplit
 
 
 @dataclass(frozen=True)
@@ -58,19 +59,35 @@ def calculate_dilution(
             continue
         seen.add(key)
 
-        if item.status.upper() in {"CANCELLED", "EXERCISED_SETTLED", "RETIRED"}:
+        status = item.status.upper().strip()
+        if status in {"CANCELLED", "EXERCISED_SETTLED", "RETIRED"}:
             continue
-        if item.expiration_date is not None and item.expiration_date < as_of:
+        if status == "EXPIRED":
             expired.append(key)
             continue
-        if item.status.upper() == "EXPIRED":
-            expired.append(key)
-            continue
-
-        if not item.source_url.startswith("https://"):
+        if status != "ACTIVE":
             unresolved.append(key)
             continue
-        if item.shares_if_converted is None or item.shares_if_converted < 0:
+        if item.instrument_type.upper().strip() not in {
+            "WARRANT", "OPTION", "CONVERTIBLE_NOTE", "CONVERTIBLE_PREFERRED",
+            "ATM", "EQUITY_LINE", "OTHER",
+        }:
+            unresolved.append(key)
+            continue
+        if item.expiration_date is not None and (
+            not isinstance(item.expiration_date, date) or item.expiration_date < as_of
+        ):
+            expired.append(key)
+            continue
+        parsed_source = urlsplit(item.source_url)
+        if parsed_source.scheme != "https" or not parsed_source.hostname:
+            unresolved.append(key)
+            continue
+        if (
+            not isinstance(item.shares_if_converted, int)
+            or isinstance(item.shares_if_converted, bool)
+            or item.shares_if_converted < 0
+        ):
             unresolved.append(key)
             continue
         known_incremental += item.shares_if_converted
