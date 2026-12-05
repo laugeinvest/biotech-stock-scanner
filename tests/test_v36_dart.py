@@ -41,3 +41,11 @@ def test_conflicted_code_is_not_reintroduced_by_later_duplicate():
     leads=normalize_dart_corporations({"list":[row(),row(corp_name="Conflicting Bio"),row(corp_name="Example Bio Co")]})
     batch=build_dart_issuer_batch(leads)
     assert batch.issuers==()
+
+def test_dart_leads_emit_typed_corporation_identifier():
+    from v36.dart import dart_identifiers
+    leads=normalize_dart_corporations({"list":[row()]})
+    records=dart_identifiers(leads)
+    assert len(records)==1
+    assert records[0].namespace=="DART_CORP"
+    assert records[0].value=="00123456"
