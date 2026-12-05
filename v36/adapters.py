@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
+from urllib.parse import urlparse
 from .issuers import Issuer
 
 
@@ -22,8 +23,16 @@ class AdapterBatch:
             raise ValueError("adapter batch requires a source name")
         if not isinstance(self.market, str) or not self.market.strip():
             raise ValueError("adapter batch requires a market")
-        if not isinstance(self.source_url, str) or not self.source_url.startswith("https://"):
-            raise ValueError("adapter batch source URL must use HTTPS")
+        if not isinstance(self.source_url, str):
+            raise ValueError("adapter batch source URL must be an HTTPS URL")
+        parsed_source_url = urlparse(self.source_url)
+        if (
+            parsed_source_url.scheme.casefold() != "https"
+            or not parsed_source_url.hostname
+            or parsed_source_url.username is not None
+            or parsed_source_url.password is not None
+        ):
+            raise ValueError("adapter batch source URL must be an absolute HTTPS URL without credentials")
         if (not isinstance(self.retrieved_at, datetime)
                 or self.retrieved_at.tzinfo is None
                 or self.retrieved_at.utcoffset() is None):
