@@ -64,13 +64,25 @@ def run_global_discovery(registry: SourceRegistry,store: V36Store,
     for batch in result.batches:
         for issuer in batch.issuers:
             source_by_issuer.setdefault(issuer.issuer_id,[]).append(batch)
+    discovery_records = []
     for issuer in universe.issuers:
         provenance=provenance_by_issuer.get(issuer.issuer_id,[])
-        store.save_issuer_snapshot(issuer,now.date().isoformat(),provenance)
-        for batch in source_by_issuer.get(issuer.issuer_id,[]):
-            identifiers_saved+=store.save_issuer_identifiers_from_snapshot(
-                issuer,batch.source_name,batch.source_url,batch.retrieved_at.isoformat())
-        saved+=1
+        identifier_sources=tuple(
+            (batch.source_name,batch.source_url,batch.retrieved_at.isoformat())
+            for batch in source_by_issuer.get(issuer.issuer_id,[])
+        )
+        discovery_records.append((issuer,provenance,identifier_sources))
+    save_discovery_batch=getattr(store,"save_issuer_discovery_batch",None)
+    if callable(save_discovery_batch):
+        saved,identifiers_saved=save_discovery_batch(
+            tuple(discovery_records),now.date().isoformat())
+    else:
+        for issuer,provenance,identifier_sources in discovery_records:
+            store.save_issuer_snapshot(issuer,now.date().isoformat(),provenance)
+            for source_name,source_url,observed_at in identifier_sources:
+                identifiers_saved+=store.save_issuer_identifiers_from_snapshot(
+                    issuer,source_name,source_url,observed_at)
+            saved+=1
     skipped=tuple(item.source_name for item in persisted_coverage if item.state in {"NOT_RUN","NOT_CONFIGURED"})
     clinical_result=None
     clinical_result_id=None
