@@ -227,7 +227,7 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 ### Cross-source financial fact reconciliation
 - `v36.financial_reconciliation` compares source observations only after issuer and canonical concept have been explicitly linked.
 - Different reporting dates and different currencies/units remain separate or incomparable; they are never averaged or implicitly converted.
-- Exact agreement across distinct source URLs is labeled `CORROBORATED`, not accounting verification. Conflicting values return no selected value and retain all source references.
+- Financial observations are labeled `CORROBORATED` only when adapters explicitly attach distinct, provenance-supported `independence_group` values. Different URLs, hostnames or display labels alone do not prove independent evidence. Conflicting values return no selected value and retain all source references.
 - The resolver does not infer that two taxonomy concepts are equivalent, nor does it decide consolidated scope or accounting correctness.
 
 ### Issuer-profile integration for cross-source financial reconciliation
@@ -307,7 +307,7 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Existing stores without the batch method retain the compatibility fallback in global discovery.
 - Atomic discovery persistence accepts only typed `Issuer` records and HTTPS provenance; malformed record shapes are rejected before any database write.
 - Unified issuer profile construction now checks that every evidence collection and optional financial summary is the expected typed record before reconciliation or linking begins.
-- Financial corroboration is counted conservatively: source labels and source URLs must both be distinct. Multiple URLs from one named source, or multiple labels pointing to the same URL, are not treated as independent corroboration.
+- The financial reconciliation layer counts only explicit independence groups supplied by trusted source adapters; callers must not invent groups merely to increase corroboration scores.
 - Persisted ClinicalTrials.gov enrichment snapshots are schema-checked before rehydration. Invalid run IDs, malformed JSON, missing collections and malformed record entries fail explicitly instead of producing partially typed evidence.
 - Clinical study and sponsor-match records enforce NCT identity, source URL, timezone-aware retrieval, typed list fields, bounded similarity and an explicit review status at construction time.
 - Profile generation from a global universe requires canonical `Issuer` model instances, not arbitrary objects that merely expose an `issuer_id` attribute.
