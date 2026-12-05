@@ -77,14 +77,23 @@ def build_edinet_issuer_batch(leads: tuple[EdinetDocumentLead,...], retrieved_at
     if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
         raise ValueError("retrieved_at must be timezone-aware")
     grouped={}
+    conflicted=set()
     warnings=[]
     for lead in leads:
-        # EDINET code is the strongest local filer identifier. Corporate number is
-        # a fallback, not a basis for merging two distinct EDINET codes.
+        # Prefer the Japanese corporate number as the legal-entity key; use EDINET
+        # code only when no valid corporate number is supplied.
         key=("jcn:"+lead.corporate_number) if lead.corporate_number else (
             "edinet:"+lead.edinet_code if lead.edinet_code else None)
         if key is None:
             warnings.append(f"Unmatched EDINET filer identity: {lead.filer_name}")
+            continue
+        if key in conflicted:
+            continue
+        previous=grouped.get(key)
+        if previous and previous.filer_name!=lead.filer_name:
+            warnings.append(f"Conflicting EDINET filer names for identity {key}")
+            grouped.pop(key,None)
+            conflicted.add(key)
             continue
         grouped.setdefault(key,lead)
     issuers=tuple(Issuer(issuer_id=key,legal_name=lead.filer_name,domicile="JP")
