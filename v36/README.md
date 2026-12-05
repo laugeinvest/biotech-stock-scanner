@@ -105,3 +105,9 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - `v36.identity_ingest` links adapter batches to typed issuer identifiers only when every identifier belongs to an issuer in that batch.
 - Identifier batches are committed atomically; one ownership conflict leaves the global identifier registry unchanged.
 - Missing identifiers are reported rather than inferred from company names or ticker similarity.
+
+
+## Unified issuer intelligence profile
+- `v36.issuer_profile` assembles biotech triage, clinical-trial sponsor review, cash runway, debt, share count, dilution and source coverage into one issuer-level record.
+- Trial links are included only when a study record and a sponsor-match review both exist for the same NCT ID and issuer.
+- Conflicting study or sponsor records are quarantined. Failed sources and unavailable financial metrics remain explicit warnings rather than being replaced with zero values.
