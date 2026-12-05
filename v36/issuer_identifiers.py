@@ -64,8 +64,9 @@ class IssuerIdentifierRegistry:
                 raise ValueError(f"identifier already assigned to issuer {owner}")
             previous=staged_records.get(identifier.key)
             if previous and previous.issuer_id==identifier.issuer_id:
-                if previous.source_url!=identifier.source_url and previous.verified!=identifier.verified:
-                    raise ValueError("conflicting verification state for same issuer identifier")
+                # A lower-confidence duplicate must never downgrade an existing
+                # verified identifier. A later verified source may upgrade an
+                # earlier unverified record without changing ownership.
                 if previous.verified and not identifier.verified:
                     continue
             staged_owners[identifier.key]=identifier.issuer_id
