@@ -49,3 +49,9 @@ From repository root: python -m unittest discover -s v36/tests -v
 - `v36.clinical_trials` normalizes NCT identifiers, titles, sponsor names, phases, statuses, dates, conditions, interventions and canonical study URLs.
 - Sponsor matching emits `EXACT_NAME_REVIEW`, `STRONG_OVERLAP_REVIEW` or `FUZZY_REVIEW`; no name-only match is considered verified sponsorship.
 - Subsidiaries, CROs, academic partners and co-sponsors still require documentary verification before trial attribution.
+
+
+## South Korea DART discovery slice
+- `v36.dart` normalizes parsed DART Open API corporation-list rows into Korean issuer candidates.
+- DART corporation codes are retained as source identifiers; six-digit stock codes are discovery metadata only and are not assigned an exchange without verification.
+- Conflicting corporation names for one DART code are excluded from the batch. Listed status and biotech classification remain separate checks.
