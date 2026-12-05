@@ -1,0 +1,48 @@
+from datetime import datetime, timezone
+
+import pytest
+
+from v36.clinical_trials import ClinicalStudyLead, SponsorMatch
+
+
+def study(**overrides):
+    values = dict(
+        nct_id="NCT00000001",
+        title="Example phase 2 study",
+        sponsor_name="Example Bio",
+        phase=("PHASE2",),
+        overall_status="RECRUITING",
+        start_date=None,
+        primary_completion_date=None,
+        conditions=("Condition",),
+        interventions=("Drug",),
+        source_url="https://clinicaltrials.gov/study/NCT00000001",
+        retrieved_at=datetime(2026, 12, 5, tzinfo=timezone.utc),
+    )
+    values.update(overrides)
+    return ClinicalStudyLead(**values)
+
+
+def test_clinical_study_requires_timezone_aware_retrieval_time():
+    with pytest.raises(ValueError, match="timezone-aware"):
+        study(retrieved_at=datetime(2026, 12, 5))
+
+
+@pytest.mark.parametrize("overrides", [
+    {"nct_id": "bad-id"},
+    {"title": ""},
+    {"source_url": "https://clinicaltrials.gov/study/NCT00000002"},
+    {"phase": ["PHASE2"]},
+])
+def test_clinical_study_rejects_malformed_core_fields(overrides):
+    with pytest.raises(ValueError):
+        study(**overrides)
+
+
+def test_sponsor_match_requires_valid_status_similarity_and_warning():
+    with pytest.raises(ValueError, match="status"):
+        SponsorMatch("issuer-1", "NCT00000001", "CONFIRMED", 1.0, "Review")
+    with pytest.raises(ValueError, match="similarity"):
+        SponsorMatch("issuer-1", "NCT00000001", "EXACT_NAME_REVIEW", 1.1, "Review")
+    with pytest.raises(ValueError, match="warning"):
+        SponsorMatch("issuer-1", "NCT00000001", "EXACT_NAME_REVIEW", 1.0, "")
