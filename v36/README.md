@@ -33,7 +33,7 @@ From repository root: python -m unittest discover -s v36/tests -v
 
 ## Japan EDINET discovery slice
 - `v36.edinet` normalizes already-retrieved official EDINET API v2 document-list metadata into provenance-linked filing leads.
-- Stable filer identity uses the EDINET code where available; a validated Japanese corporate number is only a fallback.
+- Stable filer identity prefers a validated Japanese corporate number (JCN), with EDINET code as a fallback; conflicting names or code ownership are excluded rather than silently merged.
 - EDINET filers are not assumed to be listed or biotech. Exchange/security matching and biotech classification remain separate verification steps.
 - This is a payload normalizer, not a scheduled API crawler or an automatic EDINET API-key setup.
 
