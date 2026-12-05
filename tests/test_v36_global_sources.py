@@ -28,3 +28,10 @@ def test_runtime_registry_enables_only_regulators_with_runtime_keys():
     configured=build_runtime_global_registry(edinet_api_key="runtime-edinet",
         dart_api_key="runtime-dart")
     assert {item.source_id for item in configured.enabled()}=={"edinet-jp","dart-kr"}
+
+
+def test_runtime_registry_can_enable_sec_with_identifying_user_agent():
+    from v36.global_sources import build_runtime_global_registry
+    registry=build_runtime_global_registry(sec_user_agent="BiotechScanner contact ops@example.org")
+    assert [item.source_id for item in registry.enabled()]==["sec-edgar"]
+    assert registry.get("sec-edgar").credential_env_var is None
