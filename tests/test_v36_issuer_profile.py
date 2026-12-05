@@ -755,3 +755,30 @@ def test_direct_profile_builder_excludes_evidence_retrieved_after_as_of():
     )
     assert profile.clinical_trial_links == ()
     assert profile.financial_conversions == ()
+
+
+
+def test_profile_store_rejects_non_collection_and_untyped_rows(tmp_path):
+    from v36.store import V36Store
+    store = V36Store(tmp_path / "profile-store-types.sqlite")
+    try:
+        with pytest.raises(TypeError, match="tuple or list"):
+            store.save_issuer_profiles(iter(()))
+        with pytest.raises(TypeError, match="IssuerProfile"):
+            store.save_issuer_profiles((object(),))
+        assert store.issuer_profile_rows() == []
+    finally:
+        store.close()
+
+
+def test_profile_store_rejects_duplicate_issuer_profiles_before_write(tmp_path):
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profile
+    store = V36Store(tmp_path / "profile-store-duplicates.sqlite")
+    profile = build_issuer_profile("issuer-1", "2026-12-05", assessment())
+    try:
+        with pytest.raises(ValueError, match="duplicate issuer IDs"):
+            store.save_issuer_profiles((profile, profile))
+        assert store.issuer_profile_rows() == []
+    finally:
+        store.close()
