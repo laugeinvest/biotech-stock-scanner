@@ -100,8 +100,14 @@ def parse_xbrl_document(data: bytes | str,source_url: str,
             warnings.append("Inline XBRL fraction requires specialized parsing and was skipped")
             continue
         # ix:exclude content is not part of an Inline XBRL fact's value.
-        excluded={id(child) for child in node.iter() if _local(child.tag)=="exclude"}
-        raw="".join(child.text or "" for child in node.iter() if id(child) not in excluded).strip()
+        def visible_text(element):
+            parts=[element.text or ""]
+            for child in list(element):
+                if _local(child.tag)!="exclude":
+                    parts.append(visible_text(child))
+                parts.append(child.tail or "")
+            return "".join(parts)
+        raw=visible_text(node).strip()
         numeric=None
         scale=None
         scale_raw=node.attrib.get("scale")
