@@ -32,7 +32,7 @@ The output is marked `EXTRACTED_REQUIRES_VALIDATION`; it is not yet a live
 SEC downloader, complete financial-statement parser, or automatic cash-runway
 input. SEC custom taxonomy extensions and non-USD facts are not yet normalized.
 
-The SEC's public data.sec.gov submissions and XBRL APIs do not require API keys.
+A read-only downloader is now available in `v36/sec_client.py`. It normalizes CIKs, sends a descriptive User-Agent, spaces requests, retries bounded 429/5xx/network failures, and exposes submissions and Company Facts JSON. It never submits filings. The live fetch is deliberately separate from extraction and does not silently mark facts as verified.\n\nThe SEC's public data.sec.gov submissions and XBRL APIs do not require API keys.
 Requests must use a descriptive User-Agent and respect SEC fair-access limits.
 See the [SEC EDGAR API documentation](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 and [SEC developer resources](https://www.sec.gov/about/developer-resources).
