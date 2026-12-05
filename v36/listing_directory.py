@@ -111,7 +111,7 @@ def parse_listing_directory_csv(payload: bytes, field_map: dict[str,str], source
     from io import StringIO
     if not isinstance(payload,bytes) or not payload:
         raise ValueError("listing CSV payload must be non-empty bytes")
-    if not source_url.startswith("https://"):
+    if not isinstance(source_url,str) or not source_url.startswith("https://"):
         raise ValueError("listing CSV source URL must be HTTPS")
     required={"issuer_source_id","legal_name","ticker","exchange_mic","country","currency"}
     if not isinstance(field_map,dict) or not required.issubset(field_map):
@@ -132,6 +132,15 @@ def parse_listing_directory_csv(payload: bytes, field_map: dict[str,str], source
     if "\\n" in text and "\n" not in text:
         text=text.replace("\\r\\n","\n").replace("\\n","\n")
     reader=csv.DictReader(StringIO(text))
+    headers=reader.fieldnames or []
+    if len(headers)!=len(set(headers)):
+        raise ValueError("listing CSV contains duplicate column headers")
+    missing_columns={
+        field_map[name] for name in required
+        if field_map[name] not in headers
+    }
+    if missing_columns:
+        raise ValueError(f"listing CSV is missing mapped columns: {sorted(missing_columns)}")
     records=[]
     for row_number,row in enumerate(reader,start=2):
         def get(name,default=""):
