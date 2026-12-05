@@ -77,9 +77,10 @@ class SponsorMatch:
 def normalize_clinical_study(study: dict, retrieved_at: datetime | None = None) -> ClinicalStudyLead:
     if not isinstance(study,dict):
         raise ValueError("ClinicalTrials.gov study must be an object")
-    protocol=study.get("protocolSection") or {}
-    if not isinstance(protocol, dict):
+    protocol=study.get("protocolSection")
+    if protocol is not None and not isinstance(protocol, dict):
         raise ValueError("ClinicalTrials.gov protocolSection must be an object")
+    protocol=protocol or {}
     ident=protocol.get("identificationModule")
     design=protocol.get("designModule")
     status=protocol.get("statusModule")
@@ -96,9 +97,10 @@ def normalize_clinical_study(study: dict, retrieved_at: datetime | None = None) 
     ):
         if not isinstance(module, dict):
             raise ValueError(f"ClinicalTrials.gov {name} must be an object")
-    organization=ident.get("organization") or {}
-    if not isinstance(organization, dict):
+    organization=ident.get("organization")
+    if organization is not None and not isinstance(organization, dict):
         raise ValueError("ClinicalTrials.gov sponsor organization must be an object")
+    organization=organization or {}
     sponsor=organization.get("fullName") or organization.get("name")
     nct=ident.get("nctId")
     if not isinstance(nct,str) or not re.fullmatch(r"NCT\d{8}",nct):
