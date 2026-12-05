@@ -279,3 +279,11 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Optional per-issuer assessment, reporting-currency and source-coverage inputs must be mappings keyed by stable issuer ID.
 - Typed biotech assessments and source-coverage records are checked before a profile is emitted. Missing biotech evidence remains UNKNOWN.
 - Global universe profile persistence validates every issuer identity before assembling or storing the batch.
+
+
+
+## Optional end-to-end profile generation during discovery
+- `run_global_discovery(..., build_profiles=True)` can now assemble and persist one unified issuer profile for each accepted issuer after source discovery and optional clinical enrichment.
+- When a clinical enrichment run is performed, profiles reload that exact persisted run ID rather than relying on transient in-memory results.
+- Profile generation remains opt-in to preserve existing discovery behavior and to make its additional SQLite work explicit.
+- The result reports `issuer_profiles_saved`; this count is not a claim that every issuer is biotech or that all evidence categories are populated.
