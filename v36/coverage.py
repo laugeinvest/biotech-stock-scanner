@@ -47,6 +47,12 @@ class SourceCoverage:
             self.discovered_records or self.rejected_records
         ):
             raise ValueError("unattempted sources cannot report discovered or rejected records")
+        if self.rejected_records and self.state != "PARTIAL":
+            raise ValueError("source coverage with rejected records must be PARTIAL")
+        if self.state in {"NOT_CONFIGURED", "NOT_RUN"} and (
+            self.discovered_records or self.rejected_records
+        ):
+            raise ValueError("unattempted sources cannot report discovered or rejected records")
         if self.rejected_records and self.state == "SUCCESS":
             raise ValueError("source with rejected records must be PARTIAL")
 
