@@ -42,3 +42,12 @@ def build_default_global_registry(adapter_factories: dict | None=None,
             official_source_url=url,
         ))
     return SourceRegistry(tuple(definitions))
+
+
+def build_runtime_global_registry(edinet_api_key: str | None=None,
+                                 dart_api_key: str | None=None,
+                                 edinet_filing_date=None) -> SourceRegistry:
+    """Build source inventory with only credential-configured regulator adapters enabled."""
+    from .regulator_adapters import configured_regulator_factories
+    factories=configured_regulator_factories(edinet_api_key,dart_api_key,edinet_filing_date)
+    return build_default_global_registry(factories)
