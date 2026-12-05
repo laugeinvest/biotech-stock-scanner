@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime,timezone
 from decimal import Decimal,InvalidOperation
 from xml.etree import ElementTree as ET
+from io import BytesIO
 
 @dataclass(frozen=True)
 class ParsedXbrlFact:
@@ -28,12 +29,16 @@ class ParsedXbrlDocument:
 def _local(tag: str) -> str:
     return tag.rsplit("}",1)[-1]
 
-def _concept(element) -> str:
-    # Preserve the namespace URI to prevent same-local-name taxonomy collisions.
-    if element.tag.startswith("{"):
-        namespace,local=element.tag[1:].split("}",1)
+def _concept(element,namespaces: dict[str,str]) -> str:
+    # Inline XBRL concept is carried by the name attribute, not the ix:nonFraction tag.
+    qname=element.attrib.get("name") or element.tag
+    if ":" in qname:
+        prefix,local=qname.split(":",1)
+        return namespaces.get(prefix,"UNRESOLVED:"+prefix)+"#"+local
+    if qname.startswith("{"):
+        namespace,local=qname[1:].split("}",1)
         return namespace+"#"+local
-    return element.tag
+    return qname
 
 def _safe_xml(data: bytes | str, max_bytes: int):
     raw=data.encode("utf-8") if isinstance(data,str) else bytes(data)
@@ -55,7 +60,15 @@ def parse_xbrl_document(data: bytes | str,source_url: str,
     retrieved_at=retrieved_at or datetime.now(timezone.utc)
     if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
         raise ValueError("retrieved_at must be timezone-aware")
-    root=_safe_xml(data,max_bytes)
+    raw=data.encode("utf-8") if isinstance(data,str) else bytes(data)
+    namespaces={}
+    try:
+        for _,item in ET.iterparse(BytesIO(raw),events=("start-ns",)):
+            prefix,uri=item
+            namespaces[prefix or ""]=uri
+    except ET.ParseError as exc:
+        raise ValueError("Malformed XBRL XML namespace declarations") from exc
+    root=_safe_xml(raw,max_bytes)
     contexts={}
     units={}
     facts=[]
@@ -96,7 +109,7 @@ def parse_xbrl_document(data: bytes | str,source_url: str,
             if numeric is not None and scale is not None:
                 numeric*=Decimal(10)**scale
         facts.append(ParsedXbrlFact(
-            concept=_concept(node),context_ref=context_ref,
+            concept=_concept(node,namespaces),context_ref=context_ref,
             unit_ref=node.attrib.get("unitRef"),raw_value=raw,
             numeric_value=numeric,decimals=node.attrib.get("decimals"),
             scale=scale,sign=node.attrib.get("sign"),source_url=source_url,
