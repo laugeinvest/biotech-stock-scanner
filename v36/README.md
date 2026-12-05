@@ -176,3 +176,11 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Duplicate rates for the same currency pair and period-end date are quarantined as `AMBIGUOUS_RATE`.
 - Missing rates, unverified rates and mismatched dates remain visible in profile warnings; no synthetic zero or guessed conversion is created.
 - Converted values remain explicitly unverified and are not yet used to calculate runway, debt or valuation metrics. Those downstream metrics require their own period, scope and accounting reconciliation.
+
+
+## Free ECB FX reference-rate source
+- `v36.ecb_fx` parses the European Central Bank's published historical euro reference-rate XML for EUR/USD, EUR/JPY, EUR/KRW and other reported currencies.
+- The parser is deterministic and consumes downloaded XML; it does not make network requests or require a paid API.
+- Each observation retains its exact effective date, retrieval date and official ECB source URL.
+- ECB observations are deliberately marked unverified by this ingestion layer. They are not automatically used to emit converted accounting values until a separate validation policy approves them.
+- No cross-rate triangulation or nearest-date substitution is performed.
