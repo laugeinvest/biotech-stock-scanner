@@ -44,7 +44,7 @@ class QuarterlyCashFlowDerivationTests(unittest.TestCase):
     def test_does_not_mix_different_fiscal_year_starts(self):
         facts = (
             cfo("100", "2025-01-01", "2025-03-31"),
-            cfo("230", "2025-04-01", "2025-06-30",
+            cfo("230", "2025-01-02", "2025-06-30",
                 accession="0000000000-26-000002"),
         )
         quarters = derive_quarterly_cash_flows(facts)
