@@ -32,3 +32,14 @@ def test_refuses_to_mix_ciks_in_one_profile():
           fact("CashAndCashEquivalentsAtCarryingValue","200","2026-09-30",cik="2"))
     with pytest.raises(ValueError):
         build_sec_financial_history(rows)
+
+def test_profile_uses_latest_period_debt_and_share_count_candidates():
+    rows=(fact("LongTermDebtNoncurrent","100","2025-12-31",None,"debt-old"),
+          fact("LongTermDebtNoncurrent","80","2026-09-30",None,"debt-new"),
+          fact("EntityCommonStockSharesOutstanding","900000","2025-12-31",None,"shares-old","shares"),
+          fact("EntityCommonStockSharesOutstanding","1000000","2026-09-30",None,"shares-new","shares"))
+    result=build_sec_financial_history(rows)
+    assert len(result.debt_candidates)==1
+    assert result.debt_candidates[0].fact.value==Decimal("80")
+    assert len(result.share_count_candidates)==1
+    assert result.share_count_candidates[0].fact.value==Decimal("1000000")
