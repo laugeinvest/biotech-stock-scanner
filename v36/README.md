@@ -210,3 +210,9 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Issuer-linked accounting facts can be stored independently of derived profiles, keyed by issuer and concept with exact decimal value, currency, period end, unit, source name/URL, retrieval date and verification flag.
 - Identical observations are idempotent; different source observations remain separately traceable.
 - Typed facts can be reloaded for downstream runway, debt and cross-currency analysis without changing their original values or verification state.
+
+### Financial-fact ledger regression coverage
+- Store tests verify that identical observations are idempotent while different source observations for the same issuer, concept and period are retained side by side.
+- Tests also verify issuer and concept filtering and preservation of each observation's source, value and verification flag.
+- A conflicting observation is not automatically selected as the correct accounting value; reconciliation remains a separate evidence and accounting-policy step.
+
