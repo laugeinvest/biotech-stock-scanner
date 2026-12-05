@@ -229,3 +229,10 @@ current and noncurrent components when exactly one supported pair is present. If
 total tag overlaps those components, if both debt structures appear, or if currencies differ,
 the profile refuses to calculate a total. A single reported total is retained as a candidate
 with a warning about its definition and lease inclusion.
+
+
+The issuer profile now reconciles a period-end common-share-count candidate separately
+from weighted-average shares and other share classes. It preserves conflicting same-date,
+same-concept filing values as ambiguous instead of silently choosing one. Different share
+concepts are never added into a total. A single latest-filed common-share candidate remains
+subject to cover-page date and class-scope review.
