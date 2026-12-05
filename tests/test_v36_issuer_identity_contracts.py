@@ -42,3 +42,10 @@ def test_issuer_rejects_non_string_identity_fields():
         Issuer(None, "Example Bio", "US")
     with pytest.raises(ValueError, match="legal issuer name"):
         Issuer("issuer-1", None, "US")
+
+
+
+@pytest.mark.parametrize("value", [None, 0, 1, "true"])
+def test_listing_primary_flag_must_be_boolean(value):
+    with pytest.raises(ValueError, match="is_primary"):
+        listing(is_primary=value)
