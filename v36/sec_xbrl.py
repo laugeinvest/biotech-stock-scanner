@@ -1,8 +1,9 @@
 """SEC companyfacts reader; returns raw, period-specific facts with provenance."""
 from __future__ import annotations
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
+import re
 from .sec_http import sec_get_json, sec_user_agent
 
 @dataclass(frozen=True)
@@ -22,6 +23,29 @@ class SecXbrlFact:
     source_url: str
     retrieved_at: datetime
 
+    def __post_init__(self):
+        if not isinstance(self.cik, str) or not re.fullmatch(r"\\d{10}", self.cik):
+            raise ValueError("SEC XBRL CIK must be a ten-digit string")
+        for name, value in (("taxonomy", self.taxonomy), ("concept", self.concept),
+                            ("label", self.label), ("unit", self.unit)):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"SEC XBRL {name} is required")
+        if not isinstance(self.value, Decimal) or not self.value.is_finite():
+            raise ValueError("SEC XBRL value must be a finite Decimal")
+        try:
+            date.fromisoformat(self.end)
+            if self.start is not None:
+                date.fromisoformat(self.start)
+            if self.filed is not None:
+                date.fromisoformat(self.filed)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("SEC XBRL fact dates must be ISO calendar dates") from exc
+        if not isinstance(self.source_url, str) or not self.source_url.startswith("https://data.sec.gov/"):
+            raise ValueError("SEC XBRL source URL must be an official data.sec.gov URL")
+        if not isinstance(self.retrieved_at, datetime) or self.retrieved_at.tzinfo is None or self.retrieved_at.utcoffset() is None:
+            raise ValueError("SEC XBRL retrieved_at must be timezone-aware")
+
+
 class SecCompanyFactsClient:
     def __init__(self,user_agent=None,opener=None,min_interval=0.125):
         self.user_agent=sec_user_agent(user_agent)
@@ -35,6 +59,8 @@ class SecCompanyFactsClient:
         normalized=f"{int(digits):010d}"
         url=f"https://data.sec.gov/api/xbrl/companyfacts/CIK{normalized}.json"
         payload=sec_get_json(url,self.user_agent,self.opener,self.min_interval)
+        if not isinstance(payload, dict) or not isinstance(payload.get("facts"), dict):
+            raise ValueError("SEC companyfacts response must contain a facts object")
         retrieved=datetime.now(timezone.utc); facts=[]
         for taxonomy,concepts in (payload.get("facts") or {}).items():
             if not isinstance(concepts,dict): continue
