@@ -20,6 +20,23 @@ python -m unittest discover -s v36/tests -v
 
 The input JSON contains an `issuers` array. Each issuer has `issuer_id`, `legal_name`, optional `verified_aliases`, `sector_signals`, `evidence`, and optional `basic_shares` / `dilution_instruments`. A top-level `trials` array contains ClinicalTrials.gov sponsor records. Sponsor candidates are resolved across the complete issuer universe in one pass, so cross-issuer collisions remain ambiguous and unassigned.
 
+## SEC financial fact extraction
+
+The first SEC financial-document reader is implemented in `v36/sec_financials.py`.
+It consumes an SEC Company Facts JSON payload and conservatively extracts cash
+and operating cash flow only when both are standard-taxonomy USD facts from the
+same filing accession, form, filing date and period end. It accepts quarter-like
+(70–110 day) or annual-like (330–400 day) cash-flow durations and rejects
+year-to-date durations rather than incorrectly treating them as one quarter.
+The output is marked `EXTRACTED_REQUIRES_VALIDATION`; it is not yet a live
+SEC downloader, complete financial-statement parser, or automatic cash-runway
+input. SEC custom taxonomy extensions and non-USD facts are not yet normalized.
+
+The SEC's public data.sec.gov submissions and XBRL APIs do not require API keys.
+Requests must use a descriptive User-Agent and respect SEC fair-access limits.
+See the [SEC EDGAR API documentation](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+and [SEC developer resources](https://www.sec.gov/about/developer-resources).
+
 ## Research readiness
 - `SCREENING_ONLY`: not classified as a biotech candidate.
 - `INCOMPLETE_REQUIRES_RESEARCH`: biotech candidate, but evidence coverage or verification is insufficient.
