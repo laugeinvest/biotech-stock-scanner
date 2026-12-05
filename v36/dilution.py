@@ -74,11 +74,13 @@ def calculate_dilution(
         }:
             unresolved.append(key)
             continue
-        if item.expiration_date is not None and (
-            not isinstance(item.expiration_date, date) or item.expiration_date < as_of
-        ):
-            expired.append(key)
-            continue
+        if item.expiration_date is not None:
+            if not isinstance(item.expiration_date, date):
+                unresolved.append(key)
+                continue
+            if item.expiration_date < as_of:
+                expired.append(key)
+                continue
         parsed_source = urlsplit(item.source_url)
         if parsed_source.scheme != "https" or not parsed_source.hostname:
             unresolved.append(key)
