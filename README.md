@@ -175,3 +175,13 @@ balance, quarterly operating cash flow, aligned free cash flow, TTM trend candid
 instant debt/share-count candidates into one CIK-scoped record. It rejects mixed-CIK inputs
 and reports missing components as warnings. It does not publish a cash-runway estimate or
 an investment score from these extracted facts; review and verification remain required.
+
+
+The issuer-level profile now limits debt and share-count candidates to the latest available
+reporting date. It keeps distinct debt tags separate (rather than summing potentially
+overlapping concepts) and keeps only the latest filed observation for a repeated concept
+and unit on that date. These remain review candidates, not a fully reconciled debt total or
+verified capitalization figure.
+
+FCF derivation also rejects non-currency units. Cash flow and capex must match on exact
+quarter boundaries and currency unit; the selector does not perform FX conversion.
