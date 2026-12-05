@@ -17,13 +17,19 @@ class GlobalDiscoveryRun:
     identifier_observations_saved: int = 0
     clinical_enrichment: object | None = None
     clinical_enrichment_id: str | None = None
+    issuer_profiles_saved: int = 0
 
 def run_global_discovery(registry: SourceRegistry,store: V36Store,
                          now: datetime | None=None,
                          clinical_trials_client=None,
-                         max_clinical_issuers: int | None=None) -> GlobalDiscoveryRun:
+                         max_clinical_issuers: int | None=None,
+                         build_profiles: bool = False,
+                         biotech_assessments=None,
+                         reporting_currency_by_issuer=None) -> GlobalDiscoveryRun:
     from datetime import timezone
     now=now or datetime.now(timezone.utc)
+    if not isinstance(build_profiles, bool):
+        raise ValueError("build_profiles must be a boolean")
     if max_clinical_issuers is not None and clinical_trials_client is None:
         raise ValueError("max_clinical_issuers requires a ClinicalTrials.gov client")
     if max_clinical_issuers is not None and (
@@ -70,6 +76,16 @@ def run_global_discovery(registry: SourceRegistry,store: V36Store,
         clinical_result_id=store.save_clinical_enrichment(
             clinical_result,now.date().isoformat())
         errors.extend(clinical_result.errors)
+    profiles_saved=0
+    if build_profiles and universe.issuers:
+        from .issuer_profile import build_and_store_issuer_profiles
+        profiles=build_and_store_issuer_profiles(
+            universe,store,now.date().isoformat(),
+            biotech_assessments=biotech_assessments,
+            clinical_enrichment_run_id=clinical_result_id,
+            reporting_currency_by_issuer=reporting_currency_by_issuer,
+        )
+        profiles_saved=len(profiles)
     return GlobalDiscoveryRun(
         universe,len(result.coverage),tuple(errors),skipped,saved,identifiers_saved,
-        clinical_result,clinical_result_id)
+        clinical_result,clinical_result_id,profiles_saved)
