@@ -5,7 +5,7 @@ period start are differenced. Ambiguous or unsupported periods are omitted.
 """
 from __future__ import annotations
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from .sec_xbrl import SecXbrlFact
 
@@ -66,7 +66,7 @@ def derive_quarterly_cash_flows(facts: tuple[SecXbrlFact, ...]) -> tuple[Quarter
             # Both facts must represent cumulative periods with the same exact start.
             if prior.start != fact.start:
                 continue
-            quarter_start=_date(prior.end)
+            quarter_start=_date(prior.end) + timedelta(days=1)
             output.append(QuarterlyCashFlowFact(fact.value-prior.value,unit,quarter_start,period_end,concept,
                 tuple(dict.fromkeys((prior.source_url,fact.source_url))),
                 tuple(dict.fromkeys(x for x in (prior.accession_number,fact.accession_number) if x)),
