@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
+from urllib.parse import urlparse
 
 EvidenceType=Literal["INDUSTRY_CLASSIFICATION","OFFICIAL_COMPANY_DESCRIPTION","PIPELINE_DISCLOSURE","CLINICAL_TRIAL","REGULATORY_PRODUCT"]
 
@@ -27,9 +28,11 @@ class BiotechEvidence:
         if not isinstance(self.observed_on,str):
             raise ValueError("observed_on must be an ISO date string")
         try:
-            date.fromisoformat(self.observed_on)
+            parsed_observed = date.fromisoformat(self.observed_on)
         except ValueError as exc:
             raise ValueError("observed_on must be an ISO date") from exc
+        if parsed_observed.isoformat() != self.observed_on:
+            raise ValueError("observed_on must use canonical YYYY-MM-DD format")
         if not isinstance(self.verified,bool):
             raise ValueError("biotech evidence verified flag must be a boolean")
         if not isinstance(self.detail,str) or not self.detail.strip():
@@ -45,12 +48,41 @@ class BiotechCandidateAssessment:
     source_urls: tuple[str,...]
     warning: str
 
+    def __post_init__(self):
+        if not isinstance(self.issuer_id, str) or not self.issuer_id.strip():
+            raise ValueError("assessment issuer ID is required")
+        if self.triage_status not in {"HIGH_REVIEW_PRIORITY", "REVIEW", "UNVERIFIED_LEAD", "UNKNOWN"}:
+            raise ValueError("invalid biotech triage status")
+        if not isinstance(self.verified_evidence_types, tuple) or any(
+            item not in {"INDUSTRY_CLASSIFICATION", "OFFICIAL_COMPANY_DESCRIPTION",
+                         "PIPELINE_DISCLOSURE", "CLINICAL_TRIAL", "REGULATORY_PRODUCT"}
+            for item in self.verified_evidence_types
+        ):
+            raise TypeError("verified evidence types must be a tuple of supported values")
+        for value in (self.unverified_evidence_count, self.independent_verified_sources):
+            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                raise ValueError("biotech assessment counts must be non-negative integers")
+        if not isinstance(self.source_urls, tuple) or any(
+            not isinstance(url, str) or not url.startswith("https://")
+            for url in self.source_urls
+        ):
+            raise TypeError("assessment source URLs must be a tuple of HTTPS strings")
+        if not isinstance(self.warning, str) or not self.warning.strip():
+            raise ValueError("biotech assessment warning is required")
+
+
 def assess_biotech_candidate(issuer_id: str, evidence: tuple[BiotechEvidence,...]) -> BiotechCandidateAssessment:
+    if not isinstance(issuer_id, str) or not issuer_id.strip():
+        raise ValueError("issuer ID is required")
+    if not isinstance(evidence, (tuple, list)):
+        raise TypeError("biotech evidence must be a tuple or list")
+    if any(not isinstance(item, BiotechEvidence) for item in evidence):
+        raise TypeError("biotech evidence must contain BiotechEvidence records")
     relevant=[item for item in evidence if item.issuer_id==issuer_id]
     verified_types=tuple(sorted({item.evidence_type for item in relevant if item.verified}))
     unverified=sum(1 for item in relevant if not item.verified)
     urls=tuple(dict.fromkeys(item.source_url for item in relevant))
-    independent_sources=len({item.source_url for item in relevant if item.verified})
+    independent_sources=len({urlparse(item.source_url).hostname.casefold() for item in relevant if item.verified})
     if len(verified_types)>=2 and independent_sources>=2:
         status="HIGH_REVIEW_PRIORITY"
         warning="Multiple verified evidence categories support manual biotech-universe review; this is not a definitive biotech classification"
