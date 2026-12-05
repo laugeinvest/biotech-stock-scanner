@@ -264,6 +264,14 @@ def build_issuer_profiles_from_store(
     if any(not isinstance(item, str) or not item.strip() for item in supplied_ids):
         raise ValueError("issuer_ids must contain non-empty strings")
     ids = tuple(sorted(set(supplied_ids)))
+    from collections.abc import Mapping
+    for name, value in (
+        ("biotech_assessments", biotech_assessments),
+        ("reporting_currency_by_issuer", reporting_currency_by_issuer),
+        ("source_coverage_by_issuer", source_coverage_by_issuer),
+    ):
+        if value is not None and not isinstance(value, Mapping):
+            raise TypeError(f"{name} must be a mapping keyed by issuer ID")
     assessments = biotech_assessments or {}
     currencies = reporting_currency_by_issuer or {}
     coverage_map = source_coverage_by_issuer or {}
