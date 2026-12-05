@@ -87,3 +87,18 @@ def test_biotech_evidence_date_must_be_canonical():
             "issuer-1","PIPELINE_DISCLOSURE",
             "https://issuer.example/pipeline","2026-1-2",True,"Pipeline",
         )
+
+
+
+def test_biotech_evidence_rejects_non_string_evidence_type_cleanly():
+    with pytest.raises(ValueError,match="supported biotech evidence type"):
+        BiotechEvidence(
+            "issuer-1", [], "https://issuer.example/pipeline",
+            "2026-12-01", True, "Pipeline",
+        )
+
+
+def test_biotech_assessment_rejects_non_string_triage_status_cleanly():
+    from v36.biotech_candidates import BiotechCandidateAssessment
+    with pytest.raises(ValueError,match="triage status"):
+        BiotechCandidateAssessment("issuer-1", [], (), 0, 0, (), "Warning")
