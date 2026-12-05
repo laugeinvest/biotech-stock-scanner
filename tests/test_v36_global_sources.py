@@ -19,3 +19,12 @@ def test_injected_factory_enables_only_that_source():
 def test_unknown_source_factory_rejected():
     with pytest.raises(ValueError):
         build_default_global_registry({"random-source":object})
+
+
+def test_runtime_registry_enables_only_regulators_with_runtime_keys():
+    from v36.global_sources import build_runtime_global_registry
+    registry=build_runtime_global_registry()
+    assert registry.enabled()==()
+    configured=build_runtime_global_registry(edinet_api_key="runtime-edinet",
+        dart_api_key="runtime-dart")
+    assert {item.source_id for item in configured.enabled()}=={"edinet-jp","dart-kr"}
