@@ -74,3 +74,18 @@ def test_edinet_and_dart_registry_hosts_match_their_concrete_api_endpoints():
     registry = build_default_global_registry()
     assert registry.get("edinet-jp").official_source_url == "https://api.edinet-fsa.go.jp"
     assert registry.get("dart-kr").official_source_url == "https://opendart.fss.or.kr"
+
+
+def test_unknown_credential_source_id_is_rejected():
+    with pytest.raises(ValueError, match="credential_env_vars"):
+        build_default_global_registry(credential_env_vars={"made-up-source":"API_KEY"})
+
+
+def test_registry_mapping_arguments_must_be_mappings():
+    with pytest.raises(TypeError, match="adapter_factories"):
+        build_default_global_registry(adapter_factories=[])
+
+
+def test_credential_env_var_is_validated_for_known_source():
+    with pytest.raises(ValueError, match="environment variable"):
+        build_default_global_registry(credential_env_vars={"edinet-jp":"BAD-NAME"})
