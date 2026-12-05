@@ -241,6 +241,10 @@ class V36Store:
             retrieved_at=date.fromisoformat(row["retrieved_at"]),verified=bool(row["verified"])
         )) for row in self.financial_fact_rows(issuer_id,concept))
 
+    def issuer_financial_facts(self,issuer_id: str):
+        """Return all typed source facts for one issuer in deterministic period/concept order."""
+        return tuple(fact for _,fact in self.load_financial_facts(issuer_id))
+
     def save_fx_rate(self,rate: FxRate):
         """Persist one dated FX observation; never overwrite another source observation."""
         if not isinstance(rate,FxRate):
