@@ -40,5 +40,64 @@ class WarrantBalanceTableTests(unittest.TestCase):
             extract_warrant_balance_table("<table><tr><td>Warrants</td><td>10</td></tr></table>")
 
 
+    def test_detects_periods_from_headers(self):
+        result = extract_warrant_balance_table(
+            HTML, current_period=None, prior_period=None
+        )
+        self.assertEqual(result.current_period, "September 30, 2026")
+        self.assertEqual(result.prior_period, "December 31, 2025")
+
+    def test_section_subtotals_reconcile_to_grand_total(self):
+        result = extract_warrant_balance_table(HTML)
+        self.assertEqual(result.arithmetic_checks, ())
+
+    def test_exposes_grand_total_as_convenience_property(self):
+        result = extract_warrant_balance_table(HTML)
+        self.assertIsNotNone(result.grand_total)
+        self.assertEqual(result.grand_total.current_quantity, 2699924)
+
+    def test_rejects_non_html_input(self):
+        with self.assertRaises(ValueError):
+            extract_warrant_balance_table("")
+
+    def test_rejects_wrong_requested_period(self):
+        with self.assertRaises(LookupError):
+            extract_warrant_balance_table(
+                HTML, current_period="September 30, 2025"
+            )
+
+    def test_nested_table_does_not_merge_inner_cells(self):
+        nested = HTML.replace(
+            "<td>22,952</td>",
+            "<td><table><tr><td>999999</td></tr></table>22,952</td>",
+            1,
+        )
+        result = extract_warrant_balance_table(nested)
+        self.assertEqual(result.rows[0].current_quantity, 22952)
+
+    def test_detects_subtotal_mismatch(self):
+        bad = HTML.replace("<td>24,952</td>", "<td>24,951</td>", 1)
+        result = extract_warrant_balance_table(bad)
+        self.assertIn(
+            "CURRENT_QUANTITY_SUBTOTALS_DO_NOT_MATCH_GRAND_TOTAL",
+            result.arithmetic_checks,
+        )
+
+    def test_detects_duplicate_row_labels(self):
+        duplicated = HTML.replace(
+            "<tr><td>Legacy Warrants</td>",
+            "<tr><td>Public Stockholders’ Warrants</td><td>1</td><td></td><td>1</td></tr>\n<tr><td>Legacy Warrants</td>",
+        )
+        result = extract_warrant_balance_table(duplicated)
+        self.assertIn("DUPLICATE_ROW_LABELS_REVIEW_REQUIRED", result.arithmetic_checks)
+
+    def test_reported_table_never_claims_verified_instrument_register(self):
+        result = extract_warrant_balance_table(HTML)
+        self.assertEqual(
+            result.status,
+            "REPORTED_BALANCES_EXTRACTED_REQUIRES_FILING_VALIDATION",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
