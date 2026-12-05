@@ -18,7 +18,8 @@ def test_transient_429_retries_and_honours_retry_after(monkeypatch):
         if len(calls)==1: raise HTTPError(request.full_url,429,"rate limited",headers,None)
         return FakeResponse()
     monkeypatch.setattr(sec_http.time,"sleep",lambda delay:sleeps.append(delay))
-    monkeypatch.setattr(sec_http.time,"monotonic",lambda:10_000.0)
+    clock=iter([100.0,101.0,102.0,103.0])
+    monkeypatch.setattr(sec_http.time,"monotonic",lambda:next(clock))
     sec_http._LAST_REQUEST=0
     result=sec_http.sec_get_json("https://data.sec.gov/test","Test contact test@example.org",opener,min_interval=0.1,retries=2)
     assert result=={"ok":True}
@@ -31,7 +32,8 @@ def test_transient_network_error_retries_with_bounded_backoff(monkeypatch):
         if len(calls)<3: raise URLError("temporary")
         return FakeResponse()
     monkeypatch.setattr(sec_http.time,"sleep",lambda delay:sleeps.append(delay))
-    monkeypatch.setattr(sec_http.time,"monotonic",lambda:20_000.0)
+    clock=iter([200.0,201.0,202.0,203.0,204.0,205.0])
+    monkeypatch.setattr(sec_http.time,"monotonic",lambda:next(clock))
     sec_http._LAST_REQUEST=0
     result=sec_http.sec_get_json("https://data.sec.gov/test","Test contact test@example.org",opener,min_interval=0.1,retries=2)
     assert result=={"ok":True}
@@ -42,7 +44,8 @@ def test_non_retryable_http_error_is_not_retried(monkeypatch):
     def opener(request,timeout=0):
         calls.append(request)
         raise HTTPError(request.full_url,404,"not found",None,None)
-    monkeypatch.setattr(sec_http.time,"monotonic",lambda:30_000.0)
+    clock=iter([300.0,301.0])
+    monkeypatch.setattr(sec_http.time,"monotonic",lambda:next(clock))
     sec_http._LAST_REQUEST=0
     with pytest.raises(HTTPError):
         sec_http.sec_get_json("https://data.sec.gov/test","Test contact test@example.org",opener,min_interval=0.1,retries=3)
