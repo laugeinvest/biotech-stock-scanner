@@ -147,3 +147,80 @@ class DartClient:
         """Fetch the current official DART corporation directory as one issuer batch."""
         leads=self.fetch_corporations()
         return build_dart_issuer_batch(leads)
+
+
+    def list_filings(self,corp_code: str,start_date: str,end_date: str,
+                     page_size: int=100,max_pages: int=20) -> tuple[dict,...]:
+        """Fetch a bounded DART filing list for one verified corporation code."""
+        import json
+        import re
+        from datetime import date
+        from urllib.parse import urlencode
+        from urllib.request import Request,urlopen
+        if not re.fullmatch(r"\d{8}",str(corp_code)):
+            raise ValueError("DART corp_code must contain eight digits")
+        try:
+            start=date.fromisoformat(start_date); end=date.fromisoformat(end_date)
+        except (TypeError,ValueError) as exc:
+            raise ValueError("DART filing dates must be ISO YYYY-MM-DD") from exc
+        if end<start:
+            raise ValueError("DART end date precedes start date")
+        if (end-start).days>366:
+            raise ValueError("DART filing date range cannot exceed 366 days")
+        if not isinstance(page_size,int) or isinstance(page_size,bool) or not 1<=page_size<=100:
+            raise ValueError("DART page_size must be between 1 and 100")
+        if not isinstance(max_pages,int) or isinstance(max_pages,bool) or not 1<=max_pages<=100:
+            raise ValueError("DART max_pages must be between 1 and 100")
+        results=[]
+        seen=set()
+        opener=self.opener or urlopen
+        for page in range(1,max_pages+1):
+            params={"crtfc_key":self.api_key,"corp_code":corp_code,
+                "bgn_de":start.strftime("%Y%m%d"),"end_de":end.strftime("%Y%m%d"),
+                "page_no":page,"page_count":page_size}
+            request=Request("https://opendart.fss.or.kr/api/list.json?"+urlencode(params),
+                headers={"User-Agent":"V36 biotech scanner"})
+            response=opener(request,timeout=self.timeout)
+            try:
+                payload=response.read(self.max_archive_bytes+1)
+            finally:
+                close=getattr(response,"close",None)
+                if callable(close): close()
+            if len(payload)>self.max_archive_bytes:
+                raise ValueError("DART filing-list response exceeds configured size limit")
+            try:
+                data=json.loads(payload)
+            except (UnicodeDecodeError,json.JSONDecodeError) as exc:
+                raise ValueError("DART filing-list response is not valid JSON") from exc
+            status=str(data.get("status",""))
+            if status=="013":
+                break
+            if status!="000":
+                raise ValueError(f"DART filing-list API error {status}: {data.get('message','')}")
+            rows=data.get("list") or []
+            if not isinstance(rows,list):
+                raise ValueError("DART filing list must be an array")
+            if not rows:
+                break
+            for row in rows:
+                if not isinstance(row,dict): continue
+                receipt=str(row.get("rcept_no") or "")
+                if not re.fullmatch(r"\d{14}",receipt): continue
+                if receipt in seen: continue
+                seen.add(receipt)
+                results.append({
+                    "receipt_number":receipt,
+                    "corp_code":corp_code,
+                    "report_name":str(row.get("report_nm") or ""),
+                    "filing_date":str(row.get("rcept_dt") or ""),
+                    "source_url":f"https://opendart.fss.or.kr/api/document.xml?rcept_no={receipt}",
+                })
+            total_pages=data.get("total_page")
+            if total_pages is not None:
+                try:
+                    if page>=int(total_pages): break
+                except (TypeError,ValueError):
+                    raise ValueError("DART total_page is invalid")
+            elif len(rows)<page_size:
+                break
+        return tuple(results)
