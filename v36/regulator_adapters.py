@@ -4,7 +4,6 @@ from datetime import date,datetime,timezone
 from .adapters import AdapterBatch
 from .dart import DartClient
 from .edinet import EdinetClient
-from .dart import DartClient
 
 class EdinetDailyAdapter:
     source_name="Japan FSA EDINET API v2"
