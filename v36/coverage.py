@@ -18,8 +18,14 @@ class SourceCoverage:
     warnings: tuple[str,...] = ()
 
     def __post_init__(self):
-        if not self.source_name.strip() or not self.market.strip():
-            raise ValueError("source and market are required")
+        if not isinstance(self.source_name, str) or not self.source_name.strip():
+            raise ValueError("source name is required")
+        if not isinstance(self.market, str) or not self.market.strip():
+            raise ValueError("market is required")
+        if not isinstance(self.warnings, tuple) or any(
+            not isinstance(item, str) for item in self.warnings
+        ):
+            raise TypeError("source coverage warnings must be a tuple of strings")
         if self.state not in _STATES:
             raise ValueError("invalid source coverage state")
         for value in (self.discovered_records,self.accepted_issuers,self.rejected_records):
@@ -29,8 +35,12 @@ class SourceCoverage:
             raise ValueError("accepted plus rejected records cannot exceed discovered records")
         if self.expected_universe is not None and (not isinstance(self.expected_universe,int) or isinstance(self.expected_universe,bool) or self.expected_universe<=0):
             raise ValueError("expected universe must be a positive integer when known")
-        if self.retrieved_at is not None and (self.retrieved_at.tzinfo is None or self.retrieved_at.utcoffset() is None):
-            raise ValueError("retrieved_at must be timezone-aware")
+        if self.retrieved_at is not None and (
+            not isinstance(self.retrieved_at, datetime)
+            or self.retrieved_at.tzinfo is None
+            or self.retrieved_at.utcoffset() is None
+        ):
+            raise ValueError("retrieved_at must be a timezone-aware datetime")
         if self.state in {"NOT_CONFIGURED","NOT_RUN","FAILED"} and self.accepted_issuers:
             raise ValueError("non-success source state cannot report accepted issuers")
 
