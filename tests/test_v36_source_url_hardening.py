@@ -263,3 +263,25 @@ def test_edinet_document_id_accepts_safe_ascii_tokens(document_id):
     leads = normalize_edinet_documents(payload)
     assert len(leads) == 1
     assert leads[0].document_id == document_id
+
+
+def test_dart_client_rejects_utf16_encoded_xml_entity_declarations():
+    from io import BytesIO
+    from zipfile import ZipFile
+    from v36.dart import DartClient
+
+    xml = '<!DOCTYPE result [<!ENTITY x "expanded">]><result><list/></result>'.encode("utf-16")
+    output = BytesIO()
+    with ZipFile(output, "w") as archive:
+        archive.writestr("CORPCODE.xml", xml)
+
+    class Response:
+        def read(self, size=-1):
+            return output.getvalue()
+
+        def close(self):
+            pass
+
+    client = DartClient("runtime-secret", opener=lambda *args, **kwargs: Response())
+    with pytest.raises(ValueError, match="DTD or entity"):
+        client.fetch_corporations()
