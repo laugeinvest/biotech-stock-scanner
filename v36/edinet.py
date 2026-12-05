@@ -11,6 +11,7 @@ from .adapters import AdapterBatch
 from .issuers import Issuer
 import threading
 import math
+import re
 from urllib.parse import urlparse
 
 _EDINET_LOCK=threading.Lock()
