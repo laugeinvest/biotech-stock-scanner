@@ -60,6 +60,39 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
                 )
                 self.assertEqual(grand_total.current_quantity, 2_699_924)
                 self.assertEqual(grand_total.prior_quantity, 2_699_924)
+                # Compare against the immediately preceding quarterly filing.
+                prior_record = next(
+                    (
+                        item for item in self.client.periodic_filing_records(submissions)
+                        if item["accession"] != latest_filing["accession"]
+                        and item["form"] == "10-Q"
+                    ),
+                    None,
+                )
+                if prior_record:
+                    from v36.warrant_history import compare_warrant_tables
+                    prior_html = self.client.filing_document(cik, prior_record)
+                    prior_warrant_table = extract_warrant_balance_table(
+                        prior_html,
+                        current_period="June 30, 2026",
+                        prior_period="December 31, 2025",
+                    )
+                    comparison = compare_warrant_tables(prior_warrant_table, warrant_table)
+                    for change in comparison.changes:
+                        print(
+                            f"V36_WARRANT_HISTORY {name} label={change.label!r} "
+                            f"prior={change.prior_quantity} current={change.current_quantity} "
+                            f"change={change.absolute_change} "
+                            f"pct={change.percentage_change} status={change.status}"
+                        )
+                    print(
+                        f"V36_WARRANT_HISTORY_SUMMARY {name} "
+                        f"prior_period={comparison.prior_period} "
+                        f"current_period={comparison.current_period} "
+                        f"unmatched_prior={comparison.unmatched_prior_labels} "
+                        f"unmatched_current={comparison.unmatched_current_labels} "
+                        f"status={comparison.status}"
+                    )
             inline_fact_markers = primary_document.lower().count("<ix:nonfraction")
             from v36.inline_xbrl import parse_inline_xbrl
             inline_doc = parse_inline_xbrl(primary_document)
