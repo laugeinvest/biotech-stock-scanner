@@ -200,3 +200,66 @@ def test_dart_source_url_must_match_exact_corporation_identity(source_url):
         DartCorporationLead(
             "00123456", "Example Bio", "123456", "20261201", source_url
         )
+
+
+@pytest.mark.parametrize(
+    "document_id",
+    [
+        "", None, 123, "../S100TEST", "./S100TEST", "S100/TEST", "S100//TEST",
+        "S100\\\\TEST", "S100?x=1", "S100#fragment", "S100%2fTEST",
+        "S100 TEST", " S100TEST", "S100TEST ", "S100:TEST", "S100;TEST",
+        "S100&TEST", "S100=TEST", "S100+TEST", "S100\nTEST",
+        "S100\rTEST", "Ｓ１００ＴＥＳＴ", "<S100TEST>", "S100.TEST",
+        "S100@TEST", "S100|TEST",
+    ],
+)
+def test_edinet_document_id_rejects_all_non_token_forms(document_id):
+    payload = {
+        "results": [{
+            "docID": document_id,
+            "filerName": "Example Bio KK",
+            "docTypeCode": "120",
+        }]
+    }
+    assert normalize_edinet_documents(payload) == ()
+
+
+@pytest.mark.parametrize(
+    "source_url",
+    [
+        "https://opendart.fss.or.kr./api/company.json?corp_code=00123456",
+        "https://OPENDART.FSS.OR.KR/api/company.json?corp_code=00123456",
+        "https://opendart.fss.or.kr:80/api/company.json?corp_code=00123456",
+        "https://opendart.fss.or.kr:444/api/company.json?corp_code=00123456",
+        "ftp://opendart.fss.or.kr/api/company.json?corp_code=00123456",
+        "//opendart.fss.or.kr/api/company.json?corp_code=00123456",
+        "https://opendart.fss.or.kr/api/company.json/extra?corp_code=00123456",
+        "https://opendart.fss.or.kr/api/../api/company.json?corp_code=00123456",
+        "https://opendart.fss.or.kr/api/company.json?corp_code=00123456&corp_code=00123456",
+        "https://opendart.fss.or.kr/api/company.json?corp_code=00123456#x",
+        "https://opendart.fss.or.kr/api/company.json?corp_code=00123456%26x",
+        "https://opendart.fss.or.kr/api/company.json?corp_code=00123456&x=1",
+        "https://opendart.fss.or.kr/api/company.json?corp_code=",
+        "https://opendart.fss.or.kr/api/company.json?corp_code=0012345",
+        "https://opendart.fss.or.kr/api/company.json?corp_code=001234567",
+    ],
+)
+def test_dart_provenance_url_rejects_noncanonical_variants(source_url):
+    with pytest.raises(ValueError):
+        DartCorporationLead(
+            "00123456", "Example Bio", "123456", "20261201", source_url
+        )
+
+
+@pytest.mark.parametrize("document_id", ["S100TEST", "S100_TEST", "S100-TEST", "a1B2c3"])
+def test_edinet_document_id_accepts_safe_ascii_tokens(document_id):
+    payload = {
+        "results": [{
+            "docID": document_id,
+            "filerName": "Example Bio KK",
+            "docTypeCode": "120",
+        }]
+    }
+    leads = normalize_edinet_documents(payload)
+    assert len(leads) == 1
+    assert leads[0].document_id == document_id
