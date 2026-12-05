@@ -225,8 +225,11 @@ class EdinetClient:
         payload=json.loads(self._get(EDINET_DOCUMENTS_URL,{"date":filing_date.isoformat(),"type":2}))
         if not isinstance(payload,dict):
             raise ValueError("EDINET response must be a JSON object")
-        if str((payload.get("metadata") or {}).get("status","200"))!="200":
-            raise ValueError(f"EDINET API error: {(payload.get('metadata') or {}).get('message','')}")
+        metadata=payload.get("metadata") or {}
+        if not isinstance(metadata,dict):
+            raise ValueError("EDINET response metadata must be an object")
+        if str(metadata.get("status","200"))!="200":
+            raise ValueError(f"EDINET API error: {metadata.get('message','')}")
         return payload
 
     def download_document(self,document_id: str,document_type: int=1) -> bytes:
