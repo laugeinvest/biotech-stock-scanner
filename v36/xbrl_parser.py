@@ -104,10 +104,7 @@ def parse_xbrl_document(data: bytes | str,source_url: str,
                 if not numeric.is_finite(): numeric=None
             except InvalidOperation:
                 warnings.append("Unparseable inline numeric fact omitted from numeric values")
-            if numeric is not None and node.attrib.get("sign")=="-" and numeric>0:
-                numeric=-numeric
-            if numeric is not None and scale is not None:
-                numeric*=Decimal(10)**scale
+            # Keep the lexical numeric value unscaled; consumers apply sign and scale once.
         facts.append(ParsedXbrlFact(
             concept=_concept(node,namespaces),context_ref=context_ref,
             unit_ref=node.attrib.get("unitRef"),raw_value=raw,
