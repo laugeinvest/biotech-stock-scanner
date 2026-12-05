@@ -32,6 +32,17 @@ CREATE INDEX IF NOT EXISTS idx_profiles_issuer_date ON issuer_profiles(issuer_id
 CREATE INDEX IF NOT EXISTS idx_cards_issuer_date ON intelligence_cards(issuer_id,as_of);
 CREATE INDEX IF NOT EXISTS idx_forecasts_created ON forecasts(created_on,methodology_version);
 """
+def _require_canonical_iso_date(value, field_name):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field_name} date is required")
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError(f"{field_name} date must be an ISO calendar date") from exc
+    if parsed.isoformat() != value:
+        raise ValueError(f"{field_name} date must use canonical YYYY-MM-DD format")
+
+
 def _json_value(value):
     """Convert typed profile data to deterministic, loss-explicit JSON primitives."""
     if is_dataclass(value):
@@ -104,14 +115,7 @@ class V36Store:
         from .clinical_enrichment import ClinicalTrialsEnrichment
         if not isinstance(enrichment,ClinicalTrialsEnrichment):
             raise TypeError("enrichment must be a ClinicalTrialsEnrichment")
-        if not isinstance(as_of,str) or not as_of.strip():
-            raise ValueError("clinical enrichment as_of date is required")
-        try:
-            parsed_as_of = date.fromisoformat(as_of)
-        except ValueError as exc:
-            raise ValueError("clinical enrichment as_of must be an ISO calendar date") from exc
-        if parsed_as_of.isoformat() != as_of:
-            raise ValueError("clinical enrichment as_of must use canonical YYYY-MM-DD format")
+        _require_canonical_iso_date(as_of, "clinical enrichment as_of")
         payload_json=json.dumps(
             _json_value(enrichment),sort_keys=True,separators=(",",":"),allow_nan=False
         )
@@ -142,8 +146,9 @@ class V36Store:
 
     def save_issuer_profile(self,profile):
         """Persist a complete issuer-profile snapshot without dropping evidence fields."""
-        if not getattr(profile,"issuer_id",None) or not getattr(profile,"as_of",None):
-            raise ValueError("issuer profile requires issuer_id and as_of")
+        if not isinstance(getattr(profile,"issuer_id",None), str) or not profile.issuer_id.strip():
+            raise ValueError("issuer profile requires issuer_id")
+        _require_canonical_iso_date(getattr(profile,"as_of",None), "issuer profile as_of")
         payload=_json_value(profile)
         payload_json=json.dumps(payload,sort_keys=True,separators=(",",":"),allow_nan=False)
         profile_id=hashlib.sha256(
