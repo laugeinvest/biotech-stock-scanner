@@ -58,3 +58,16 @@ def test_conversion_to_financial_facts_is_not_marked_verified():
     assert len(converted)==1
     assert converted[0].verified is False
     assert converted[0].unit=="cash_flow"
+
+def test_capex_ytd_values_are_differenced_into_discrete_quarters():
+    q1=fact("PaymentsToAcquirePropertyPlantAndEquipment","4","2026-03-31","2026-01-01","capex-q1")
+    h1=fact("PaymentsToAcquirePropertyPlantAndEquipment","13","2026-06-30","2026-01-01","capex-h1")
+    quarters=derive_quarterly_capex((q1,h1))
+    q2=[item for item in quarters if item.end==date(2026,6,30)]
+    assert len(q2)==1 and q2[0].value==Decimal("9")
+    assert set(q2[0].accession_numbers)=={"capex-q1","capex-h1"}
+
+def test_capex_with_non_currency_units_is_not_used_for_fcf():
+    op=derive_quarterly_cash_flows((fact("NetCashProvidedByUsedInOperatingActivities","-20","2026-09-30","2026-07-01"),))
+    capex=derive_quarterly_capex((fact("PaymentsToAcquirePropertyPlantAndEquipment","5","2026-09-30","2026-07-01",unit="shares"),))
+    assert derive_free_cash_flow(op,capex)==()
