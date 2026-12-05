@@ -80,9 +80,15 @@ def normalize_clinical_study(study: dict, retrieved_at: datetime | None = None) 
     protocol=study.get("protocolSection") or {}
     if not isinstance(protocol, dict):
         raise ValueError("ClinicalTrials.gov protocolSection must be an object")
-    ident=protocol.get("identificationModule") or {}
-    design=protocol.get("designModule") or {}
-    status=protocol.get("statusModule") or {}
+    ident=protocol.get("identificationModule")
+    design=protocol.get("designModule")
+    status=protocol.get("statusModule")
+    for name, module in (("identificationModule", ident), ("designModule", design), ("statusModule", status)):
+        if module is not None and not isinstance(module, dict):
+            raise ValueError(f"ClinicalTrials.gov {name} must be an object")
+    ident=ident or {}
+    design=design or {}
+    status=status or {}
     for name, module in (
         ("identificationModule", ident),
         ("designModule", design),
