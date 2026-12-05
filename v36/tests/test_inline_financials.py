@@ -39,6 +39,21 @@ class InlineFinancialSelectionTests(unittest.TestCase):
         with self.assertRaises(LookupError):
             select_cash_and_operating_flow(doc, "2026-09-30")
 
+    def test_restricted_cash_duplicate_uses_highest_precision(self):
+        html = """
+        <xbrli:context id="cash"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0001831868</xbrli:identifier></xbrli:entity>
+          <xbrli:period><xbrli:instant>2026-09-30</xbrli:instant></xbrli:period></xbrli:context>
+        <xbrli:context id="flow"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0001831868</xbrli:identifier></xbrli:entity>
+          <xbrli:period><xbrli:startDate>2026-01-01</xbrli:startDate><xbrli:endDate>2026-09-30</xbrli:endDate></xbrli:period></xbrli:context>
+        <xbrli:unit id="usd"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>
+        <ix:nonFraction name="us-gaap:Cash" contextRef="cash" unitRef="usd" scale="0" decimals="0">3989000</ix:nonFraction>
+        <ix:nonFraction name="us-gaap:RestrictedCashNoncurrent" contextRef="cash" unitRef="usd" scale="3" decimals="-3">835</ix:nonFraction>
+        <ix:nonFraction name="us-gaap:RestrictedCashNoncurrent" contextRef="cash" unitRef="usd" scale="6" decimals="-6">0.835</ix:nonFraction>
+        <ix:nonFraction name="us-gaap:NetCashProvidedByUsedInOperatingActivities" contextRef="flow" unitRef="usd" scale="0">(9128000)</ix:nonFraction>
+        """
+        result = select_cash_and_operating_flow(parse_inline_xbrl(html), "2026-09-30")
+        self.assertEqual(result.restricted_cash_value, 835000)
+
     def test_prefers_more_precise_duplicate_fact_in_same_context(self):
         html = """
         <xbrli:context id="cash"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0001831868</xbrli:identifier></xbrli:entity>
