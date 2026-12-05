@@ -54,3 +54,46 @@ def test_non_retryable_http_error_is_not_retried(monkeypatch):
 def test_invalid_retry_count_rejected():
     with pytest.raises(ValueError):
         sec_http.sec_get_json("https://data.sec.gov/test","Test contact test@example.org",lambda *a,**k:None,retries=-1)
+
+
+
+@pytest.mark.parametrize("url", [
+    "http://data.sec.gov/test",
+    "https://evil.example/test",
+    "https://data.sec.gov.evil.example/test",
+])
+def test_sec_transport_rejects_non_official_or_insecure_urls(url):
+    with pytest.raises(ValueError,match="official sec.gov"):
+        sec_http.sec_get_json(url,"Test contact test@example.org",lambda *a,**k:None)
+
+
+@pytest.mark.parametrize("interval", [float("nan"), float("inf"), True, "0.2", 0.01])
+def test_sec_transport_rejects_invalid_request_intervals(interval):
+    with pytest.raises(ValueError,match="request interval"):
+        sec_http.sec_get_json(
+            "https://data.sec.gov/test",
+            "Test contact test@example.org",
+            lambda *a,**k:None,
+            min_interval=interval,
+        )
+
+
+def test_sec_transport_rejects_boolean_retry_count_and_non_callable_opener():
+    with pytest.raises(ValueError,match="retries"):
+        sec_http.sec_get_json(
+            "https://data.sec.gov/test",
+            "Test contact test@example.org",
+            lambda *a,**k:None,
+            retries=True,
+        )
+    with pytest.raises(TypeError,match="opener"):
+        sec_http.sec_get_json(
+            "https://data.sec.gov/test",
+            "Test contact test@example.org",
+            opener="not-callable",
+        )
+
+
+def test_sec_user_agent_requires_string_contact():
+    with pytest.raises(ValueError,match="must be a string"):
+        sec_http.sec_user_agent(123)
