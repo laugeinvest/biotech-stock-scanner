@@ -41,10 +41,15 @@ def _concept(element,namespaces: dict[str,str]) -> str:
     return qname
 
 def _safe_xml(data: bytes | str, max_bytes: int):
-    raw=data.encode("utf-8") if isinstance(data,str) else bytes(data)
+    if not isinstance(max_bytes,int) or isinstance(max_bytes,bool) or max_bytes<=0:
+        raise ValueError("max_bytes must be a positive integer")
+    if not isinstance(data,(bytes,str)):
+        raise ValueError("XBRL document must be bytes or text")
+    raw=data.encode("utf-8") if isinstance(data,str) else data
     if not raw or len(raw)>max_bytes:
         raise ValueError("XBRL document is empty or exceeds configured size limit")
-    upper=raw.upper()
+    # Removing NUL bytes before scanning also detects DTD declarations in UTF-16 XML.
+    upper=raw.replace(b"\\x00",b"").upper()
     if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
         raise ValueError("XBRL DTD and entity declarations are not accepted")
     try:
@@ -60,7 +65,10 @@ def parse_xbrl_document(data: bytes | str,source_url: str,
     retrieved_at=retrieved_at or datetime.now(timezone.utc)
     if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
         raise ValueError("retrieved_at must be timezone-aware")
-    raw=data.encode("utf-8") if isinstance(data,str) else bytes(data)
+    # Enforce byte limits and reject DTD/entity declarations before namespace
+    # iterparse touches the untrusted document.
+    root=_safe_xml(data,max_bytes)
+    raw=data.encode("utf-8") if isinstance(data,str) else data
     namespaces={}
     try:
         for _,item in ET.iterparse(BytesIO(raw),events=("start-ns",)):
@@ -68,7 +76,6 @@ def parse_xbrl_document(data: bytes | str,source_url: str,
             namespaces[prefix or ""]=uri
     except ET.ParseError as exc:
         raise ValueError("Malformed XBRL XML namespace declarations") from exc
-    root=_safe_xml(raw,max_bytes)
     contexts={}
     units={}
     facts=[]
