@@ -69,3 +69,16 @@ def build_listing_directory_batch(records: tuple[ListingDirectoryRecord,...], so
         issuers.append(Issuer(issuer_id,bucket["name"],"ZZ",listings=tuple(listings)))
     warnings.append("Issuer legal domicile is not inferred from listing venue; ZZ means unknown")
     return AdapterBatch(source_name,market.upper(),retrieved_at,source_url,tuple(issuers),tuple(warnings))
+
+
+
+def listing_directory_identifiers(records: tuple[ListingDirectoryRecord,...], market: str):
+    """Emit ISIN identifiers only where the official directory supplied a valid ISIN."""
+    from .issuer_identifiers import IssuerIdentifier
+    identifiers=[]
+    for row in records:
+        if not row.isin:
+            continue
+        issuer_id=f"directory:{market.upper()}:{row.issuer_source_id.strip()}"
+        identifiers.append(IssuerIdentifier(issuer_id,"ISIN",row.isin,row.source_url,True))
+    return tuple(identifiers)
