@@ -81,6 +81,18 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(latest["SEC EDGAR"]["state"],"SUCCESS")
             s.close()
 
+    def test_identifier_observation_insert_count_is_idempotent(self):
+        from v36.issuers import Issuer,Listing
+        with tempfile.TemporaryDirectory() as d:
+            store=V36Store(Path(d)/"identifiers.db")
+            issuer=Issuer("issuer-1","Example Bio","US",lei="A"*20,
+                listings=(Listing("EXB","NASDAQ","US","USD",isin="US0378331005",is_primary=True),))
+            args=(issuer,"SEC EDGAR","https://www.sec.gov","2026-12-05T12:00:00+00:00")
+            self.assertEqual(store.save_issuer_identifiers_from_snapshot(*args),2)
+            self.assertEqual(store.save_issuer_identifiers_from_snapshot(*args),0)
+            self.assertEqual(len(store.issuer_identifier_rows("issuer-1")),2)
+            store.close()
+
 if __name__=="__main__":
     unittest.main()
 
