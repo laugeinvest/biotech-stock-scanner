@@ -26,3 +26,18 @@ def test_adapter_batch_market_scope_is_checked():
 def test_valid_batch_passes_scope():
     result=validate_batch_scope(batch(),"US")
     assert result.source_name == "example exchange"
+
+@pytest.mark.parametrize("source_url", [
+    "http://example.org/issuers",
+    "https:///missing-host",
+    "https://user:password@example.org/issuers",
+    "https://example.org.evil.test/issuers",
+])
+def test_adapter_batch_rejects_noncanonical_or_credentialed_source_urls(source_url):
+    with pytest.raises(ValueError):
+        AdapterBatch("example exchange", "US", datetime(2026,12,5,tzinfo=timezone.utc),
+                     source_url, (Issuer("issuer-1","Example Bio","US"),))
+
+def test_adapter_batch_accepts_absolute_https_source_url():
+    item = batch()
+    assert item.source_url == "https://example.org/issuers"
