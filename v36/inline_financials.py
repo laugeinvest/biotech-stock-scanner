@@ -57,7 +57,8 @@ def _select_unique(candidates: list[InlineXbrlFact], label: str):
         raise LookupError(f"no eligible {label} fact")
     values = {(fact.value, fact.unit_ref, fact.context_ref) for fact in candidates}
     if len(values) != 1:
-        raise LookupError(f"ambiguous {label} facts: {len(values)} eligible candidates")
+        details = [(fact.name, fact.value, fact.unit_ref, fact.context_ref) for fact in candidates]
+        raise LookupError(f"ambiguous {label} facts: {details}")
     return candidates[0]
 
 
