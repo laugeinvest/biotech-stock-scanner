@@ -288,14 +288,19 @@ class V36Store:
             payload_json = json.dumps(
                 _json_value(issuer), sort_keys=True, separators=(",", ":"), allow_nan=False
             )
+            if not isinstance(source_provenance, (tuple, list)):
+                raise TypeError("source provenance must be a tuple or list")
+            if not isinstance(identifier_sources, (tuple, list)):
+                raise TypeError("identifier sources must be a tuple or list")
             provenance = []
             for item in source_provenance:
                 if (not isinstance(item, dict) or not isinstance(item.get("source_name"), str)
                         or not item["source_name"].strip() or not isinstance(item.get("source_url"), str)
                         or not item["source_url"].startswith("https://")):
                     raise ValueError("source provenance requires a source name and HTTPS source URL")
-                provenance.append((str(item["source_name"]), str(item["source_url"])))
+                provenance.append((item["source_name"], item["source_url"]))
             provenance = sorted(set(provenance))
+            provenance_set = set(provenance)
             provenance_json = json.dumps(
                 [{"source_name": name, "source_url": url} for name, url in provenance],
                 sort_keys=True, separators=(",", ":")
@@ -311,11 +316,22 @@ class V36Store:
             for listing in getattr(issuer, "listings", ()):
                 if listing.isin:
                     identifiers.append(("ISIN", listing.isin))
-            for source_name, source_url, observed_at in identifier_sources:
+            for identifier_source in identifier_sources:
+                if not isinstance(identifier_source, (tuple, list)) or len(identifier_source) != 3:
+                    raise ValueError("each identifier source must contain source name, URL and observation time")
+                source_name, source_url, observed_at = identifier_source
                 if (not isinstance(source_name, str) or not source_name.strip()
                         or not isinstance(source_url, str) or not source_url.startswith("https://")
                         or not isinstance(observed_at, str) or not observed_at.strip()):
                     raise ValueError("identifier observation requires source name, HTTPS URL and observation time")
+                if (source_name, source_url) not in provenance_set:
+                    raise ValueError("identifier observation source must exist in issuer provenance")
+                try:
+                    observed_datetime = datetime.fromisoformat(observed_at)
+                except ValueError as exc:
+                    raise ValueError("identifier observation time must be ISO datetime") from exc
+                if observed_datetime.tzinfo is None or observed_datetime.utcoffset() is None:
+                    raise ValueError("identifier observation time must be timezone-aware")
                 for namespace, value in sorted(set(identifiers)):
                     observation_id = hashlib.sha256(
                         f"{issuer_id}|{namespace}|{value}|{source_name}|{source_url}|{observed_at}".encode()
