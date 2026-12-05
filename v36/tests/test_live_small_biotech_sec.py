@@ -1,0 +1,69 @@
+"""Live SEC sample focused on smaller clinical-stage biotech/device issuers.
+
+Run with V36_LIVE_SEC=1. The sample intentionally includes SeaStar Medical,
+which tests a small issuer with a device-led business and potentially less
+standardized financial disclosures. This is a technical coverage test only.
+"""
+import os
+import unittest
+
+from v36.sec_client import SecEdgarClient
+
+
+SMALL_ISSUERS = {
+    "SeaStar Medical": "1831868",
+    "Black Diamond Therapeutics": "1701541",
+    "Candel Therapeutics": "1841387",
+    "Disc Medicine": "1816736",
+}
+
+
+@unittest.skipUnless(os.getenv("V36_LIVE_SEC") == "1", "set V36_LIVE_SEC=1 for live SEC checks")
+class LiveSmallBiotechSecTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        user_agent = os.getenv("SEC_USER_AGENT", "V36 Biotech Research Scanner superlauge99@gmail.com")
+        cls.client = SecEdgarClient(user_agent, timeout=40, max_retries=2,
+                                    min_interval_seconds=0.2)
+
+    def test_small_issuer_companyfacts_coverage(self):
+        from v36.sec_financials import extract_financial_snapshot
+
+        extracted = 0
+        gaps = []
+        for name, cik in SMALL_ISSUERS.items():
+            payload = self.client.companyfacts(cik)
+            self.assertEqual(str(payload.get("cik", "")).zfill(10), cik.zfill(10),
+                             f"CIK identity mismatch for {name}")
+            facts = payload.get("facts")
+            self.assertIsInstance(facts, dict, f"Missing Company Facts for {name}")
+            try:
+                snapshot = extract_financial_snapshot(payload)
+            except LookupError as exc:
+                gaps.append((name, str(exc)))
+                print(f"V36_SMALL_ISSUER_GAP {name}: {exc}")
+                continue
+
+            self.assertEqual(snapshot.cik, cik.zfill(10))
+            self.assertEqual(snapshot.currency, "USD")
+            self.assertIn(snapshot.cash.form, {"10-Q", "10-K", "20-F", "40-F"})
+            self.assertEqual(snapshot.cash.accession, snapshot.operating_cash_flow.accession)
+            self.assertEqual(snapshot.cash.period_end, snapshot.operating_cash_flow.period_end)
+            extracted += 1
+            print(
+                f"V36_SMALL_ISSUER_EXTRACTED {name} CIK={cik} "
+                f"filed={snapshot.cash.filing_date} form={snapshot.cash.form} "
+                f"period_end={snapshot.cash.period_end} "
+                f"cash={snapshot.cash.value} cash_concept={snapshot.cash.concept} "
+                f"ocf={snapshot.operating_cash_flow.value} "
+                f"ocf_concept={snapshot.operating_cash_flow.concept}"
+            )
+
+        print(f"V36_SMALL_ISSUER_COVERAGE fetched={len(SMALL_ISSUERS)}/"
+              f"{len(SMALL_ISSUERS)} extracted={extracted}/{len(SMALL_ISSUERS)} "
+              f"gaps={len(gaps)}")
+        self.assertEqual(extracted + len(gaps), len(SMALL_ISSUERS))
+
+
+if __name__ == "__main__":
+    unittest.main()
