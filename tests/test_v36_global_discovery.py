@@ -1,0 +1,38 @@
+from datetime import datetime,timezone,timedelta
+from tempfile import TemporaryDirectory
+from pathlib import Path
+from v36.adapters import AdapterBatch
+from v36.issuers import Issuer
+from v36.source_registry import SourceDefinition,SourceRegistry
+from v36.global_discovery import run_global_discovery
+from v36.store import V36Store
+
+NOW=datetime(2026,12,5,12,tzinfo=timezone.utc)
+
+class Adapter:
+    def fetch_issuers(self):
+        return AdapterBatch("SEC EDGAR","US",NOW,"https://www.sec.gov",
+            (Issuer("sec:0000000001","Example Bio","ZZ"),))
+
+def registry():
+    return SourceRegistry((SourceDefinition("sec","SEC EDGAR","US",True,timedelta(hours=24),
+        adapter_factory=Adapter,official_source_url="https://www.sec.gov"),))
+
+def test_global_discovery_runs_persists_and_builds_universe():
+    with TemporaryDirectory() as folder:
+        store=V36Store(Path(folder)/"v36.db")
+        result=run_global_discovery(registry(),store,NOW)
+        assert len(result.universe.issuers)==1
+        assert result.coverage_saved==1
+        assert store.latest_source_attempts()["SEC EDGAR"]["state"]=="SUCCESS"
+        store.close()
+
+def test_global_discovery_skips_source_until_due():
+    with TemporaryDirectory() as folder:
+        store=V36Store(Path(folder)/"v36.db")
+        store.save_coverage(__import__("v36.coverage",fromlist=["SourceCoverage"]).SourceCoverage(
+            "SEC EDGAR","US","SUCCESS",NOW-timedelta(hours=2),1,1,0))
+        result=run_global_discovery(registry(),store,NOW)
+        assert result.universe.issuers==()
+        assert result.skipped_sources==("SEC EDGAR",)
+        store.close()
