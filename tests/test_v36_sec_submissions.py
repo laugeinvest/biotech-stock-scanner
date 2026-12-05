@@ -17,13 +17,15 @@ def make_client(payload):
 
 def test_submissions_normalizes_cik_and_builds_filing_url():
     payload={"name":"Example Bio","formerNames":[{"name":"Old Example"}],
-      "exchanges":["Nasdaq"],"tickers":["EXB"],
+      "exchanges":["Nasdaq"],"tickers":["EXB"],"sic":"2836","sicDescription":"Biological Products",
       "filings":{"recent":{"accessionNumber":["0001234567-26-000001"],"form":["10-Q"],
       "filingDate":["2026-11-01"],"primaryDocument":["report.htm"]}}}
     client,seen=make_client(payload)
     result=client.fetch("1234567")
     assert result.cik=="0001234567"
     assert result.former_names==("Old Example",)
+    assert result.sic=="2836"
+    assert result.sic_description=="Biological Products"
     assert result.recent_filings[0].primary_doc_url.endswith("/123456726000001/report.htm")
     assert "CIK0001234567.json" in seen[0][0]
 
