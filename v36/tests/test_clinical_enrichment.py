@@ -109,5 +109,5 @@ class ClinicalEnrichmentTests(unittest.TestCase):
         issuer = Issuer("issuer-a", "Example Bio", "US")
         with self.assertRaises(ValueError):
             enrich_issuers_with_clinical_trials((issuer,), client, max_issuers=0)
-        with pytest.raises(ValueError):
+        with self.assertRaises(ValueError):
             enrich_issuers_with_clinical_trials((issuer, issuer), client)
