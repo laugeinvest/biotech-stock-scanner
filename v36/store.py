@@ -144,6 +144,46 @@ class V36Store:
             rows.append(item)
         return rows
 
+    def load_clinical_enrichment(self,run_id: str):
+        """Rehydrate one persisted clinical snapshot into its typed evidence objects."""
+        from datetime import datetime
+        from .clinical_enrichment import (
+            ClinicalIssuerCoverage,
+            ClinicalTrialsEnrichment,
+        )
+        from .clinical_trials import ClinicalStudyLead, SponsorMatch
+
+        row=self.db.execute(
+            "SELECT payload_json FROM clinical_enrichment_runs WHERE run_id=?",
+            (run_id,),
+        ).fetchone()
+        if row is None:
+            raise KeyError(f"clinical enrichment run not found: {run_id}")
+        payload=json.loads(row[0])
+        studies=tuple(ClinicalStudyLead(
+            **{
+                **item,
+                "phase":tuple(item.get("phase",())),
+                "conditions":tuple(item.get("conditions",())),
+                "interventions":tuple(item.get("interventions",())),
+                "retrieved_at":datetime.fromisoformat(item["retrieved_at"]),
+            }
+        ) for item in payload.get("studies",()))
+        matches=tuple(SponsorMatch(**item) for item in payload.get("sponsor_matches",()))
+        coverage=tuple(ClinicalIssuerCoverage(
+            **{
+                **item,
+                "warnings":tuple(item.get("warnings",())),
+            }
+        ) for item in payload.get("coverage",()))
+        return ClinicalTrialsEnrichment(
+            studies=studies,
+            sponsor_matches=matches,
+            coverage=coverage,
+            conflicted_study_ids=tuple(payload.get("conflicted_study_ids",())),
+            errors=tuple(payload.get("errors",())),
+        )
+
     def save_issuer_profile(self,profile):
         """Persist a complete issuer-profile snapshot without dropping evidence fields."""
         if not isinstance(getattr(profile,"issuer_id",None), str) or not profile.issuer_id.strip():
