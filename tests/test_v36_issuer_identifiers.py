@@ -71,3 +71,43 @@ def test_validity_dates_must_be_iso_date_strings():
         identifier(valid_from=20261201)
     with pytest.raises(ValueError):
         identifier(valid_to=20261231)
+
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"issuer": None},
+    {"namespace": None},
+    {"value": None},
+])
+def test_identifier_rejects_non_string_identity_fields(kwargs):
+    with pytest.raises(ValueError):
+        IssuerIdentifier(
+            kwargs.get("issuer", "issuer-a"),
+            kwargs.get("namespace", "LEI"),
+            kwargs.get("value", "5493001KJTIIGC8Y1R12"),
+            "https://registry.example/record",
+            True,
+        )
+
+
+def test_identifier_rejects_noncanonical_validity_date():
+    with pytest.raises(ValueError, match="canonical"):
+        identifier(valid_from="2026-1-2")
+
+
+@pytest.mark.parametrize("namespace,value", [
+    ("SEDOL", "ABC123"),
+    ("FIGI", "BADFIGI00001"),
+])
+def test_identifier_rejects_malformed_sedol_and_figi(namespace, value):
+    with pytest.raises(ValueError):
+        identifier(namespace=namespace, value=value)
+
+
+def test_identifier_registry_rejects_invalid_batch_before_mutation():
+    registry = IssuerIdentifierRegistry()
+    with pytest.raises(TypeError, match="tuple or list"):
+        registry.register_many(iter(()))
+    with pytest.raises(TypeError, match="IssuerIdentifier"):
+        registry.register_many((identifier(), object()))
+    assert len(registry) == 0
