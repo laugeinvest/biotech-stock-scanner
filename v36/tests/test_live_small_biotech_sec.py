@@ -47,6 +47,16 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
             self.assertGreater(len(inline_doc.facts), 0, f"No Inline XBRL facts parsed for {name}")
             cash_candidates = [fact for fact in inline_doc.facts if fact.is_numeric and any(token in fact.name.lower() for token in ("cash", "cashequivalent"))]
             flow_candidates = [fact for fact in inline_doc.facts if fact.is_numeric and any(token in fact.name.lower() for token in ("operatingactivities", "operatingcashflow"))]
+            cash_contexts = {ref: inline_doc.contexts.get(ref) for ref in {fact.context_ref for fact in cash_candidates}}
+            flow_contexts = {ref: inline_doc.contexts.get(ref) for ref in {fact.context_ref for fact in flow_candidates}}
+            print("V36_INLINE_CASH_FACTS " + name + " " + repr([
+                (fact.name, fact.value, fact.unit_ref, cash_contexts.get(fact.context_ref))
+                for fact in cash_candidates[:12]
+            ]))
+            print("V36_INLINE_OCF_FACTS " + name + " " + repr([
+                (fact.name, fact.value, fact.unit_ref, flow_contexts.get(fact.context_ref))
+                for fact in flow_candidates[:8]
+            ]))
             print(
                 f"V36_LATEST_FILING_DOCUMENT {name} form={latest_filing['form']} "
                 f"filed={latest_filing['filing_date']} report_date={latest_filing.get('report_date')} "
