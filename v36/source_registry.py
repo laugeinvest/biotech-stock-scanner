@@ -52,6 +52,13 @@ class SourceRegistry:
             raise TypeError("only SourceDefinition objects can be registered")
         if definition.source_id in self._definitions:
             raise ValueError(f"duplicate source ID: {definition.source_id}")
+        if any(
+            existing.source_name.casefold() == definition.source_name.casefold()
+            for existing in self._definitions.values()
+        ):
+            raise ValueError(
+                f"duplicate source name cannot be mapped to persisted coverage: {definition.source_name}"
+            )
         self._definitions[definition.source_id]=definition
 
     def get(self,source_id: str) -> SourceDefinition:
