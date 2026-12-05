@@ -1,8 +1,9 @@
 """Typed, auditable contracts for V36. Model output is not a verified fact."""
 from __future__ import annotations
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from enum import Enum
+from decimal import Decimal
 from typing import Optional
 import hashlib, json
 
@@ -60,3 +61,41 @@ class IntelligenceCard:
 def stable_signal_id(signal: Signal) -> str:
     raw = json.dumps({"name":signal.name,"value":signal.value,"direction":signal.direction,"level":signal.evidence_level.value,"as_of":signal.as_of,"evidence":[e.content_hash or e.url for e in signal.evidence]}, sort_keys=True)
     return hashlib.sha256(raw.encode()).hexdigest()[:24]
+
+@dataclass(frozen=True)
+class FinancialFact:
+    value: Decimal
+    currency: str
+    period_end: date
+    source_url: str
+    source_name: str
+    retrieved_at: date
+    unit: str = "currency"
+    verified: bool = False
+    def __post_init__(self):
+        if not self.currency or not self.source_url or not self.source_name:
+            raise ValueError("currency and source provenance are required")
+        if self.value < 0 and self.unit == "cash":
+            raise ValueError("cash cannot be negative")
+
+@dataclass(frozen=True)
+class RunwayResult:
+    months: Optional[Decimal]
+    status: str
+    cash_currency: Optional[str]
+    reason: str
+
+@dataclass(frozen=True)
+class DilutionInstrument:
+    instrument_type: str
+    quantity: Optional[int]
+    strike_price: Optional[Decimal]
+    currency: Optional[str]
+    expiry: Optional[date]
+    source_url: str
+    verified: bool = False
+    def __post_init__(self):
+        if not self.instrument_type or not self.source_url:
+            raise ValueError("instrument type and source URL are required")
+        if self.quantity is not None and self.quantity < 0:
+            raise ValueError("quantity cannot be negative")
