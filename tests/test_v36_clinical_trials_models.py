@@ -46,3 +46,19 @@ def test_sponsor_match_requires_valid_status_similarity_and_warning():
         SponsorMatch("issuer-1", "NCT00000001", "EXACT_NAME_REVIEW", 1.1, "Review")
     with pytest.raises(ValueError, match="warning"):
         SponsorMatch("issuer-1", "NCT00000001", "EXACT_NAME_REVIEW", 1.0, "")
+
+
+
+def test_equal_best_legal_name_and_alias_matches_are_explicitly_ambiguous():
+    from v36.issuers import Issuer
+    from v36.clinical_trials import match_trial_to_issuer_names
+
+    issuer = Issuer(
+        "issuer-1", "Example Bio", "US",
+        aliases=("Example-Bio",),
+    )
+    lead = study()
+    result = match_trial_to_issuer_names(issuer, lead)
+    assert result.status == "AMBIGUOUS_ALIAS_REVIEW"
+    assert result.issuer_id == issuer.issuer_id
+    assert result.nct_id == lead.nct_id
