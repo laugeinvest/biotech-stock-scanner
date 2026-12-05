@@ -84,7 +84,7 @@ class _TableParser(HTMLParser):
             self._table_depth -= 1
 
     def handle_data(self, data):
-        if self._cell is not None:
+        if self._table_depth == 1 and self._cell is not None:
             self._cell.append(data.strip())
 
 
@@ -104,7 +104,7 @@ def _integer(cell: str) -> int | None:
 
 
 def _is_total(label: str, grand: bool = False) -> bool:
-    normalized = re.sub(r"[^a-z]", "", label.casefold())
+    normalized = re.sub(r"[^a-z]", "", label.casefold().split(":")[-1])
     if grand:
         return normalized in {"grandtotal", "totalwarrants", "totalwarrantsoutstanding"}
     return normalized in {"subtotal", "total"}
