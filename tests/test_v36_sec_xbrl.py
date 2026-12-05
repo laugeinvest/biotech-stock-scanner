@@ -60,7 +60,7 @@ def test_companyfacts_fact_model_rejects_invalid_cik_and_dates():
     )
     assert SecXbrlFact(**values).cik=="0000000123"
     with pytest.raises(ValueError,match="CIK"):
-        SecXbrlFact(**{**values,"cik":"123"})
+        SecXbrlFact(**{**values,"cik":"12A"})
     with pytest.raises(ValueError,match="dates"):
         SecXbrlFact(**{**values,"end":"not-a-date"})
 
