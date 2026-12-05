@@ -63,3 +63,31 @@ def test_identical_trial_content_with_different_fetch_times_is_not_quarantined()
         (first,later),(match(),))
     assert len(profile.clinical_trial_links)==1
     assert not any("Conflicting ClinicalTrials.gov" in warning for warning in profile.warnings)
+
+
+def test_profile_exposes_cross_market_financial_conversion_and_preserves_source_fact():
+    from datetime import date
+    from decimal import Decimal
+    from v36.models import FinancialFact
+    from v36.fx import FxRate
+    source=FinancialFact(Decimal("100"),"EUR",date(2025,12,31),
+        "https://issuer.example/annual-report","ESEF",date(2026,1,3),"cash",False)
+    rate=FxRate("EUR","USD",Decimal("1.10"),date(2025,12,31),
+        "Official FX","https://fx.example/rates",date(2026,1,2),True)
+    profile=build_issuer_profile("issuer-1","2026-12-05",assessment(),
+        financial_facts=(source,),fx_rates=(rate,),reporting_currency="USD")
+    assert profile.reporting_currency=="USD"
+    assert profile.financial_conversions[0].converted_value==Decimal("110.00")
+    assert profile.financial_conversions[0].original_fact==source
+    assert profile.financial_conversions[0].status=="CONVERTED_UNVERIFIED"
+    assert any("remain unverified" in warning for warning in profile.warnings)
+
+
+def test_profile_requires_reporting_currency_when_financial_facts_are_supplied():
+    from datetime import date
+    from decimal import Decimal
+    from v36.models import FinancialFact
+    source=FinancialFact(Decimal("100"),"EUR",date(2025,12,31),
+        "https://issuer.example/annual-report","ESEF",date(2026,1,3),"cash",False)
+    with pytest.raises(ValueError,match="reporting_currency"):
+        build_issuer_profile("issuer-1","2026-12-05",assessment(),financial_facts=(source,))
