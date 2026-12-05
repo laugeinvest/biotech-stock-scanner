@@ -59,7 +59,12 @@ def normalize_edinet_documents(payload: dict, retrieved_at: datetime | None = No
         doc_id=row.get("docID")
         filer=row.get("filerName")
         doc_type=str(row.get("docTypeCode") or "")
-        if not isinstance(doc_id,str) or not doc_id.strip() or not isinstance(filer,str) or not filer.strip():
+        if (
+            not isinstance(doc_id, str)
+            or not re.fullmatch(r"[A-Za-z0-9_-]+", doc_id.strip())
+            or not isinstance(filer, str)
+            or not filer.strip()
+        ):
             continue
         # Annual securities reports and other relevant issuer disclosure types.
         if doc_type not in {"120","130","140","150"}:
