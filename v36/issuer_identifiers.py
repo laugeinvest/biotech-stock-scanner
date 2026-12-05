@@ -1,0 +1,71 @@
+"""Typed cross-market issuer identifiers with provenance and conflict controls."""
+from __future__ import annotations
+from dataclasses import dataclass, field
+from datetime import date
+import re
+
+_ALLOWED={"LEI","SEC_CIK","EDINET","JCN","DART_CORP","ISIN","SEDOL","RIC","FIGI"}
+
+@dataclass(frozen=True)
+class IssuerIdentifier:
+    issuer_id: str
+    namespace: str
+    value: str
+    source_url: str
+    verified: bool
+    valid_from: str | None = None
+    valid_to: str | None = None
+
+    def __post_init__(self):
+        if not self.issuer_id.strip() or self.namespace not in _ALLOWED or not self.value.strip():
+            raise ValueError("issuer, supported identifier namespace and value are required")
+        if not self.source_url.startswith("https://"):
+            raise ValueError("identifier source URL must be HTTPS")
+        if self.namespace=="LEI" and not re.fullmatch(r"[A-Z0-9]{20}",self.value):
+            raise ValueError("LEI must contain 20 uppercase alphanumeric characters")
+        if self.namespace=="SEC_CIK" and not re.fullmatch(r"\d{1,10}",self.value):
+            raise ValueError("SEC CIK must contain up to 10 digits")
+        if self.namespace=="EDINET" and not re.fullmatch(r"E\d{5}",self.value):
+            raise ValueError("EDINET code must be E followed by five digits")
+        if self.namespace=="JCN" and not re.fullmatch(r"\d{13}",self.value):
+            raise ValueError("Japanese corporate number must contain 13 digits")
+        if self.namespace=="DART_CORP" and not re.fullmatch(r"\d{8}",self.value):
+            raise ValueError("DART corporation code must contain eight digits")
+        for value in (self.valid_from,self.valid_to):
+            if value:
+                try: date.fromisoformat(value)
+                except ValueError as exc: raise ValueError("identifier validity dates must be ISO dates") from exc
+        if self.valid_from and self.valid_to and self.valid_to<self.valid_from:
+            raise ValueError("identifier valid_to cannot precede valid_from")
+
+    @property
+    def key(self):
+        return (self.namespace,self.value)
+
+@dataclass
+class IssuerIdentifierRegistry:
+    _owners: dict[tuple[str,str],str]=field(default_factory=dict)
+    _records: dict[tuple[str,str],IssuerIdentifier]=field(default_factory=dict)
+
+    def register(self,identifier: IssuerIdentifier):
+        owner=self._owners.get(identifier.key)
+        if owner is not None and owner!=identifier.issuer_id:
+            raise ValueError(f"identifier already assigned to issuer {owner}")
+        previous=self._records.get(identifier.key)
+        if previous and previous.issuer_id==identifier.issuer_id:
+            if previous.source_url!=identifier.source_url and previous.verified!=identifier.verified:
+                raise ValueError("conflicting verification state for same issuer identifier")
+            if previous.verified and not identifier.verified:
+                return
+        self._owners[identifier.key]=identifier.issuer_id
+        self._records[identifier.key]=identifier
+
+    def owner(self,namespace: str,value: str) -> str | None:
+        return self._owners.get((namespace,value))
+
+    def identifiers_for(self,issuer_id: str) -> tuple[IssuerIdentifier,...]:
+        return tuple(sorted((record for record in self._records.values() if record.issuer_id==issuer_id),
+                            key=lambda item:(item.namespace,item.value)))
+
+    def __len__(self):
+        return len(self._records)
