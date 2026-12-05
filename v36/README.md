@@ -227,3 +227,8 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Exact agreement across distinct source URLs is labeled `CORROBORATED`, not accounting verification. Conflicting values return no selected value and retain all source references.
 - The resolver does not infer that two taxonomy concepts are equivalent, nor does it decide consolidated scope or accounting correctness.
 
+### Issuer-profile integration for cross-source financial reconciliation
+- Issuer profiles can retain the complete financial reconciliation result for each canonical concept.
+- A reconciliation result for a different issuer is rejected.
+- Conflicting values, incomparable units/currencies, missing observations and multiple periods are surfaced as profile warnings; no conflicting value is substituted into runway or valuation calculations.
+
