@@ -25,3 +25,9 @@ def test_other_issuer_evidence_is_not_counted():
 def test_non_https_evidence_is_rejected():
     with pytest.raises(ValueError):
         BiotechEvidence("issuer-1","PIPELINE_DISCLOSURE","http://example.org","2026-12-01",True,"Pipeline")
+
+
+def test_two_evidence_types_from_one_document_do_not_count_as_independent_sources():
+    result=assess_biotech_candidate("issuer-1",(ev(),ev("PIPELINE_DISCLOSURE")))
+    assert result.triage_status=="REVIEW"
+    assert result.independent_verified_sources==1
