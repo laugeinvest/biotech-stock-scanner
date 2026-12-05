@@ -14,6 +14,8 @@ on:
       - "v36/inline_shares.py"
       - "v36/warrant_table.py"
       - "v36/warrant_history.py"
+      - "v36/warrant_events.py"
+      - "v36/tests/test_warrant_events.py"
       - "v36/tests/test_warrant_history.py"
       - "v36/tests/test_warrant_table.py"
       - "v36/tests/test_inline_financials.py"
