@@ -305,3 +305,4 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Atomic discovery persistence accepts only typed `Issuer` records and HTTPS provenance; malformed record shapes are rejected before any database write.
 - Unified issuer profile construction now checks that every evidence collection and optional financial summary is the expected typed record before reconciliation or linking begins.
 - Financial corroboration is counted conservatively: source labels and source URLs must both be distinct. Multiple URLs from one named source, or multiple labels pointing to the same URL, are not treated as independent corroboration.
+- Persisted ClinicalTrials.gov enrichment snapshots are schema-checked before rehydration. Invalid run IDs, malformed JSON, missing collections and malformed record entries fail explicitly instead of producing partially typed evidence.
