@@ -55,3 +55,45 @@ def test_source_coverage_state_must_match_rejected_record_counts():
         SourceCoverage("Registry", "US", "SUCCESS", datetime(2026, 12, 5, tzinfo=timezone.utc), 3, 1, 2)
     with pytest.raises(ValueError, match="unattempted sources"):
         SourceCoverage("Registry", "US", "NOT_RUN", datetime(2026, 12, 5, tzinfo=timezone.utc), 1, 0, 0)
+
+
+def test_partial_state_can_report_warning_only_incomplete_run():
+    record = SourceCoverage(
+        "EDINET", "JP", "PARTIAL", datetime(2026, 12, 5, tzinfo=timezone.utc),
+        10, 10, 0, warnings=("Pagination warning: one endpoint timed out",),
+    )
+    assert record.state == "PARTIAL"
+    assert record.rejected_records == 0
+
+
+def test_unattempted_source_cannot_claim_a_retrieval_timestamp():
+    # A configured-but-not-run source must not look freshly checked.
+    record = SourceCoverage("DART", "KR", "NOT_RUN", None, 0, 0, 0)
+    assert record.retrieved_at is None
+
+
+def test_unknown_expected_universe_does_not_invent_coverage_percentage():
+    record = SourceCoverage("EDINET", "JP", "SUCCESS", None, 100, 80, 0)
+    assert record.coverage_ratio is None
+
+
+def test_expected_universe_coverage_is_capped_and_not_overstated():
+    record = SourceCoverage(
+        "EDINET", "JP", "SUCCESS", None, 120, 110, 0,
+        expected_universe=100,
+    )
+    assert record.coverage_ratio == 1.0
+
+
+def test_market_coverage_does_not_average_overlapping_source_denominators():
+    first = SourceCoverage(
+        "SEC", "US", "SUCCESS", None, 100, 80, 0,
+        expected_universe=100,
+    )
+    second = SourceCoverage(
+        "Exchange", "US", "SUCCESS", None, 50, 40, 0,
+        expected_universe=50,
+    )
+    coverage = MarketCoverage("US", (first, second))
+    assert coverage.known_coverage_ratios == (0.8, 0.8)
+    assert coverage.coverage_ratio is None
