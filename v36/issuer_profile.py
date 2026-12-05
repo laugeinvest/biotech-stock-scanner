@@ -1,0 +1,81 @@
+"""Unified, evidence-first issuer profile assembly; does not create missing facts."""
+from __future__ import annotations
+from dataclasses import dataclass
+from .biotech_candidates import BiotechCandidateAssessment
+from .clinical_trials import ClinicalStudyLead,SponsorMatch
+from .coverage import SourceCoverage
+from .sec_financial_history import SecRunwayEstimate
+from .sec_debt import DebtPosition
+from .sec_share_count import ShareCountPosition
+from .dilution import DilutionSummary
+
+@dataclass(frozen=True)
+class ClinicalTrialLink:
+    study: ClinicalStudyLead
+    sponsor_match: SponsorMatch
+
+@dataclass(frozen=True)
+class IssuerProfile:
+    issuer_id: str
+    as_of: str
+    biotech_assessment: BiotechCandidateAssessment
+    clinical_trial_links: tuple[ClinicalTrialLink,...]
+    runway: SecRunwayEstimate | None
+    debt_position: DebtPosition | None
+    share_count_position: ShareCountPosition | None
+    dilution_summary: DilutionSummary | None
+    source_coverage: tuple[SourceCoverage,...]
+    warnings: tuple[str,...]
+
+def build_issuer_profile(issuer_id: str, as_of: str,
+                         biotech_assessment: BiotechCandidateAssessment,
+                         clinical_studies: tuple[ClinicalStudyLead,...]=(),
+                         sponsor_matches: tuple[SponsorMatch,...]=(),
+                         runway: SecRunwayEstimate | None=None,
+                         debt_position: DebtPosition | None=None,
+                         share_count_position: ShareCountPosition | None=None,
+                         dilution_summary: DilutionSummary | None=None,
+                         source_coverage: tuple[SourceCoverage,...]=()) -> IssuerProfile:
+    if not issuer_id.strip() or not as_of.strip():
+        raise ValueError("issuer ID and profile as-of date are required")
+    if biotech_assessment.issuer_id!=issuer_id:
+        raise ValueError("biotech assessment belongs to a different issuer")
+    studies_by_id={}
+    warnings=[]
+    for study in clinical_studies:
+        previous=studies_by_id.get(study.nct_id)
+        if previous is not None and previous!=study:
+            warnings.append(f"Conflicting ClinicalTrials.gov records for {study.nct_id}; link quarantined")
+            studies_by_id.pop(study.nct_id,None)
+            continue
+        if study.nct_id not in studies_by_id:
+            studies_by_id[study.nct_id]=study
+    conflicted={warning.split()[4] for warning in warnings if warning.startswith("Conflicting ClinicalTrials.gov")}
+    matches_by_id={}
+    for match in sponsor_matches:
+        if match.issuer_id!=issuer_id:
+            continue
+        if match.nct_id not in studies_by_id or match.nct_id in conflicted:
+            warnings.append(f"Sponsor match references missing or conflicting study {match.nct_id}; ignored")
+            continue
+        previous=matches_by_id.get(match.nct_id)
+        if previous is not None and previous!=match:
+            warnings.append(f"Conflicting sponsor match results for {match.nct_id}; link quarantined")
+            matches_by_id.pop(match.nct_id,None)
+            conflicted.add(match.nct_id)
+            continue
+        matches_by_id[match.nct_id]=match
+    links=tuple(ClinicalTrialLink(studies_by_id[nct],match)
+        for nct,match in sorted(matches_by_id.items()) if nct not in conflicted)
+    for source in source_coverage:
+        if source.state in {"FAILED","NOT_CONFIGURED","NOT_RUN"}:
+            warnings.append(f"Source {source.source_name} status is {source.state} for {source.market}")
+        warnings.extend(source.warnings)
+    if runway is not None and runway.status in {"GAPPED_HISTORY","INSUFFICIENT_HISTORY","INCOMPARABLE","INVALID_CASH_BALANCE"}:
+        warnings.append(f"Cash runway unavailable or incomparable: {runway.status}")
+    if debt_position is not None and debt_position.status not in {"RECONCILED","REPORTED"}:
+        warnings.append(f"Debt position requires review: {debt_position.status}")
+    if share_count_position is not None and share_count_position.status!="CANDIDATE":
+        warnings.append(f"Share-count position requires review: {share_count_position.status}")
+    return IssuerProfile(issuer_id,as_of,biotech_assessment,links,runway,debt_position,
+        share_count_position,dilution_summary,source_coverage,tuple(dict.fromkeys(warnings)))
