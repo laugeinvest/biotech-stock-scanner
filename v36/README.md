@@ -337,3 +337,10 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - EDINET and ESEF normalizers now preserve source rejection counts and validate nested payload shape, timestamp types and immutable typed evidence contracts. ESEF boolean flags are never inferred from generic truthiness (for example, the string `"false"` cannot become true).
 - DART corporation batches now retain conflict-rejection counts, and the filing-list client rejects malformed response objects, invalid pagination metadata and silently truncated page-limited results. Runtime API keys, archive sizes, date formats and source provenance are validated.
 - Provider-neutral listing-directory imports now validate typed source records, retrieval timestamps and explicit CSV column maps. Invalid listing rows, conflicting issuer keys, duplicate listings and ambiguous primary-listing assignments are reflected in adapter rejected-record coverage rather than silently disappearing.
+
+
+## DART filing-document extraction and XBRL parsing
+- `v36.dart.DartClient` can download one filing archive by its validated 14-digit receipt number, safely extract XML/XBRL members, and pass them through the shared bounded XBRL parser.
+- ZIP member paths, file types, expanded size, member size and CRC integrity are checked before parsing; XML DTD/entity declarations are rejected by the shared parser.
+- Parsed facts retain a source URL tied to the DART receipt and member path. This is document extraction, not yet a validated Korean financial-metric mapper.
+- DART API access requires a runtime API key. Live authenticated filing downloads and representative issuer reports still need end-to-end validation.
