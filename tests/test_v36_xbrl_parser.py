@@ -14,7 +14,8 @@ XML='''<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:ix="htt
 def test_parse_inline_xbrl_preserves_namespace_context_unit_and_scale():
     result=parse_xbrl_document(XML,"https://example.com/report",NOW)
     numeric=result.facts[0]
-    assert numeric.numeric_value==Decimal("-1250000")
+    assert numeric.numeric_value==Decimal("1250")
+    assert numeric.sign=="-" and numeric.scale==3
     assert numeric.concept.startswith("http")
     assert result.units["u1"]=="iso4217:EUR"
     assert "c1" in result.contexts
