@@ -24,6 +24,11 @@ def test_global_discovery_runs_persists_and_builds_universe():
         result=run_global_discovery(registry(),store,NOW)
         assert len(result.universe.issuers)==1
         assert result.coverage_saved==1
+        assert result.issuer_records_saved==1
+        records=store.issuer_record_rows("sec:0000000001")
+        assert len(records)==1
+        assert records[0]["payload"]["legal_name"]=="Example Bio"
+        assert records[0]["source_provenance"]==[{"source_name":"SEC EDGAR","source_url":"https://www.sec.gov"}]
         assert store.latest_source_attempts()["SEC EDGAR"]["state"]=="SUCCESS"
         store.close()
 
@@ -35,4 +40,5 @@ def test_global_discovery_skips_source_until_due():
         result=run_global_discovery(registry(),store,NOW)
         assert result.universe.issuers==()
         assert result.skipped_sources==("SEC EDGAR",)
+        assert store.issuer_record_rows()==[]
         store.close()
