@@ -94,6 +94,44 @@ class FinancialReconciliationTests(unittest.TestCase):
         self.assertEqual(result.independent_source_count, 1)
         self.assertTrue(result.all_observations_verified)
 
+
+    def test_conflict_is_exposed_in_unified_issuer_profile(self):
+        from v36.biotech_candidates import BiotechCandidateAssessment
+        from v36.issuer_profile import build_issuer_profile
+        rows = (
+            observation("issuer-1", "cash", "100", "sec"),
+            observation("issuer-1", "cash", "120", "issuer"),
+        )
+        resolution = reconcile_financial_facts(rows, "issuer-1", "cash")
+        assessment = BiotechCandidateAssessment(
+            "issuer-1", "REVIEW", ("PIPELINE_DISCLOSURE",), 0, 1,
+            ("https://issuer.example/pipeline",), "Review only",
+        )
+        profile = build_issuer_profile(
+            "issuer-1", "2026-12-05", assessment,
+            financial_reconciliations=(resolution,),
+        )
+        self.assertEqual(profile.financial_reconciliations, (resolution,))
+        self.assertTrue(any("cash reconciliation status: CONFLICTING_VALUES" in item
+                            for item in profile.warnings))
+
+    def test_profile_rejects_reconciliation_for_another_issuer(self):
+        from v36.biotech_candidates import BiotechCandidateAssessment
+        from v36.issuer_profile import build_issuer_profile
+        resolution = reconcile_financial_facts(
+            (observation("issuer-2", "cash", "100", "sec"),),
+            "issuer-2", "cash",
+        )
+        assessment = BiotechCandidateAssessment(
+            "issuer-1", "REVIEW", ("PIPELINE_DISCLOSURE",), 0, 1,
+            ("https://issuer.example/pipeline",), "Review only",
+        )
+        with self.assertRaises(ValueError):
+            build_issuer_profile(
+                "issuer-1", "2026-12-05", assessment,
+                financial_reconciliations=(resolution,),
+            )
+
     def test_blank_identity_is_rejected(self):
         with self.assertRaises(ValueError):
             reconcile_financial_facts((), "", "cash")
