@@ -106,12 +106,16 @@ class DilutionInstrument:
     def __post_init__(self):
         if not self.instrument_type or not self.source_url:
             raise ValueError("instrument type and source URL are required")
-        if self.quantity is not None and self.quantity < 0:
-            raise ValueError("quantity cannot be negative")
-        if self.registered_capacity is not None and self.registered_capacity < 0:
-            raise ValueError("registered capacity cannot be negative")
-        if self.drawn_amount is not None and self.drawn_amount < 0:
-            raise ValueError("drawn amount cannot be negative")
+        if self.quantity is not None and (not isinstance(self.quantity, int) or isinstance(self.quantity, bool) or self.quantity < 0):
+            raise ValueError("quantity must be a non-negative integer")
+        if self.strike_price is not None and self.strike_price < 0:
+            raise ValueError("strike price cannot be negative")
+        if self.strike_price is not None and not self.currency:
+            raise ValueError("strike price currency is required when a strike is supplied")
+        if self.registered_capacity is not None and (not isinstance(self.registered_capacity, int) or isinstance(self.registered_capacity, bool) or self.registered_capacity < 0):
+            raise ValueError("registered capacity must be a non-negative integer")
+        if self.drawn_amount is not None and (not isinstance(self.drawn_amount, int) or isinstance(self.drawn_amount, bool) or self.drawn_amount < 0):
+            raise ValueError("drawn amount must be a non-negative integer")
         if self.registered_capacity is not None and self.drawn_amount is not None and self.drawn_amount > self.registered_capacity:
             raise ValueError("drawn amount cannot exceed registered capacity")
         if self.cashless_exercise not in {None, True, False}:
