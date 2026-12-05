@@ -138,3 +138,21 @@ def test_edinet_client_rejects_expanded_zip_beyond_limit():
     client=EdinetClient("runtime-secret",opener=lambda *a,**k:Response(),max_response_bytes=100)
     with pytest.raises(ValueError):
         client.download_document("S100TEST")
+
+
+def test_edinet_rate_limit_is_shared_across_client_instances(monkeypatch):
+    import json
+    import v36.edinet as module
+    times=iter([100.0,103.0,103.5])
+    sleeps=[]
+    monkeypatch.setattr(module.time,"monotonic",lambda:next(times))
+    monkeypatch.setattr(module.time,"sleep",lambda seconds:sleeps.append(seconds))
+    monkeypatch.setattr(module,"_EDINET_LAST_REQUEST",0.0)
+    class Response:
+        def read(self,size=-1): return json.dumps({"metadata":{"status":"200"},"results":[]}).encode()
+        def close(self): pass
+    first=module.EdinetClient("key-a",opener=lambda *a,**k:Response())
+    second=module.EdinetClient("key-b",opener=lambda *a,**k:Response())
+    first.list_documents("2026-12-01")
+    second.list_documents("2026-12-01")
+    assert sleeps==[0.5]
