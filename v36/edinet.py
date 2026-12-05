@@ -220,9 +220,10 @@ class EdinetClient:
         import json
         from datetime import date
         if isinstance(filing_date,str):
-            try: filing_date=date.fromisoformat(filing_date)
+            raw_filing_date=filing_date
+            try: filing_date=date.fromisoformat(raw_filing_date)
             except ValueError as exc: raise ValueError("filing_date must be YYYY-MM-DD") from exc
-            if filing_date.isoformat() != filing_date:
+            if filing_date.isoformat() != raw_filing_date:
                 raise ValueError("filing_date must be canonical YYYY-MM-DD")
         if not isinstance(filing_date,date) or isinstance(filing_date,datetime):
             raise ValueError("filing_date must be a calendar date or ISO date string")
