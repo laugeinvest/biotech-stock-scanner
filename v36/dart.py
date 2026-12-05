@@ -267,14 +267,18 @@ class DartClient:
                 raise ValueError("DART filing response must contain a list array")
             rows=data["list"]
             if not rows:
+                if total_pages is not None and page < total_pages:
+                    raise RuntimeError("DART filing pagination returned an empty page before the declared final page")
                 completed=True
                 break
+            page_new_records=0
             for row in rows:
                 if not isinstance(row,dict): continue
                 receipt=str(row.get("rcept_no") or "")
                 if not re.fullmatch(r"\d{14}",receipt): continue
                 if receipt in seen: continue
                 seen.add(receipt)
+                page_new_records+=1
                 results.append({
                     "receipt_number":receipt,
                     "corp_code":corp_code,
@@ -283,6 +287,8 @@ class DartClient:
                     "source_url":f"https://opendart.fss.or.kr/api/document.xml?rcept_no={receipt}",
                 })
             if total_pages is not None:
+                if page < total_pages and page_new_records == 0:
+                    raise RuntimeError("DART filing pagination repeated a page without new receipt records")
                 if page>=total_pages:
                     completed=True
                     break
