@@ -478,3 +478,15 @@ def test_profile_builder_does_not_replace_explicit_empty_reporting_currency(tmp_
             reporting_currency="",
         )
     store.close()
+
+
+
+@pytest.mark.parametrize("issuer_ids", ["issuer-1", b"issuer-1", None, 42])
+def test_profile_batch_builder_rejects_non_collection_issuer_ids(tmp_path, issuer_ids):
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profiles_from_store
+
+    store = V36Store(tmp_path / "bad-issuer-ids.sqlite")
+    with pytest.raises(TypeError, match="issuer_ids"):
+        build_issuer_profiles_from_store(store, issuer_ids, "2026-12-05")
+    store.close()
