@@ -239,3 +239,7 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - FinancialFact now rejects non-Decimal values, non-date period/retrieval metadata, empty units and non-boolean verification flags before facts enter downstream calculations.
 - The generic XBRL parser enforces payload type and byte limits before namespace iteration, and detects DTD/entity declarations even in UTF-16 encoded XML.
 - Regression tests cover invalid trust metadata, XML size bounds and encoded entity declarations.
+### Bounded ClinicalTrials.gov issuer enrichment
+- The new clinical enrichment stage searches issuer legal names and declared aliases with explicit per-issuer query/page limits.
+- Sponsor-name similarity produces review-only links; it does not assert legal sponsorship, subsidiary ownership or trial ownership.
+- API failures are isolated per issuer, unprocessed issuers are marked NOT_RUN, and conflicting records for the same NCT identifier are quarantined across the batch.
