@@ -562,3 +562,24 @@ def test_global_universe_profile_builder_rejects_malformed_issuer_collections(tm
             SimpleNamespace(issuers=issuers), store, "2026-12-05"
         )
     store.close()
+
+
+
+def test_issuer_profile_batch_persistence_survives_database_reopen(tmp_path):
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profiles_from_store
+
+    database = tmp_path / "profile-reopen.sqlite"
+    store = V36Store(database)
+    profiles = build_issuer_profiles_from_store(
+        store, ["issuer-1"], "2026-12-05"
+    )
+    saved_ids = store.save_issuer_profiles(profiles)
+    store.close()
+
+    reopened = V36Store(database)
+    rows = reopened.issuer_profile_rows("issuer-1")
+    assert len(rows) == 1
+    assert rows[0]["profile_id"] == saved_ids[0]
+    assert rows[0]["payload"]["issuer_id"] == "issuer-1"
+    reopened.close()
