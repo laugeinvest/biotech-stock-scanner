@@ -32,12 +32,12 @@ def _local(tag: str) -> str:
 def _concept(element,namespaces: dict[str,str]) -> str:
     # Inline XBRL concept is carried by the name attribute, not the ix:nonFraction tag.
     qname=element.attrib.get("name") or element.tag
-    if ":" in qname:
-        prefix,local=qname.split(":",1)
-        return namespaces.get(prefix,"UNRESOLVED:"+prefix)+"#"+local
     if qname.startswith("{"):
         namespace,local=qname[1:].split("}",1)
         return namespace+"#"+local
+    if ":" in qname:
+        prefix,local=qname.split(":",1)
+        return namespaces.get(prefix,"UNRESOLVED:"+prefix)+"#"+local
     return qname
 
 def _safe_xml(data: bytes | str, max_bytes: int):
@@ -89,7 +89,10 @@ def parse_xbrl_document(data: bytes | str,source_url: str,
             continue
         context_ref=node.attrib.get("contextRef")
         inline_fact=kind in {"nonFraction","nonNumeric"}
-        traditional_fact=bool(context_ref) and len(list(node))==0
+        namespace=node.tag[1:].split("}",1)[0] if isinstance(node.tag,str) and node.tag.startswith("{") else ""
+        infrastructure_namespace=("xbrl.org/2003/instance","xbrl.org/2003/linkbase","xbrl.org/2013/inlineXBRL")
+        traditional_fact=(bool(context_ref) and len(list(node))==0
+            and not any(marker in namespace for marker in infrastructure_namespace))
         if not inline_fact and not traditional_fact:
             # Ignore document structure, footnotes and presentation metadata.
             continue
