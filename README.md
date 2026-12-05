@@ -236,3 +236,10 @@ from weighted-average shares and other share classes. It preserves conflicting s
 same-concept filing values as ambiguous instead of silently choosing one. Different share
 concepts are never added into a total. A single latest-filed common-share candidate remains
 subject to cover-page date and class-scope review.
+
+
+Runway estimates now prefer a complete, aligned four-quarter free-cash-flow series when
+available. If that is not available, they fall back to operating cash flow and explicitly
+state that capex is not reflected. Both paths remain unverified estimates and are not
+forward projections; financing proceeds, debt maturities, restricted cash and future trial
+spend still require separate review.
