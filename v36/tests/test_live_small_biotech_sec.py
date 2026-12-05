@@ -41,6 +41,25 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
             latest_filing = self.client.latest_periodic_filing_record(submissions)
             primary_document = self.client.filing_document(cik, latest_filing)
             self.assertTrue(primary_document.strip(), f"Empty primary filing for {name}")
+            if name == "SeaStar Medical":
+                from v36.warrant_table import extract_warrant_balance_table
+                warrant_table = extract_warrant_balance_table(
+                    primary_document,
+                    current_period="September 30, 2026",
+                    prior_period="December 31, 2025",
+                )
+                for warrant_row in warrant_table.rows:
+                    print(
+                        f"V36_WARRANT_BALANCE {name} label={warrant_row.label!r} "
+                        f"current={warrant_row.current_quantity} "
+                        f"prior={warrant_row.prior_quantity} "
+                        f"periods={warrant_row.current_period}->{warrant_row.prior_period}"
+                    )
+                grand_total = next(
+                    row for row in warrant_table.rows if row.label.lower() == "grand total"
+                )
+                self.assertEqual(grand_total.current_quantity, 2_699_924)
+                self.assertEqual(grand_total.prior_quantity, 2_699_924)
             inline_fact_markers = primary_document.lower().count("<ix:nonfraction")
             from v36.inline_xbrl import parse_inline_xbrl
             inline_doc = parse_inline_xbrl(primary_document)
