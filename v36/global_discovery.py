@@ -1,6 +1,6 @@
 """One-call orchestration for due global discovery sources and persisted coverage."""
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass,replace
 from datetime import datetime
 from .source_registry import SourceRegistry
 from .source_scheduler import load_last_attempts,run_due_sources
@@ -22,9 +22,13 @@ def run_global_discovery(registry: SourceRegistry,store: V36Store,
     now=now or datetime.now(timezone.utc)
     last_attempts=load_last_attempts(registry,store)
     result=run_due_sources(registry,last_attempts,now)
-    for coverage in result.coverage:
-        store.save_coverage(coverage)
     universe=build_global_universe(result.batches)
+    adjusted={(item.source_name,item.market):item for item in universe.source_coverage}
+    persisted_coverage=[]
+    for coverage in result.coverage:
+        persisted=adjusted.get((coverage.source_name,coverage.market),coverage)
+        store.save_coverage(persisted)
+        persisted_coverage.append(persisted)
     provenance_by_issuer={}
     for batch in result.batches:
         for issuer in batch.issuers:
@@ -44,5 +48,5 @@ def run_global_discovery(registry: SourceRegistry,store: V36Store,
             identifiers_saved+=store.save_issuer_identifiers_from_snapshot(
                 issuer,batch.source_name,batch.source_url,batch.retrieved_at.isoformat())
         saved+=1
-    skipped=tuple(item.source_name for item in result.coverage if item.state in {"NOT_RUN","NOT_CONFIGURED"})
+    skipped=tuple(item.source_name for item in persisted_coverage if item.state in {"NOT_RUN","NOT_CONFIGURED"})
     return GlobalDiscoveryRun(universe,len(result.coverage),result.errors,skipped,saved,identifiers_saved)
