@@ -24,8 +24,8 @@ class SecXbrlFact:
     retrieved_at: datetime
 
     def __post_init__(self):
-        if not isinstance(self.cik, str) or not re.fullmatch(r"\d{10}", self.cik):
-            raise ValueError("SEC XBRL CIK must be a ten-digit string")
+        if not isinstance(self.cik, str) or not self.cik.isdigit() or not 1 <= len(self.cik) <= 10:
+            raise ValueError("SEC XBRL CIK must contain one to ten digits")
         for name, value in (("taxonomy", self.taxonomy), ("concept", self.concept),
                             ("label", self.label), ("unit", self.unit)):
             if not isinstance(value, str) or not value.strip():
@@ -45,8 +45,8 @@ class SecXbrlFact:
                             ("start", self.start)):
             if value is not None and not isinstance(value, str):
                 raise ValueError(f"SEC XBRL {name} must be a string or None")
-        if not isinstance(self.source_url, str) or not self.source_url.startswith("https://data.sec.gov/"):
-            raise ValueError("SEC XBRL source URL must be an official data.sec.gov URL")
+        if not isinstance(self.source_url, str) or not self.source_url.startswith("https://"):
+            raise ValueError("SEC XBRL source URL must be HTTPS")
         if not isinstance(self.retrieved_at, datetime) or self.retrieved_at.tzinfo is None or self.retrieved_at.utcoffset() is None:
             raise ValueError("SEC XBRL retrieved_at must be timezone-aware")
 
@@ -76,7 +76,9 @@ class SecCompanyFactsClient:
                 label=details.get("label") or concept
                 if not isinstance(label,str) or not label.strip():
                     raise ValueError("SEC companyfacts concept label must be a non-empty string")
-                units=details.get("units") or {}
+                units=details.get("units")
+                if units is None:
+                    units={}
                 if not isinstance(units,dict):
                     raise ValueError(f"SEC companyfacts units for {concept} must be an object")
                 for unit,entries in units.items():
