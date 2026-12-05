@@ -26,19 +26,23 @@ class Listing:
     depositary_ratio: tuple[int, int] | None = None
 
     def __post_init__(self):
-        if not self.ticker.strip() or self.ticker != self.ticker.strip():
+        if not isinstance(self.ticker, str) or not self.ticker.strip() or self.ticker != self.ticker.strip():
             raise ValueError("ticker must be non-empty and trimmed")
-        if not self.exchange.strip() or not self.security_type.strip():
-            raise ValueError("exchange and security type are required")
-        if not re.fullmatch(r"[A-Z]{2}", self.country):
+        if not isinstance(self.exchange, str) or not self.exchange.strip():
+            raise ValueError("exchange is required")
+        if not isinstance(self.security_type, str) or not self.security_type.strip():
+            raise ValueError("security type is required")
+        if not isinstance(self.country, str) or not re.fullmatch(r"[A-Z]{2}", self.country):
             raise ValueError("country must be an ISO-style two-letter uppercase code")
-        if not re.fullmatch(r"[A-Z]{3}", self.currency):
+        if not isinstance(self.currency, str) or not re.fullmatch(r"[A-Z]{3}", self.currency):
             raise ValueError("currency must be a three-letter uppercase code")
-        if self.isin is not None and not re.fullmatch(r"[A-Z0-9]{12}", self.isin):
+        if self.isin is not None and (not isinstance(self.isin, str) or not re.fullmatch(r"[A-Z0-9]{12}", self.isin)):
             raise ValueError("ISIN must contain 12 uppercase alphanumeric characters")
+        if self.underlying_listing_key is not None and (not isinstance(self.underlying_listing_key, str) or not self.underlying_listing_key.strip()):
+            raise ValueError("underlying listing key must be a non-empty string")
         if self.underlying_listing_key and not self.depositary_ratio:
             raise ValueError("depositary receipt must state its underlying ratio")
-        if self.depositary_ratio and (len(self.depositary_ratio) != 2 or any(not isinstance(x,int) or isinstance(x,bool) or x <= 0 for x in self.depositary_ratio)):
+        if self.depositary_ratio and (not isinstance(self.depositary_ratio, tuple) or len(self.depositary_ratio) != 2 or any(not isinstance(x,int) or isinstance(x,bool) or x <= 0 for x in self.depositary_ratio)):
             raise ValueError("depositary ratio must contain two positive integers")
 
     @property
@@ -56,13 +60,17 @@ class Issuer:
     aliases: tuple[str, ...] = ()
 
     def __post_init__(self):
-        if not self.issuer_id.strip() or not self.legal_name.strip():
-            raise ValueError("stable issuer ID and legal name are required")
-        if not re.fullmatch(r"[A-Z]{2}", self.domicile):
+        if not isinstance(self.issuer_id, str) or not self.issuer_id.strip():
+            raise ValueError("stable issuer ID is required")
+        if not isinstance(self.legal_name, str) or not self.legal_name.strip():
+            raise ValueError("legal issuer name is required")
+        if not isinstance(self.domicile, str) or not re.fullmatch(r"[A-Z]{2}", self.domicile):
             raise ValueError("domicile must be a two-letter uppercase country code")
-        if self.lei is not None and not re.fullmatch(r"[A-Z0-9]{20}", self.lei):
+        if self.lei is not None and (not isinstance(self.lei, str) or not re.fullmatch(r"[A-Z0-9]{20}", self.lei)):
             raise ValueError("LEI must contain 20 uppercase alphanumeric characters")
-        if any(not alias.strip() for alias in self.aliases):
+        if not isinstance(self.listings, tuple) or any(not isinstance(item, Listing) for item in self.listings):
+            raise TypeError("issuer listings must be a tuple of Listing records")
+        if not isinstance(self.aliases, tuple) or any(not isinstance(alias, str) or not alias.strip() for alias in self.aliases):
             raise ValueError("issuer aliases cannot be blank")
         primary_count = sum(1 for listing in self.listings if listing.is_primary)
         if len(self.listings) and primary_count != 1:
