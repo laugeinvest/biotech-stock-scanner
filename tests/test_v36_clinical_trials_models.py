@@ -62,3 +62,10 @@ def test_equal_best_legal_name_and_alias_matches_are_explicitly_ambiguous():
     assert result.status == "AMBIGUOUS_ALIAS_REVIEW"
     assert result.issuer_id == issuer.issuer_id
     assert result.nct_id == lead.nct_id
+
+
+
+def test_clinical_trials_client_rejects_non_issuer_search_input():
+    from v36.clinical_trials import ClinicalTrialsClient
+    with pytest.raises(TypeError, match="canonical Issuer"):
+        ClinicalTrialsClient().search_issuer(object())
