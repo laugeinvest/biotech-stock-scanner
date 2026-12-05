@@ -42,11 +42,17 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
             primary_document = self.client.filing_document(cik, latest_filing)
             self.assertTrue(primary_document.strip(), f"Empty primary filing for {name}")
             inline_fact_markers = primary_document.lower().count("<ix:nonfraction")
+            from v36.inline_xbrl import parse_inline_xbrl
+            inline_doc = parse_inline_xbrl(primary_document)
+            self.assertGreater(len(inline_doc.facts), 0, f"No Inline XBRL facts parsed for {name}")
+            cash_candidates = [fact for fact in inline_doc.facts if fact.is_numeric and any(token in fact.name.lower() for token in ("cash", "cashequivalent"))]
+            flow_candidates = [fact for fact in inline_doc.facts if fact.is_numeric and any(token in fact.name.lower() for token in ("operatingactivities", "operatingcashflow"))]
             print(
                 f"V36_LATEST_FILING_DOCUMENT {name} form={latest_filing['form']} "
                 f"filed={latest_filing['filing_date']} report_date={latest_filing.get('report_date')} "
                 f"document={latest_filing['primary_document']} bytes={len(primary_document.encode('utf-8'))} "
-                f"inline_nonfraction_markers={inline_fact_markers}"
+                f"inline_nonfraction_markers={inline_fact_markers} parsed_facts={len(inline_doc.facts)} "
+                f"cash_candidates={len(cash_candidates)} operating_flow_candidates={len(flow_candidates)}"
             )
             try:
                 snapshot = extract_financial_snapshot(payload)
