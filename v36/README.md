@@ -303,3 +303,4 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Snapshot and identifier counters report newly inserted rows, not attempted rows, so idempotent reruns do not inflate persisted-record metrics.
 - Existing stores without the batch method retain the compatibility fallback in global discovery.
 - Atomic discovery persistence accepts only typed `Issuer` records and HTTPS provenance; malformed record shapes are rejected before any database write.
+- Unified issuer profile construction now checks that every evidence collection and optional financial summary is the expected typed record before reconciliation or linking begins.
