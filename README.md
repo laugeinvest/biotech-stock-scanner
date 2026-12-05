@@ -70,3 +70,25 @@ they do not silently combine issuer histories.
 A market-adapter contract now requires a source name, market scope, timezone-aware retrieval
 timestamp, source URL, and a duplicate-free issuer batch. This is an interface and validation
 layer only; it is not yet a live SEC/ASX/EDINET/DART connector.
+
+### First live-market adapter: SEC EDGAR (development)
+
+V36 now includes a read-only SEC issuer-universe adapter using the SEC's public
+`company_tickers_exchange.json` association file, plus a CIK submissions-history reader
+for filing metadata and primary-document URLs. Both clients require a declared
+`SEC_USER_AGENT` value containing a monitored contact email and enforce a minimum
+0.1-second interval between requests in each client instance.
+
+Important limits:
+- SEC ticker associations are discovery data, not a complete or guaranteed-current listing master.
+- SEC ticker data does not establish an issuer's legal domicile. The adapter marks domicile
+  as `ZZ` (unknown) until another verified source supplies it.
+- The initial adapter does not classify biotech companies, calculate financials, or claim
+  coverage of all US-listed issuers.
+- Automated tests use mocked SEC responses; they do not represent a live SEC retrieval test.
+
+Configure before a live test:
+```bash
+export SEC_USER_AGENT="Your Project Name contact@your-domain.example"
+python -m pytest -q tests/test_v36_sec_*.py
+```
