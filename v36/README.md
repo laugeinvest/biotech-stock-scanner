@@ -11,11 +11,14 @@ V36 is a new, isolated intelligence and evaluation layer developed alongside V35
 - Brier score, directional accuracy and maximum drawdown evaluation utilities.
 - SQLite persistence for cards, signals, forecasts and outcomes.
 
-## Critical limitations
+## Critical limitations and current integration boundary
 - The baseline formula is a transparent heuristic, not a trained AI model or validated return predictor.
 - Forecast probabilities are not calibrated until evaluated on a sufficiently large point-in-time dataset.
 - Outcome prices must be adjusted consistently for splits and distributions upstream.
-- This slice does not yet ingest live market data, clinical evidence, filings or catalysts. V35 remains the source-adapter foundation.
+- V36 now includes official-source payload normalizers, a read-only SEC companyfacts client, a read-only ClinicalTrials.gov API v2 client, source scheduling contracts, global-universe assembly, evidence reconciliation and SQLite persistence.
+- EDINET, ESEF and DART modules currently normalize official-source payloads; their complete scheduled crawlers, authentication setup and verified exchange-universe coverage are not complete.
+- The global source registry is an execution framework, not proof that every market has a working adapter. Market coverage must be measured from successful source runs and defensible denominators.
+- Live market-price ingestion, corporate-action-adjusted price histories, complete catalyst extraction and calibrated prediction models remain separate unfinished workstreams.
 - No automated orders or investment decisions are made.
 
 ## Run tests
