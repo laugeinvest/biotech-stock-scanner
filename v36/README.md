@@ -308,3 +308,4 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Persisted ClinicalTrials.gov enrichment snapshots are schema-checked before rehydration. Invalid run IDs, malformed JSON, missing collections and malformed record entries fail explicitly instead of producing partially typed evidence.
 - Clinical study and sponsor-match records enforce NCT identity, source URL, timezone-aware retrieval, typed list fields, bounded similarity and an explicit review status at construction time.
 - Profile generation from a global universe requires canonical `Issuer` model instances, not arbitrary objects that merely expose an `issuer_id` attribute.
+- Financial fact ingestion supports an atomic batch API for canonical concept/fact pairs. It validates the complete batch before writing, rejects duplicate observations inside a batch, and reports only newly inserted rows on idempotent reruns.
