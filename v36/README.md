@@ -84,3 +84,9 @@ Coverage snapshots are also persisted in SQLite alongside intelligence cards, si
 - `v36.biotech_candidates` combines verified industry, company-description, pipeline, clinical-trial and regulatory-product evidence into review priority.
 - Two independent verified evidence categories raise review priority; they do not produce a definitive biotech label.
 - Unverified sponsor/name matches cannot be counted as verified clinical evidence. No evidence remains UNKNOWN rather than being scored as negative.
+
+
+## Evidence freshness
+- `v36.freshness` classifies evidence as FRESH, STALE, UNKNOWN or FUTURE_DATED using an explicit source-specific age limit.
+- Missing dates remain UNKNOWN; future-dated records are not treated as fresh.
+- The freshness window must be selected by the consuming evidence type; there is no universal expiry period for all clinical, regulatory and financial facts.
