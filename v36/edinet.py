@@ -95,3 +95,20 @@ def build_edinet_issuer_batch(leads: tuple[EdinetDocumentLead,...], retrieved_at
         "EDINET code takes precedence; corporate-number-only records are not auto-merged with EDINET-coded filers"
     ])
     return AdapterBatch("Japan FSA EDINET API v2","JP",retrieved_at,EDINET_DOCUMENTS_URL,issuers,tuple(warnings))
+
+
+
+def edinet_identifiers(leads: tuple[EdinetDocumentLead,...]):
+    """Return typed identifiers; the source record is not a biotech/listing assertion."""
+    from .issuer_identifiers import IssuerIdentifier
+    records=[]
+    for lead in leads:
+        issuer_id=("edinet:"+lead.edinet_code) if lead.edinet_code else (
+            "jcn:"+lead.corporate_number if lead.corporate_number else None)
+        if issuer_id is None:
+            continue
+        if lead.edinet_code:
+            records.append(IssuerIdentifier(issuer_id,"EDINET",lead.edinet_code,lead.source_url,True))
+        if lead.corporate_number:
+            records.append(IssuerIdentifier(issuer_id,"JCN",lead.corporate_number,lead.source_url,True))
+    return tuple(records)
