@@ -50,3 +50,18 @@ def test_distinct_source_labels_and_urls_can_be_corroborating():
     )
     assert result.status == "CORROBORATED"
     assert result.independent_source_count == 2
+
+
+
+def test_corroborating_source_count_does_not_promote_unverified_observations():
+    first = observation("Regulator A", "https://a.example/report")
+    second = observation("Regulator B", "https://b.example/report")
+    from dataclasses import replace
+    second = replace(second, fact=replace(second.fact, verified=False))
+    result = reconcile_financial_facts(
+        (first, second), "issuer-1", "cash"
+    )
+    assert result.status == "CORROBORATED"
+    assert result.independent_source_count == 2
+    assert result.all_observations_verified is False
+    assert "unverified" in result.warning
