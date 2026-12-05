@@ -93,3 +93,14 @@ def test_dart_client_enforces_archive_size_limit():
         def close(self): pass
     with pytest.raises(ValueError):
         DartClient("runtime-secret",opener=lambda *a,**k:Response(),max_archive_bytes=10).fetch_corporations()
+
+
+def test_dart_client_returns_standard_adapter_batch():
+    from v36.dart import DartClient
+    class Response:
+        def read(self,size=-1): return _dart_zip()
+        def close(self): pass
+    batch=DartClient("runtime-secret",opener=lambda *a,**k:Response()).fetch_batch()
+    assert batch.market=="KR"
+    assert batch.source_name=="South Korea DART Open API"
+    assert batch.issuers[0].issuer_id=="dart:00123456"
