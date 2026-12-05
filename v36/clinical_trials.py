@@ -146,6 +146,8 @@ class ClinicalTrialsClient:
             next_token=payload.get("nextPageToken")
             if not next_token:
                 break
+            if _ + 1 >= max_pages:
+                break
             if next_token in seen_tokens:
                 raise ValueError("ClinicalTrials.gov repeated a pagination token")
             seen_tokens.add(next_token)
@@ -196,7 +198,6 @@ def deduplicate_clinical_studies(studies: tuple[ClinicalStudyLead,...]):
         elif previous is None:
             by_id[study.nct_id]=study
     return tuple(by_id[key] for key in sorted(by_id)),tuple(warnings),tuple(sorted(conflicted))
-
 
     def search_issuer(self,issuer: Issuer,page_size: int=1000,max_pages_per_query: int=20,
                       max_queries: int=10):
