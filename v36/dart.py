@@ -242,6 +242,13 @@ class DartClient:
                 break
             if status!="000":
                 raise ValueError(f"DART filing-list API error {status}: {data.get('message','')}")
+            total_pages=data.get("total_page")
+            if total_pages is not None:
+                if isinstance(total_pages, bool) or not str(total_pages).isdigit():
+                    raise ValueError("DART total_page is invalid")
+                total_pages=int(total_pages)
+                if total_pages < 1:
+                    raise ValueError("DART total_page is invalid")
             if "list" not in data or not isinstance(data["list"], list):
                 raise ValueError("DART filing response must contain a list array")
             rows=data["list"]
@@ -260,13 +267,7 @@ class DartClient:
                     "filing_date":str(row.get("rcept_dt") or ""),
                     "source_url":f"https://opendart.fss.or.kr/api/document.xml?rcept_no={receipt}",
                 })
-            total_pages=data.get("total_page")
             if total_pages is not None:
-                if isinstance(total_pages, bool) or not str(total_pages).isdigit():
-                    raise ValueError("DART total_page is invalid")
-                total_pages=int(total_pages)
-                if total_pages < 1:
-                    raise ValueError("DART total_page is invalid")
                 if page>=total_pages: break
             elif len(rows)<page_size:
                 break
