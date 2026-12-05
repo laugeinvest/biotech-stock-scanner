@@ -396,9 +396,9 @@ def build_issuer_profiles_from_store(
         raise TypeError("issuer_ids must be an iterable of issuer ID strings") from exc
     if any(not isinstance(item, str) or not item.strip() for item in supplied_ids):
         raise ValueError("issuer_ids must contain non-empty strings")
-    if len(set(supplied_ids)) != len(supplied_ids):
-        raise ValueError("issuer_ids must be unique; duplicate issuer identities are not silently collapsed")
-    ids = tuple(sorted(supplied_ids))
+    # Duplicate request IDs are collapsed deterministically; canonical issuer
+    # identity remains unique in the resulting profile batch.
+    ids = tuple(sorted(set(supplied_ids)))
     from collections.abc import Mapping
     for name, value in (
         ("biotech_assessments", biotech_assessments),
