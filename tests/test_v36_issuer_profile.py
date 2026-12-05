@@ -245,3 +245,58 @@ def test_global_universe_profile_builder_rejects_missing_issuer_collection():
 
     with pytest.raises(TypeError, match="issuers"):
         build_and_store_issuer_profiles(SimpleNamespace(), object(), "2026-12-05")
+
+
+
+def test_profile_from_store_converts_using_persisted_dated_fx_rate(tmp_path):
+    from datetime import date
+    from decimal import Decimal
+    from v36.models import FinancialFact
+    from v36.fx import FxRate
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profile_from_store
+
+    store = V36Store(tmp_path / "fx-profile.sqlite")
+    fact = FinancialFact(
+        Decimal("100"), "EUR", date(2025, 12, 31),
+        "https://issuer.example/report", "ESEF", date(2026, 2, 1),
+        "cash", False,
+    )
+    rate = FxRate(
+        "EUR", "USD", Decimal("1.10"), date(2025, 12, 31),
+        "Official FX", "https://fx.example/rates", date(2026, 1, 2), True,
+    )
+    store.save_financial_fact("issuer-1", "cash", fact)
+    store.save_fx_rate(rate)
+    profile = build_issuer_profile_from_store(
+        store, "issuer-1", "2026-12-05", assessment(),
+        reporting_currency="USD",
+    )
+    assert profile.financial_conversions[0].converted_value == Decimal("110.00")
+    assert profile.financial_conversions[0].original_fact == fact
+    assert profile.reporting_currency == "USD"
+    store.close()
+
+
+def test_profile_from_store_does_not_guess_reporting_currency_for_mixed_currencies(tmp_path):
+    from datetime import date
+    from decimal import Decimal
+    from v36.models import FinancialFact
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profile_from_store
+
+    store = V36Store(tmp_path / "mixed-currency.sqlite")
+    for currency in ("EUR", "USD"):
+        store.save_financial_fact(
+            "issuer-1", "cash",
+            FinancialFact(
+                Decimal("100"), currency, date(2025, 12, 31),
+                f"https://issuer.example/{currency}", "source",
+                date(2026, 2, 1), "cash", False,
+            ),
+        )
+    with pytest.raises(ValueError, match="reporting_currency"):
+        build_issuer_profile_from_store(
+            store, "issuer-1", "2026-12-05", assessment()
+        )
+    store.close()
