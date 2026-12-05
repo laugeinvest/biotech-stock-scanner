@@ -100,8 +100,14 @@ def extract_financing_term_clues(
         for anchor_match in re.finditer(pattern, text, flags=re.I):
             # Prefer the sentence containing the anchor; only use bounded local
             # context if a table/text fragment has no usable sentence boundary.
-            sentence = next((s for s in sentence_list if anchor_match.group(0).lower() in s.lower()), "")
-            if not sentence:
+            sentence_index = next(
+                (i for i, item in enumerate(sentence_list)
+                 if anchor_match.group(0).lower() in item.lower()),
+                None,
+            )
+            if sentence_index is not None:
+                sentence = " ".join(sentence_list[max(0, sentence_index - 1):sentence_index + 2])
+            else:
                 start = max(0, anchor_match.start() - window_chars // 2)
                 end = min(len(text), anchor_match.end() + window_chars // 2)
                 sentence = text[start:end]
