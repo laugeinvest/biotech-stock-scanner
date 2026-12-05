@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from .sec_http import sec_get_json, sec_user_agent
 
-
 @dataclass(frozen=True)
 class SecFiling:
     cik: str
@@ -13,7 +12,6 @@ class SecFiling:
     filing_date: str
     primary_document: str
     primary_doc_url: str
-
 
 @dataclass(frozen=True)
 class SecSubmissions:
@@ -28,13 +26,12 @@ class SecSubmissions:
     sic: str | None = None
     sic_description: str | None = None
 
-
 class SecSubmissionsClient:
     def __init__(self,user_agent=None,opener=None,min_interval=0.125):
         self.user_agent=sec_user_agent(user_agent)
+        if min_interval < 0.1: raise ValueError("SEC request interval must be at least 0.1 seconds")
         self.opener=opener
         self.min_interval=min_interval
-
     def fetch(self,cik: str | int) -> SecSubmissions:
         digits=str(cik).strip()
         if not digits.isdigit() or not 1<=int(digits)<=9999999999:
@@ -57,5 +54,4 @@ class SecSubmissionsClient:
         return SecSubmissions(normalized,str(payload.get("name","")),former_names,
             tuple(payload.get("exchanges",[]) or []),tuple(payload.get("tickers",[]) or []),
             datetime.now(timezone.utc),url,tuple(filings),
-            str(sic).zfill(4) if sic is not None and str(sic).isdigit() else None,
-            payload.get("sicDescription"))
+            str(sic).zfill(4) if sic is not None and str(sic).isdigit() else None,payload.get("sicDescription"))
