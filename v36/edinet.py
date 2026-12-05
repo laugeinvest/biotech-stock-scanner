@@ -135,6 +135,10 @@ def build_edinet_issuer_batch(leads: tuple[EdinetDocumentLead,...], retrieved_at
 
 def edinet_identifiers(leads: tuple[EdinetDocumentLead,...]):
     """Return typed identifiers; the source record is not a biotech/listing assertion."""
+    if not isinstance(leads, (tuple, list)) or any(
+        not isinstance(lead, EdinetDocumentLead) for lead in leads
+    ):
+        raise TypeError("EDINET identifiers require typed EdinetDocumentLead records")
     from .issuer_identifiers import IssuerIdentifier
     records=[]
     edinet_owners={}
