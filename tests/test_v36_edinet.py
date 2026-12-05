@@ -1,0 +1,46 @@
+from datetime import datetime, timezone
+import pytest
+from v36.edinet import normalize_edinet_documents, build_edinet_issuer_batch
+
+def row(**overrides):
+    data={"docID":"S100TEST","edinetCode":"E12345","JCN":"1234567890123","secCode":"12340",
+          "filerName":"Example Bio KK","docTypeCode":"120","docDescription":"Annual securities report",
+          "期間（自）":"2025-04-01","期間（至）":"2026-03-31","xbrlFlag":"1"}
+    data.update(overrides)
+    return data
+
+def test_normalizes_official_document_metadata_with_provenance():
+    leads=normalize_edinet_documents({"metadata":{"status":"200"},"results":[row()]})
+    assert len(leads)==1
+    assert leads[0].edinet_code=="E12345"
+    assert leads[0].corporate_number=="1234567890123"
+    assert leads[0].xbrl_available is True
+    assert leads[0].source_url.endswith("/S100TEST")
+
+def test_ignores_non_relevant_document_types_and_malformed_rows():
+    leads=normalize_edinet_documents({"results":[row(docTypeCode="010"),None,row(docID="")]})
+    assert leads==()
+
+def test_rejects_api_error_status():
+    with pytest.raises(ValueError):
+        normalize_edinet_documents({"metadata":{"status":"500","message":"error"}})
+
+def test_builds_japan_issuer_candidates_without_claiming_listed_status():
+    leads=normalize_edinet_documents({"results":[row(),row(docID="S100NEXT",filerName="Example Bio KK")]})
+    batch=build_edinet_issuer_batch(leads,datetime(2026,12,5,tzinfo=timezone.utc))
+    assert batch.market=="JP"
+    assert len(batch.issuers)==1
+    assert batch.issuers[0].issuer_id=="edinet:E12345"
+    assert batch.issuers[0].listings==()
+    assert any("not necessarily" in warning for warning in batch.warnings)
+
+def test_corporate_number_is_fallback_but_does_not_merge_with_edinet_code():
+    leads=normalize_edinet_documents({"results":[row(),row(edinetCode=None,docID="S100OTHER",filerName="Other Bio")]})
+    batch=build_edinet_issuer_batch(leads)
+    assert {issuer.issuer_id for issuer in batch.issuers}=={"edinet:E12345","jcn:1234567890123"}
+
+def test_invalid_identifiers_are_not_promoted_to_stable_identity():
+    leads=normalize_edinet_documents({"results":[row(edinetCode="BAD",JCN="123",filerName="Unknown") ]})
+    batch=build_edinet_issuer_batch(leads)
+    assert batch.issuers==()
+    assert any("Unmatched" in warning for warning in batch.warnings)
