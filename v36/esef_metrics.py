@@ -76,7 +76,7 @@ def parse_esef_context_period(context_ref: str, xml_text: str) -> EsefPeriod:
 
 def _concept_local_name(concept: str) -> str:
     # Preserve taxonomy prefix in source; only match exact local standard concept.
-    return concept.rsplit(":",1)[-1].rsplit("_",1)[-1]
+    return concept.rsplit(":",1)[-1]
 
 def select_esef_metric_candidates(document: EsefDocument,metric: str) -> tuple[EsefMetricCandidate,...]:
     if metric not in _METRICS:
