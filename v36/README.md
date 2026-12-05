@@ -20,3 +20,12 @@ V36 is a new, isolated intelligence and evaluation layer developed alongside V35
 
 ## Run tests
 From repository root: python -m unittest discover -s v36/tests -v
+
+
+## Scoring and evaluation safeguards
+- Duplicate signal dimensions are rejected rather than silently overwritten.
+- Signal values must be finite and within 0–100; unknown-direction signals do not count toward coverage.
+- Weight and confidence/coverage thresholds are validated before scoring.
+- Forecast evaluation refuses mismatched input lengths and non-finite probabilities/returns.
+- Directional accuracy excludes NEUTRAL predictions from its denominator; this is reported as a metric limitation, not treated as a correct call.
+- These safeguards improve data integrity but do not validate predictive performance or calibrate probabilities.
