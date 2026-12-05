@@ -111,13 +111,20 @@ def edinet_identifiers(leads: tuple[EdinetDocumentLead,...]):
     """Return typed identifiers; the source record is not a biotech/listing assertion."""
     from .issuer_identifiers import IssuerIdentifier
     records=[]
+    edinet_owners={}
+    for lead in leads:
+        if lead.edinet_code:
+            issuer_id=("jcn:"+lead.corporate_number) if lead.corporate_number else "edinet:"+lead.edinet_code
+            edinet_owners.setdefault(lead.edinet_code,set()).add(issuer_id)
     for lead in leads:
         issuer_id=("jcn:"+lead.corporate_number) if lead.corporate_number else (
             "edinet:"+lead.edinet_code if lead.edinet_code else None)
         if issuer_id is None:
             continue
-        if lead.edinet_code:
+        if lead.edinet_code and len(edinet_owners.get(lead.edinet_code,set()))==1:
             records.append(IssuerIdentifier(issuer_id,"EDINET",lead.edinet_code,lead.source_url,True))
         if lead.corporate_number:
             records.append(IssuerIdentifier(issuer_id,"JCN",lead.corporate_number,lead.source_url,True))
-    return tuple(records)
+    # Deduplicate identical identifiers from repeated filings while preserving first source.
+    unique={(record.namespace,record.value,record.issuer_id):record for record in records}
+    return tuple(unique.values())
