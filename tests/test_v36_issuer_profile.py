@@ -332,3 +332,39 @@ def test_store_validates_entire_profile_batch_before_writing(tmp_path):
         store.save_issuer_profiles((profiles[0], invalid))
     assert store.issuer_profile_rows() == []
     store.close()
+
+
+
+def test_clinical_enrichment_round_trips_from_sqlite_as_typed_evidence(tmp_path):
+    from v36.clinical_enrichment import (
+        ClinicalIssuerCoverage, ClinicalTrialsEnrichment,
+    )
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profile_from_store
+
+    store = V36Store(tmp_path / "clinical-roundtrip.sqlite")
+    enrichment = ClinicalTrialsEnrichment(
+        studies=(study(),),
+        sponsor_matches=(match(),),
+        coverage=(ClinicalIssuerCoverage("issuer-1", "SUCCESS", 1, 1),),
+        conflicted_study_ids=(),
+        errors=(),
+    )
+    run_id = store.save_clinical_enrichment(enrichment, "2026-12-05")
+    restored = store.load_clinical_enrichment(run_id)
+    assert restored == enrichment
+    profile = build_issuer_profile_from_store(
+        store, "issuer-1", "2026-12-05", assessment(),
+        clinical_enrichment=restored,
+    )
+    assert profile.clinical_trial_links[0].study.nct_id == "NCT01234567"
+    store.close()
+
+
+def test_loading_unknown_clinical_enrichment_run_fails_explicitly(tmp_path):
+    from v36.store import V36Store
+
+    store = V36Store(tmp_path / "missing-clinical.sqlite")
+    with pytest.raises(KeyError, match="not found"):
+        store.load_clinical_enrichment("missing-run")
+    store.close()
