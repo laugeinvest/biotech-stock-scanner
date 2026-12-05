@@ -134,6 +134,34 @@ def enrich_issuers_with_clinical_trials(
             continue
         matches_by_key[key] = match
 
+    # A study ID that conflicts across issuer queries is quarantined globally.
+    # Reflect that loss of confidence in every affected issuer's coverage row;
+    # otherwise those rows would misleadingly remain SUCCESS.
+    if conflicted_set:
+        affected_issuers = {
+            study_issuer.issuer_id
+            for study_issuer in selected
+            if any(
+                study.nct_id in conflicted_set
+                for study in all_studies
+            )
+        }
+        revised_coverage = []
+        for row in coverage:
+            if row.issuer_id in affected_issuers and row.state == "SUCCESS":
+                revised_coverage.append(ClinicalIssuerCoverage(
+                    row.issuer_id,
+                    "PARTIAL",
+                    row.studies_found,
+                    row.sponsor_match_leads,
+                    row.warnings + (
+                        "One or more study IDs conflicted across issuer queries and were quarantined",
+                    ),
+                ))
+            else:
+                revised_coverage.append(row)
+        coverage = revised_coverage
+
     for issuer in skipped:
         coverage.append(ClinicalIssuerCoverage(
             issuer.issuer_id, "NOT_RUN", 0, 0,
