@@ -403,3 +403,32 @@ def test_profile_builder_rejects_two_clinical_snapshot_inputs(tmp_path):
             clinical_enrichment_run_id="run-id",
         )
     store.close()
+
+
+
+def test_profile_reconciles_each_financial_reporting_period_independently(tmp_path):
+    from datetime import date
+    from decimal import Decimal
+    from v36.models import FinancialFact
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profile_from_store
+
+    store = V36Store(tmp_path / "periods.sqlite")
+    for year, amount in ((2024, "80"), (2025, "100")):
+        store.save_financial_fact(
+            "issuer-1", "cash",
+            FinancialFact(
+                Decimal(amount), "EUR", date(year, 12, 31),
+                f"https://issuer.example/{year}", "ESEF",
+                date(year + 1, 2, 1), "cash", True,
+            ),
+        )
+    profile = build_issuer_profile_from_store(
+        store, "issuer-1", "2026-12-05", assessment()
+    )
+    assert len(profile.financial_reconciliations) == 2
+    assert {item.period_end for item in profile.financial_reconciliations} == {
+        date(2024, 12, 31), date(2025, 12, 31)
+    }
+    assert all(item.status == "SINGLE_SOURCE" for item in profile.financial_reconciliations)
+    store.close()
