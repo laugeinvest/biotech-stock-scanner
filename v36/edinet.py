@@ -198,6 +198,8 @@ class EdinetClient:
         payload=self._get(f"https://api.edinet-fsa.go.jp/api/v2/documents/{document_id}",{"type":document_type})
         try:
             with ZipFile(BytesIO(payload)) as archive:
+                if sum(info.file_size for info in archive.infolist())>self.max_response_bytes:
+                    raise ValueError("EDINET expanded archive exceeds configured size limit")
                 if archive.testzip() is not None:
                     raise ValueError("EDINET ZIP archive failed CRC validation")
         except BadZipFile as exc:
