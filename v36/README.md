@@ -62,3 +62,9 @@ From repository root: python -m unittest discover -s v36/tests -v
 - SEC CIKs are canonicalized to ten digits; identifiers cannot silently be assigned to two issuer records.
 - `v36.listing_directory` provides a provider-neutral contract for official exchange directory imports. It requires a source-stable issuer key, exactly one primary listing and explicit HTTPS source provenance.
 - Listing venue/country is not treated as legal domicile; unknown domicile remains `ZZ` until separately verified.
+
+
+## Global coverage reporting
+- `v36.coverage` records per-source and per-market run status, accepted/rejected counts, retrieval timestamp and optional known universe denominator.
+- Coverage remains unknown when no defensible denominator exists. Percentages from overlapping sources are not averaged into a misleading market-wide figure.
+- Market summaries reject cross-market source mixing; source failures and unconfigured sources remain visible rather than disappearing from the scorecard.
