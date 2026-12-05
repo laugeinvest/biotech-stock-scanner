@@ -50,3 +50,32 @@ def test_single_coverage_save_uses_batch_transaction(tmp_path):
         assert len(store.source_coverage_rows()) == 1
     finally:
         store.close()
+
+
+
+def test_load_source_coverage_filters_by_market_and_point_in_time(tmp_path):
+    store = V36Store(tmp_path / "coverage-history.sqlite")
+    try:
+        store.save_coverages((
+            coverage("SEC EDGAR", "US"),
+            SourceCoverage(
+                "EDINET", "JP", "SUCCESS",
+                datetime(2026, 12, 6, 12, tzinfo=timezone.utc),
+                10, 10, 0,
+            ),
+        ))
+        rows = store.load_source_coverage(("US", "JP"), "2026-12-05")
+        assert [(row.source_name, row.market) for row in rows] == [
+            ("SEC EDGAR", "US")
+        ]
+    finally:
+        store.close()
+
+
+def test_load_source_coverage_rejects_invalid_market_collection(tmp_path):
+    store = V36Store(tmp_path / "coverage-market-inputs.sqlite")
+    try:
+        with pytest.raises(TypeError, match="markets"):
+            store.load_source_coverage("US", "2026-12-05")
+    finally:
+        store.close()
