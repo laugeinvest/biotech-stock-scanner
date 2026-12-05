@@ -9,7 +9,8 @@ def study(sponsor="Example Therapeutics Inc"):
             "organization":{"fullName":sponsor}},
         "designModule":{"phases":["PHASE2"]},
         "statusModule":{"overallStatus":"RECRUITING","startDateStruct":{"date":"2026-01-01"},
-            "primaryCompletionDateStruct":{"date":"2027-01-01"}},
+            "primaryCompletionDateStruct":{"date":"2027-01-01"},
+            "studyLastUpdateSubmitDate":"2026-11-20","studyFirstSubmitDateStruct":{"date":"2025-08-01"}},
         "conditionsModule":{"conditions":["Cancer"]},
         "armsInterventionsModule":{"interventions":[{"name":"Example Drug"}]}}}
 
@@ -19,6 +20,8 @@ def test_normalizes_clinical_study_with_source_and_dates():
     assert result.phase==("PHASE2",)
     assert result.interventions==("Example Drug",)
     assert result.source_url.endswith("/NCT01234567")
+    assert result.last_update_submitted=="2026-11-20"
+    assert result.study_first_submitted=="2025-08-01"
 
 def test_exact_name_match_is_still_only_a_review_lead():
     issuer=Issuer("issuer-1","Example Therapeutics Inc","US")
