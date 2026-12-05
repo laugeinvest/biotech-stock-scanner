@@ -1,6 +1,6 @@
 """Unified, evidence-first issuer profile assembly; does not create missing facts."""
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from .biotech_candidates import BiotechCandidateAssessment
 from .clinical_trials import ClinicalStudyLead,SponsorMatch
 from .coverage import SourceCoverage
@@ -47,7 +47,7 @@ def build_issuer_profile(issuer_id: str, as_of: str,
         if study.nct_id in conflicted_studies:
             continue
         previous=studies_by_id.get(study.nct_id)
-        if previous is not None and previous!=study:
+        if previous is not None and replace(study,retrieved_at=previous.retrieved_at)!=previous:
             warnings.append(f"Conflicting ClinicalTrials.gov records for {study.nct_id}; link quarantined")
             studies_by_id.pop(study.nct_id,None)
             conflicted_studies.add(study.nct_id)
