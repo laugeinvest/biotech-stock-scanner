@@ -70,6 +70,8 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
                 f"ocf={selected.operating_cash_flow_value} "
                 f"ocf_concept={selected.operating_cash_flow_concept} "
                 f"period_months={selected.operating_period_months} "
+                f"historical_runway_months={selected.estimated_runway_months} "
+                f"runway_status={selected.runway_status} "
                 f"status={selected.status} warnings={selected.warnings}"
             )
             cash_candidates = [fact for fact in inline_doc.facts if fact.is_numeric and any(token in fact.name.lower() for token in ("cash", "cashequivalent"))]
