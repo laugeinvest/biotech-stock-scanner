@@ -41,3 +41,24 @@ def test_instant_selector_rejects_unknown_metric():
     from v36.sec_metrics import select_instant_candidates
     with pytest.raises(ValueError):
         select_instant_candidates((),"cash")
+
+def test_latest_instant_candidates_exclude_stale_periods_and_keep_distinct_concepts():
+    from v36.sec_metrics import select_latest_instant_candidates
+    old=fact("LongTermDebtNoncurrent",end="2025-12-31")
+    current=fact("LongTermDebtNoncurrent",end="2026-09-30")
+    current_other=fact("LongTermDebtCurrent",end="2026-09-30")
+    rows=select_latest_instant_candidates((old,current,current_other),"debt")
+    assert len(rows)==2
+    assert {row.fact.concept for row in rows}=={"LongTermDebtNoncurrent","LongTermDebtCurrent"}
+    assert all(row.fact.end=="2026-09-30" for row in rows)
+
+def test_latest_instant_candidates_keep_latest_filed_amendment_per_tag():
+    from v36.sec_metrics import select_latest_instant_candidates
+    older=SecXbrlFact("0000000123","us-gaap","LongTermDebtNoncurrent","Debt",Decimal("100"),
+        "USD",None,"2026-09-30","10-Q","2026-11-01","a",None,"https://sec.example/a",
+        datetime(2026,12,5,tzinfo=timezone.utc))
+    amended=SecXbrlFact("0000000123","us-gaap","LongTermDebtNoncurrent","Debt",Decimal("90"),
+        "USD",None,"2026-09-30","10-Q/A","2026-11-20","b",None,"https://sec.example/b",
+        datetime(2026,12,5,tzinfo=timezone.utc))
+    rows=select_latest_instant_candidates((older,amended),"debt")
+    assert len(rows)==1 and rows[0].fact.value==Decimal("90")
