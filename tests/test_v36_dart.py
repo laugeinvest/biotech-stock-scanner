@@ -286,3 +286,10 @@ def test_dart_filing_list_rejects_missing_list_field():
     client=DartClient("secret",opener=lambda *a,**k:Response())
     with pytest.raises(ValueError,match="list array"):
         client.list_filings("00123456","2026-01-01","2026-01-31")
+
+
+
+def test_dart_identifier_builder_rejects_untyped_rows():
+    from v36.dart import dart_identifiers
+    with pytest.raises(TypeError,match="DartCorporationLead"):
+        dart_identifiers((object(),))
