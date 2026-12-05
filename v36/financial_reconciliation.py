@@ -57,10 +57,12 @@ def reconcile_financial_facts(
     ):
         raise ValueError("financial observations require issuer, concept and typed fact")
 
-    rows = tuple(
-        row for row in observations
-        if row.issuer_id == issuer_id and row.concept == concept
-    )
+    if any(
+        row.issuer_id != issuer_id or row.concept != concept
+        for row in observations
+    ):
+        raise ValueError("financial observations must all belong to the requested issuer and concept")
+    rows = tuple(observations)
     if not rows:
         return FinancialFactResolution(
             issuer_id, concept, "MISSING", None, None, None, None, 0, 0, (),
@@ -96,7 +98,7 @@ def reconcile_financial_facts(
     if len(values) != 1:
         return FinancialFactResolution(
             issuer_id, concept, "CONFLICTING_VALUES", period_end, currency, unit, None,
-            len(rows), len(source_urls), source_urls, verified,
+            len(rows), independent_source_count, source_urls, verified,
             "Sources disagree on the exact value; preserve all observations for review",
         )
 
