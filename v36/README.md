@@ -235,3 +235,7 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - The SEC registry display name now exactly matches the concrete SEC adapter's source_name, preventing the shared runner from rejecting an otherwise valid SEC batch on a string-contract mismatch.
 - EDINET document-list normalization reads the official periodStart and periodEnd JSON fields first. Legacy localized aliases remain fallback-only for older fixtures.
 - Regression tests cover the SEC registry/runner contract and EDINET period metadata mapping.
+### Evidence and XML boundary hardening
+- FinancialFact now rejects non-Decimal values, non-date period/retrieval metadata, empty units and non-boolean verification flags before facts enter downstream calculations.
+- The generic XBRL parser enforces payload type and byte limits before namespace iteration, and detects DTD/entity declarations even in UTF-16 encoded XML.
+- Regression tests cover invalid trust metadata, XML size bounds and encoded entity declarations.
