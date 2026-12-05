@@ -26,6 +26,21 @@ class ClinicalStudyLead:
     last_update_submitted: str | None = None
     study_first_submitted: str | None = None
 
+    def __post_init__(self):
+        if not isinstance(self.nct_id, str) or not re.fullmatch(r"NCT\\d{8}", self.nct_id):
+            raise ValueError("clinical study requires a valid NCT identifier")
+        if not isinstance(self.title, str) or not self.title.strip():
+            raise ValueError("clinical study title is required")
+        if not isinstance(self.source_url, str) or self.source_url != f"https://clinicaltrials.gov/study/{self.nct_id}":
+            raise ValueError("clinical study source URL must match its NCT identifier")
+        if not isinstance(self.retrieved_at, datetime) or self.retrieved_at.tzinfo is None or self.retrieved_at.utcoffset() is None:
+            raise ValueError("clinical study retrieved_at must be timezone-aware")
+        for name, values in (("phase", self.phase), ("conditions", self.conditions),
+                             ("interventions", self.interventions)):
+            if not isinstance(values, tuple) or any(not isinstance(item, str) for item in values):
+                raise ValueError(f"clinical study {name} must be a tuple of strings")
+
+
 @dataclass(frozen=True)
 class SponsorMatch:
     issuer_id: str
@@ -33,6 +48,20 @@ class SponsorMatch:
     status: str
     similarity: float
     warning: str
+
+    def __post_init__(self):
+        if not isinstance(self.issuer_id, str) or not self.issuer_id.strip():
+            raise ValueError("sponsor match requires issuer ID")
+        if not isinstance(self.nct_id, str) or not re.fullmatch(r"NCT\\d{8}", self.nct_id):
+            raise ValueError("sponsor match requires a valid NCT identifier")
+        if self.status not in {"UNKNOWN", "NO_MATCH", "EXACT_NAME_REVIEW",
+                               "STRONG_OVERLAP_REVIEW", "FUZZY_REVIEW"}:
+            raise ValueError("invalid sponsor match status")
+        if (not isinstance(self.similarity, (int, float)) or isinstance(self.similarity, bool)
+                or not 0 <= self.similarity <= 1):
+            raise ValueError("sponsor match similarity must be in [0,1]")
+        if not isinstance(self.warning, str) or not self.warning.strip():
+            raise ValueError("sponsor match warning is required")
 
 def normalize_clinical_study(study: dict, retrieved_at: datetime | None = None) -> ClinicalStudyLead:
     if not isinstance(study,dict):
