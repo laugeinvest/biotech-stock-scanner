@@ -1,0 +1,39 @@
+import pytest
+from v36.issuer_identifiers import IssuerIdentifier,IssuerIdentifierRegistry
+
+def identifier(issuer="issuer-a",namespace="LEI",value="5493001KJTIIGC8Y1R12",**kwargs):
+    return IssuerIdentifier(issuer,namespace,value,"https://registry.example/record",True,**kwargs)
+
+def test_registers_multiple_independent_identifiers_for_one_issuer():
+    registry=IssuerIdentifierRegistry()
+    registry.register(identifier())
+    registry.register(identifier(namespace="SEC_CIK",value="1234567"))
+    registry.register(identifier(namespace="EDINET",value="E12345"))
+    assert len(registry.identifiers_for("issuer-a"))==3
+
+def test_same_identifier_cannot_be_assigned_to_two_issuers():
+    registry=IssuerIdentifierRegistry()
+    registry.register(identifier())
+    with pytest.raises(ValueError):
+        registry.register(identifier(issuer="issuer-b"))
+
+def test_identifier_formats_are_validated_by_namespace():
+    with pytest.raises(ValueError):
+        identifier(namespace="EDINET",value="bad")
+    with pytest.raises(ValueError):
+        identifier(namespace="DART_CORP",value="123")
+
+def test_validity_dates_must_be_ordered_iso_dates():
+    with pytest.raises(ValueError):
+        identifier(valid_from="2026-12-01",valid_to="2026-01-01")
+
+def test_verified_identifier_is_not_downgraded_by_unverified_duplicate():
+    registry=IssuerIdentifierRegistry()
+    registry.register(identifier())
+    registry.register(IssuerIdentifier("issuer-a","LEI","5493001KJTIIGC8Y1R12",
+        "https://registry.example/other",False))
+    assert registry.identifiers_for("issuer-a")[0].verified is True
+
+def test_identifier_requires_https_provenance():
+    with pytest.raises(ValueError):
+        IssuerIdentifier("issuer-a","SEC_CIK","123","http://example.org",True)
