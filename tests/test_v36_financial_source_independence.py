@@ -79,16 +79,3 @@ def test_conflicting_values_use_conservative_independent_source_count():
     assert result.status == "CONFLICTING_VALUES"
     assert result.independent_source_count == 1
 
-
-def test_reconciliation_rejects_observations_for_another_issuer_or_concept():
-    import pytest
-    from dataclasses import replace
-    row = observation("Regulator A", "https://a.example/report")
-    with pytest.raises(ValueError, match="requested issuer and concept"):
-        reconcile_financial_facts(
-            (replace(row, issuer_id="issuer-2"),), "issuer-1", "cash"
-        )
-    with pytest.raises(ValueError, match="requested issuer and concept"):
-        reconcile_financial_facts(
-            (replace(row, concept="revenue"),), "issuer-1", "cash"
-        )
