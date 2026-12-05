@@ -1,0 +1,130 @@
+"""Conservative selection of cash and operating-cash-flow facts from Inline XBRL.
+
+Only standard, non-dimensional, correctly dated USD facts are eligible.
+Restricted cash is reported separately and never added to available cash.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+
+from v36.inline_xbrl import InlineXbrlDocument, InlineXbrlFact
+
+
+@dataclass(frozen=True)
+class SelectedFinancialFacts:
+    cash_value: float
+    cash_concept: str
+    cash_currency: str
+    restricted_cash_value: float | None
+    operating_cash_flow_value: float
+    operating_cash_flow_concept: str
+    operating_period_months: int
+    status: str
+    warnings: tuple[str, ...]
+
+
+_CASH_PRIORITY = (
+    "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+    "us-gaap:Cash",
+    "us-gaap:CashEquivalentsAtCarryingValue",
+)
+_RESTRICTED_CONCEPTS = {
+    "us-gaap:RestrictedCashCurrent",
+    "us-gaap:RestrictedCashNoncurrent",
+}
+_OCF_CONCEPTS = {
+    "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+    "us-gaap:NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
+}
+
+
+def _currency(document: InlineXbrlDocument, fact: InlineXbrlFact) -> str | None:
+    raw = document.units.get(fact.unit_ref or "", fact.unit_ref or "")
+    token = raw.strip().upper().replace("ISO4217:", "").replace("U_", "")
+    if token in {"USD", "US DOLLAR"}:
+        return "USD"
+    return token or None
+
+
+def _context_is_consolidated(document: InlineXbrlDocument, fact: InlineXbrlFact):
+    context = document.contexts.get(fact.context_ref)
+    return context is not None and not context.dimensions, context
+
+
+def _select_unique(candidates: list[InlineXbrlFact], label: str):
+    if not candidates:
+        raise LookupError(f"no eligible {label} fact")
+    values = {(fact.value, fact.unit_ref, fact.context_ref) for fact in candidates}
+    if len(values) != 1:
+        raise LookupError(f"ambiguous {label} facts: {len(values)} eligible candidates")
+    return candidates[0]
+
+
+def select_cash_and_operating_flow(
+    document: InlineXbrlDocument, report_date: str
+) -> SelectedFinancialFacts:
+    """Selects cash at report_date and YTD operating cash flow ending there.
+
+    The caller must independently verify issuer identity and filing accession.
+    """
+    target = date.fromisoformat(report_date)
+    warnings: list[str] = []
+    eligible_cash: dict[str, list[InlineXbrlFact]] = {name: [] for name in _CASH_PRIORITY}
+    restricted: list[InlineXbrlFact] = []
+    eligible_ocf: list[InlineXbrlFact] = []
+
+    for fact in document.facts:
+        if not fact.is_numeric or not isinstance(fact.value, (int, float)):
+            continue
+        consolidated, context = _context_is_consolidated(document, fact)
+        if not consolidated or context is None:
+            continue
+        if _currency(document, fact) != "USD":
+            continue
+        if fact.name in eligible_cash and context.instant == report_date:
+            eligible_cash[fact.name].append(fact)
+        elif fact.name in _RESTRICTED_CONCEPTS and context.instant == report_date:
+            restricted.append(fact)
+        elif fact.name in _OCF_CONCEPTS and context.end_date == report_date and context.start_date:
+            start = date.fromisoformat(context.start_date)
+            months = (target.year - start.year) * 12 + target.month - start.month + 1
+            if months in {3, 6, 9, 12}:
+                eligible_ocf.append(fact)
+
+    cash_fact = None
+    for concept in _CASH_PRIORITY:
+        if eligible_cash[concept]:
+            cash_fact = _select_unique(eligible_cash[concept], "cash")
+            break
+    if cash_fact is None:
+        raise LookupError("no eligible unrestricted cash fact for report date")
+
+    ocf_fact = _select_unique(eligible_ocf, "operating cash flow")
+    ocf_context = document.contexts[ocf_fact.context_ref]
+    start = date.fromisoformat(ocf_context.start_date)
+    months = (target.year - start.year) * 12 + target.month - start.month + 1
+
+    restricted_value = None
+    if restricted:
+        # Multiple current/noncurrent components may be distinct; only sum when
+        # their concepts are unique and both are explicitly reported.
+        by_concept = {}
+        for fact in restricted:
+            by_concept.setdefault(fact.name, []).append(fact)
+        if all(len(items) == 1 for items in by_concept.values()):
+            restricted_value = sum(float(items[0].value) for items in by_concept.values())
+        else:
+            warnings.append("RESTRICTED_CASH_AMBIGUOUS_NOT_AGGREGATED")
+
+    return SelectedFinancialFacts(
+        cash_value=float(cash_fact.value),
+        cash_concept=cash_fact.name,
+        cash_currency="USD",
+        restricted_cash_value=restricted_value,
+        operating_cash_flow_value=float(ocf_fact.value),
+        operating_cash_flow_concept=ocf_fact.name,
+        operating_period_months=months,
+        status="SELECTED_REQUIRES_FILING_LEVEL_VALIDATION",
+        warnings=tuple(warnings),
+    )
