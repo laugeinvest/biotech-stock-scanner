@@ -30,6 +30,7 @@ class EsefPeriod:
     start: date | None
     end: date
     instant: bool
+    has_dimensions: bool = False
 
 @dataclass(frozen=True)
 class EsefMetricCandidate:
@@ -65,14 +66,16 @@ def parse_esef_context_period(context_ref: str, xml_text: str) -> EsefPeriod:
             if "startDate" in children or "endDate" in children:
                 raise ValueError("ESEF context mixes instant and duration dates")
             instant=date.fromisoformat(children["instant"])
-            return EsefPeriod(context_ref,None,instant,True)
+            dimensions=any(_local_name(node.tag) in {"explicitMember","typedMember"} for node in root.iter())
+            return EsefPeriod(context_ref,None,instant,True,dimensions)
         start=date.fromisoformat(children["startDate"])
         end=date.fromisoformat(children["endDate"])
     except (KeyError,ValueError) as exc:
         raise ValueError("ESEF context has invalid or incomplete period dates") from exc
     if end<start:
         raise ValueError("ESEF context end precedes start")
-    return EsefPeriod(context_ref,start,end,False)
+    dimensions=any(_local_name(node.tag) in {"explicitMember","typedMember"} for node in root.iter())
+    return EsefPeriod(context_ref,start,end,False,dimensions)
 
 def _concept_local_name(concept: str) -> str:
     # Preserve taxonomy prefix in source; only match exact local standard concept.
@@ -90,6 +93,8 @@ def select_esef_metric_candidates(document: EsefDocument,metric: str) -> tuple[E
         try:
             period=parse_esef_context_period(fact.context_ref,fact.context_xml)
         except ValueError:
+            continue
+        if period.has_dimensions:
             continue
         if metric=="cash" and not period.instant:
             continue
