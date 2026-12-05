@@ -270,3 +270,12 @@ The global profile batch builder can also persist a complete set of assembled pr
 
 
 Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic run ID with `V36Store.load_clinical_enrichment`; the profile builder accepts that run ID directly. Financial observations are reconciled separately by canonical concept and reporting period, so consecutive annual reports are not incorrectly treated as conflicting periods.
+
+
+
+## Profile-batch input integrity
+- Batch builders validate the canonical as-of date even when the requested issuer set is empty.
+- Issuer IDs must be supplied as an iterable of non-empty strings; a scalar string is rejected rather than split into characters.
+- Optional per-issuer assessment, reporting-currency and source-coverage inputs must be mappings keyed by stable issuer ID.
+- Typed biotech assessments and source-coverage records are checked before a profile is emitted. Missing biotech evidence remains UNKNOWN.
+- Global universe profile persistence validates every issuer identity before assembling or storing the batch.
