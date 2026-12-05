@@ -100,6 +100,10 @@ def parse_listing_directory_csv(payload: bytes, field_map: dict[str,str], source
         text=payload.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
         raise ValueError("listing CSV must be UTF-8 or UTF-8 with BOM") from exc
+    # Some provider exports are delivered with escaped line separators rather
+    # than physical newlines; normalize only when no real row break exists.
+    if "\\n" in text and "\n" not in text:
+        text=text.replace("\\r\\n","\n").replace("\\n","\n")
     reader=csv.DictReader(StringIO(text))
     records=[]
     for row_number,row in enumerate(reader,start=2):
@@ -109,6 +113,23 @@ def parse_listing_directory_csv(payload: bytes, field_map: dict[str,str], source
         primary_raw=get("is_primary","false").casefold()
         if primary_raw not in {"true","false","1","0","yes","no","y","n"}:
             raise ValueError(f"invalid is_primary value on CSV row {row_number}")
+        required_values={name:get(name) for name in required}
+        if any(not value for value in required_values.values()):
+            # Keep malformed provider rows visible to the normalizer as invalid
+            # records rather than silently accepting empty identity fields.
+            records.append(ListingDirectoryRecord(
+                issuer_source_id=required_values["issuer_source_id"],
+                legal_name=required_values["legal_name"],
+                ticker=required_values["ticker"],
+                exchange_mic=required_values["exchange_mic"],
+                country=required_values["country"],
+                currency=required_values["currency"],
+                source_url=source_url,
+                security_type=get("security_type",default_security_type) or default_security_type,
+                isin=get("isin") or None,
+                is_primary=primary_raw in {"true","1","yes","y"},
+            ))
+            continue
         records.append(ListingDirectoryRecord(
             issuer_source_id=get("issuer_source_id"),
             legal_name=get("legal_name"),
