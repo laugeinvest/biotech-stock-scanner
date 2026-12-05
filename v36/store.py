@@ -490,6 +490,32 @@ class V36Store:
                  rate.source_name,rate.source_url,rate.retrieved_at.isoformat(),int(rate.verified)))
         return rate_id
 
+    def save_fx_rates(self, rates):
+        """Atomically persist a batch of dated FX observations."""
+        if not isinstance(rates, (tuple, list)):
+            raise TypeError("FX rates must be a tuple or list")
+        prepared = []
+        seen = set()
+        for rate in rates:
+            if not isinstance(rate, FxRate):
+                raise TypeError("every FX observation must be an FxRate")
+            rate_id = hashlib.sha256(
+                f"{rate.base_currency}|{rate.quote_currency}|{rate.rate}|{rate.effective_date.isoformat()}|{rate.source_name}|{rate.source_url}|{rate.retrieved_at.isoformat()}|{int(rate.verified)}".encode()
+            ).hexdigest()
+            if rate_id in seen:
+                raise ValueError("FX batch contains duplicate observations")
+            seen.add(rate_id)
+            prepared.append((
+                rate_id, rate.base_currency, rate.quote_currency, str(rate.rate),
+                rate.effective_date.isoformat(), rate.source_name, rate.source_url,
+                rate.retrieved_at.isoformat(), int(rate.verified),
+            ))
+        with self.db:
+            cursor = self.db.executemany("""INSERT INTO fx_rate_observations
+                (rate_id,base_currency,quote_currency,rate,effective_date,source_name,source_url,retrieved_at,verified)
+                VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(rate_id) DO NOTHING""", prepared)
+        return max(cursor.rowcount, 0)
+
     def fx_rate_rows(self,base_currency: str | None=None,quote_currency: str | None=None,
                      effective_date: str | None=None):
         sql="SELECT rate_id,base_currency,quote_currency,rate,effective_date,source_name,source_url,retrieved_at,verified FROM fx_rate_observations WHERE 1=1"
