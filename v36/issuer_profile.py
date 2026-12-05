@@ -73,6 +73,14 @@ def build_issuer_profile(issuer_id: str, as_of: str,
             raise TypeError(f"{name} must be a tuple or list")
         if any(not isinstance(item, expected_type) for item in rows):
             raise TypeError(f"{name} must contain {expected_type.__name__} records")
+    for name, value, expected_type in (
+        ("runway", runway, SecRunwayEstimate),
+        ("debt_position", debt_position, DebtPosition),
+        ("share_count_position", share_count_position, ShareCountPosition),
+        ("dilution_summary", dilution_summary, DilutionSummary),
+    ):
+        if value is not None and not isinstance(value, expected_type):
+            raise TypeError(f"{name} must be a {expected_type.__name__} or None")
     if reporting_currency is not None:
         conversions=convert_financial_facts(financial_facts,fx_rates,reporting_currency)
     elif financial_facts or fx_rates:
