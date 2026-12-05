@@ -29,10 +29,16 @@ class FxRate:
             raise ValueError("FX base and quote currencies must differ")
         if not isinstance(self.rate,Decimal) or not self.rate.is_finite() or self.rate <= 0:
             raise ValueError("FX rate must be a finite positive Decimal")
-        if not self.source_name.strip() or not self.source_url.startswith("https://"):
-            raise ValueError("FX source name and HTTPS URL are required")
+        if not isinstance(self.source_name,str) or not self.source_name.strip():
+            raise ValueError("FX source name is required")
+        if not isinstance(self.source_url,str) or not self.source_url.startswith("https://"):
+            raise ValueError("FX source URL must use HTTPS")
+        if not isinstance(self.effective_date,date) or not isinstance(self.retrieved_at,date):
+            raise ValueError("FX effective and retrieval dates must be calendar dates")
         if self.retrieved_at < self.effective_date:
             raise ValueError("FX retrieval date cannot precede its effective date")
+        if not isinstance(self.verified,bool):
+            raise ValueError("FX verified flag must be a boolean")
 
 
 @dataclass(frozen=True)
