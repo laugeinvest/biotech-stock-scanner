@@ -109,3 +109,39 @@ def test_profile_excludes_source_coverage_retrieved_after_as_of(tmp_path):
         assert profile.source_coverage == ()
     finally:
         store.close()
+
+
+
+def test_global_profile_builder_attaches_relevant_market_coverage_automatically(tmp_path):
+    from types import SimpleNamespace
+    from v36.issuers import Issuer, Listing
+    from v36.coverage import SourceCoverage
+    from v36.issuer_profile import build_and_store_issuer_profiles
+
+    store = V36Store(tmp_path / "auto-market-coverage.sqlite")
+    try:
+        store.save_coverages((
+            SourceCoverage(
+                "SEC EDGAR", "US", "SUCCESS",
+                datetime(2026, 2, 1, 12, tzinfo=timezone.utc),
+                100, 100, 0,
+            ),
+            SourceCoverage(
+                "EDINET", "JP", "SUCCESS",
+                datetime(2026, 2, 1, 12, tzinfo=timezone.utc),
+                50, 50, 0,
+            ),
+        ))
+        issuer = Issuer(
+            "issuer-1", "Example Bio", "ZZ",
+            listings=(Listing("EXB", "NASDAQ", "US", "USD", is_primary=True),),
+        )
+        profiles = build_and_store_issuer_profiles(
+            SimpleNamespace(issuers=(issuer,)), store, "2026-02-02"
+        )
+        assert len(profiles) == 1
+        assert [(row.source_name, row.market) for row in profiles[0].source_coverage] == [
+            ("SEC EDGAR", "US")
+        ]
+    finally:
+        store.close()
