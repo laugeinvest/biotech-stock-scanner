@@ -46,6 +46,18 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
             inline_doc = parse_inline_xbrl(primary_document)
             self.assertGreater(len(inline_doc.facts), 0, f"No Inline XBRL facts parsed for {name}")
             from v36.inline_financials import select_cash_and_operating_flow
+            from v36.inline_shares import select_shares_outstanding
+            try:
+                shares = select_shares_outstanding(
+                    inline_doc, latest_filing["filing_date"], expected_cik=cik
+                )
+                print(
+                    f"V36_INLINE_SHARES_OUTSTANDING {name} shares={shares.shares} "
+                    f"fact_date={shares.fact_date} status={shares.status} "
+                    f"warnings={shares.warnings}"
+                )
+            except LookupError as exc:
+                print(f"V36_INLINE_SHARES_GAP {name} filing_date={latest_filing['filing_date']}: {exc}")
             # The selector resolves same-context duplicate facts by reported precision.
             try:
                 selected = select_cash_and_operating_flow(inline_doc, latest_filing["report_date"])
