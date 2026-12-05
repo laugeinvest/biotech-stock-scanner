@@ -267,7 +267,7 @@ def test_dart_filing_dates_must_be_canonical():
     from v36.dart import DartClient
     client=DartClient("secret",opener=lambda *a,**k:None)
     with pytest.raises(ValueError,match="canonical"):
-        client.list_filings("00123456","2026-1-1","2026-01-31")
+        client.list_filings("00123456","20260101","2026-01-31")
 
 
 
