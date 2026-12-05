@@ -76,3 +76,47 @@ def financial_history_quality_checks(history: SecFinancialHistory) -> tuple[str,
     if history.free_cash_flow_quarters and not history.operating_cash_flow_quarters:
         flags.append("FCF_WITHOUT_OPERATING_CASH_FLOW_HISTORY")
     return tuple(flags)
+
+
+from dataclasses import dataclass
+from datetime import timedelta
+from decimal import Decimal
+
+@dataclass(frozen=True)
+class SecRunwayEstimate:
+    months: Decimal | None
+    status: str
+    currency: str | None
+    cash_as_of: object | None
+    latest_quarter_end: object | None
+    quarters_used: int
+    reason: str
+
+def estimate_sec_cash_runway(history: SecFinancialHistory, quarters_required: int = 4) -> SecRunwayEstimate:
+    """Produce an explicitly unverified runway estimate from four contiguous CFO quarters."""
+    if quarters_required < 1:
+        raise ValueError("quarters_required must be positive")
+    cash=history.cash_balance
+    if cash is None:
+        return SecRunwayEstimate(None,"UNKNOWN",None,None,None,0,"Cash balance is missing")
+    if cash.unit not in {"USD","EUR","GBP","CAD","AUD","JPY","KRW","CNY","CHF"}:
+        return SecRunwayEstimate(None,"INCOMPARABLE",cash.unit,cash.as_of,None,0,"Cash currency is not supported")
+    rows=sorted((item for item in history.operating_cash_flow_quarters if item.unit==cash.unit),key=lambda x:x.end)
+    if len(rows)<quarters_required:
+        return SecRunwayEstimate(None,"INSUFFICIENT_HISTORY",cash.unit,cash.as_of,
+            rows[-1].end if rows else None,len(rows),"Not enough comparable quarterly operating cash-flow facts")
+    recent=rows[-quarters_required:]
+    if any((right.start-left.end).days!=1 for left,right in zip(recent,recent[1:])):
+        return SecRunwayEstimate(None,"GAPPED_HISTORY",cash.unit,cash.as_of,recent[-1].end,
+            len(recent),"Quarterly operating cash-flow history is not contiguous")
+    if recent[-1].end>cash.as_of:
+        return SecRunwayEstimate(None,"INCOMPARABLE",cash.unit,cash.as_of,recent[-1].end,
+            len(recent),"Latest cash-flow quarter ends after the cash-balance date")
+    average=sum((item.value for item in recent),Decimal("0"))/Decimal(len(recent))
+    if average>=0:
+        return SecRunwayEstimate(None,"CASH_GENERATIVE",cash.unit,cash.as_of,recent[-1].end,
+            len(recent),"Average operating cash flow is non-negative; finite burn runway is not applicable")
+    monthly_burn=-average/Decimal("3")
+    months=(cash.value/monthly_burn).quantize(Decimal("0.1"))
+    return SecRunwayEstimate(months,"ESTIMATED_UNVERIFIED",cash.unit,cash.as_of,recent[-1].end,
+        len(recent),"Indicative only: SEC extraction and accounting interpretation remain unverified; uses average quarterly operating cash flow")
