@@ -69,8 +69,8 @@ def normalize_edinet_documents(payload: dict, retrieved_at: datetime | None = No
             filer_name=filer.strip(),
             document_type_code=doc_type,
             document_description=str(row.get("docDescription") or "") or None,
-            period_start=str(row.get("期間（自）") or "") or None,
-            period_end=str(row.get("期間（至）") or "") or None,
+            period_start=str(row.get("periodStart") or row.get("期間（自）") or "") or None,
+            period_end=str(row.get("periodEnd") or row.get("期間（至）") or "") or None,
             xbrl_available=str(row.get("xbrlFlag") or "").upper() in {"1","TRUE","Y"},
             source_url=f"https://api.edinet-fsa.go.jp/api/v2/documents/{doc_id.strip()}",
         ))
