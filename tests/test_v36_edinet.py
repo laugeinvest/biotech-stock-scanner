@@ -249,3 +249,15 @@ def test_edinet_client_rejects_boolean_document_type():
     client = EdinetClient("runtime-secret", opener=lambda *a, **k: None)
     with pytest.raises(ValueError, match="document type"):
         client.download_document("S100TEST", True)
+
+
+
+def test_edinet_client_rejects_non_object_response_metadata():
+    import json
+    from v36.edinet import EdinetClient
+    class Response:
+        def read(self,size=-1): return json.dumps({"metadata":[],"results":[]}).encode()
+        def close(self): pass
+    client=EdinetClient("runtime-secret",opener=lambda *a,**k:Response())
+    with pytest.raises(ValueError,match="metadata must be an object"):
+        client.list_documents("2026-12-01")
