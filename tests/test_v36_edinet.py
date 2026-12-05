@@ -180,3 +180,35 @@ def test_official_edinet_period_fields_take_precedence_over_legacy_aliases():
     })[0]
     assert lead.period_start == "2025-04-01"
     assert lead.period_end == "2026-03-31"
+
+
+
+def test_edinet_batch_coverage_counts_conflicted_and_unmatched_filers():
+    conflicted = normalize_edinet_documents({
+        "results": [row(), row(filerName="Different Legal Name")]
+    })
+    batch = build_edinet_issuer_batch(
+        conflicted, datetime(2026, 12, 5, tzinfo=timezone.utc)
+    )
+    assert batch.discovered_records == 2
+    assert batch.rejected_records == 2
+    assert batch.issuers == ()
+
+    unmatched = normalize_edinet_documents({
+        "results": [row(edinetCode="BAD", JCN="123")]
+    })
+    batch = build_edinet_issuer_batch(unmatched)
+    assert batch.discovered_records == 1
+    assert batch.rejected_records == 1
+
+
+def test_edinet_batch_rejects_untyped_leads_and_naive_timestamp():
+    with pytest.raises(TypeError, match="EdinetDocumentLead"):
+        build_edinet_issuer_batch((object(),))
+    with pytest.raises(ValueError, match="timezone-aware"):
+        build_edinet_issuer_batch((), datetime(2026, 12, 5))
+
+
+def test_edinet_metadata_must_be_an_object():
+    with pytest.raises(ValueError, match="metadata"):
+        normalize_edinet_documents({"metadata": [], "results": []})
