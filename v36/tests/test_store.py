@@ -133,6 +133,27 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(converted.converted_value,Decimal("110.00"))
             store.close()
 
+    def test_financial_fact_observations_roundtrip_preserves_provenance(self):
+        from decimal import Decimal
+        from v36.models import FinancialFact
+        with tempfile.TemporaryDirectory() as d:
+            store=V36Store(Path(d)/"facts.db")
+            fact=FinancialFact(Decimal("1250000"),"EUR",date(2025,12,31),
+                "https://issuer.example/annual-report","Issuer annual report",
+                date(2026,1,15),unit="cash",verified=False)
+            fact_id=store.save_financial_fact("issuer-42","cash_and_equivalents",fact)
+            self.assertEqual(store.save_financial_fact("issuer-42","cash_and_equivalents",fact),fact_id)
+            loaded=store.load_financial_facts("issuer-42","cash_and_equivalents")
+            self.assertEqual(len(loaded),1)
+            concept,restored=loaded[0]
+            self.assertEqual(concept,"cash_and_equivalents")
+            self.assertEqual(restored.value,Decimal("1250000"))
+            self.assertEqual(restored.currency,"EUR")
+            self.assertEqual(restored.period_end,date(2025,12,31))
+            self.assertEqual(restored.source_url,fact.source_url)
+            self.assertFalse(restored.verified)
+            store.close()
+
 if __name__=="__main__":
     unittest.main()
 
