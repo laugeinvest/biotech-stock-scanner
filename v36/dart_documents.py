@@ -74,7 +74,7 @@ def parse_dart_xbrl_members(
     """Parse selected DART filing members and preserve receipt-level provenance."""
     import re
 
-    if not isinstance(receipt_number, str) or not re.fullmatch(r"\\d{14}", receipt_number):
+    if not isinstance(receipt_number, str) or not re.fullmatch(r"\d{14}", receipt_number):
         raise ValueError("DART receipt number must contain 14 digits")
     if not isinstance(members, dict) or not members:
         raise ValueError("DART XBRL members are required")
