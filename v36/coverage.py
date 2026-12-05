@@ -1,0 +1,63 @@
+"""Explicit source and market coverage accounting; unknown denominator stays unknown."""
+from __future__ import annotations
+from dataclasses import dataclass
+from datetime import datetime
+
+_STATES={"NOT_CONFIGURED","NOT_RUN","SUCCESS","PARTIAL","FAILED"}
+
+@dataclass(frozen=True)
+class SourceCoverage:
+    source_name: str
+    market: str
+    state: str
+    retrieved_at: datetime | None
+    discovered_records: int
+    accepted_issuers: int
+    rejected_records: int
+    expected_universe: int | None = None
+    warnings: tuple[str,...] = ()
+
+    def __post_init__(self):
+        if not self.source_name.strip() or not self.market.strip():
+            raise ValueError("source and market are required")
+        if self.state not in _STATES:
+            raise ValueError("invalid source coverage state")
+        for value in (self.discovered_records,self.accepted_issuers,self.rejected_records):
+            if not isinstance(value,int) or isinstance(value,bool) or value<0:
+                raise ValueError("coverage counts must be non-negative integers")
+        if self.accepted_issuers>self.discovered_records:
+            raise ValueError("accepted issuers cannot exceed discovered records")
+        if self.expected_universe is not None and (not isinstance(self.expected_universe,int) or isinstance(self.expected_universe,bool) or self.expected_universe<=0):
+            raise ValueError("expected universe must be a positive integer when known")
+        if self.retrieved_at is not None and (self.retrieved_at.tzinfo is None or self.retrieved_at.utcoffset() is None):
+            raise ValueError("retrieved_at must be timezone-aware")
+        if self.state in {"NOT_CONFIGURED","NOT_RUN","FAILED"} and self.accepted_issuers:
+            raise ValueError("non-success source state cannot report accepted issuers")
+
+    @property
+    def coverage_ratio(self) -> float | None:
+        if self.expected_universe is None:
+            return None
+        return min(1.0,self.accepted_issuers/self.expected_universe)
+
+@dataclass(frozen=True)
+class MarketCoverage:
+    market: str
+    sources: tuple[SourceCoverage,...]
+
+    @property
+    def configured_sources(self) -> int:
+        return sum(1 for source in self.sources if source.state!="NOT_CONFIGURED")
+
+    @property
+    def successful_sources(self) -> int:
+        return sum(1 for source in self.sources if source.state=="SUCCESS")
+
+    @property
+    def known_coverage_ratios(self) -> tuple[float,...]:
+        return tuple(source.coverage_ratio for source in self.sources if source.coverage_ratio is not None)
+
+    @property
+    def coverage_ratio(self) -> float | None:
+        ratios=self.known_coverage_ratios
+        return sum(ratios)/len(ratios) if ratios else None
