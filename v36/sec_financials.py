@@ -74,6 +74,8 @@ def derive_free_cash_flow(operating: tuple[QuarterlyCashFlowFact,...],
         matches=by_period.get((op.start,op.end,op.unit),[])
         if len(matches)!=1: continue
         spend=matches[0]
+        if op.unit not in {"USD","EUR","GBP","CAD","AUD","JPY","KRW","CNY","CHF"}:
+            continue
         # SEC payments-to-acquire facts are normally positive cash outflows.
         # Negative values are not silently flipped: they are ambiguous without filing review.
         if spend.value < 0: continue
