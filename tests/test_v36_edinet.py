@@ -277,3 +277,8 @@ def _isolate_edinet_rate_limit_between_tests(monkeypatch):
     import v36.edinet as module
     monkeypatch.setattr(module, "_EDINET_LAST_REQUEST", 0.0)
     monkeypatch.setattr(time, "sleep", lambda _seconds: None)
+
+@pytest.mark.parametrize("doc_id", ["../S100TEST", "S100TEST?x=1", "S100/TEST", "S100 TEST"])
+def test_edinet_normalizer_rejects_unsafe_document_ids(doc_id):
+    leads = normalize_edinet_documents({"results": [row(docID=doc_id)]})
+    assert leads == ()
