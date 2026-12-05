@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import re
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 from .adapters import AdapterBatch
 from .issuers import Issuer
 
@@ -38,19 +38,17 @@ class DartCorporationLead:
             raise ValueError("DART modify date must use YYYYMMDD or None")
         if not isinstance(self.source_url, str):
             raise ValueError("DART source URL must be an official HTTPS OpenDART URL")
+        if any(ord(character) < 0x20 or ord(character) == 0x7f for character in self.source_url):
+            raise ValueError("DART source URL must use the official OpenDART HTTPS host and match its corp_code")
         parsed_url = urlparse(self.source_url)
-        try:
-            query = parse_qs(parsed_url.query, strict_parsing=True)
-        except ValueError as exc:
-            raise ValueError("DART source URL must use the official OpenDART HTTPS host and match its corp_code") from exc
         if (parsed_url.scheme.casefold() != "https"
                 or parsed_url.netloc != "opendart.fss.or.kr"
                 or parsed_url.port not in (None, 443)
                 or parsed_url.username is not None
                 or parsed_url.password is not None
                 or parsed_url.path != "/api/company.json"
-                or parsed_url.fragment
-                or query != {"corp_code": [self.corp_code]}):
+                or parsed_url.query != f"corp_code={self.corp_code}"
+                or parsed_url.fragment):
             raise ValueError("DART source URL must use the official OpenDART HTTPS host and match its corp_code")
 
 
