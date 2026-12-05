@@ -158,11 +158,11 @@ class V36Store:
                 observation_id=hashlib.sha256(
                     f"{issuer.issuer_id}|{namespace}|{value}|{source_name}|{source_url}|{observed_at}".encode()
                 ).hexdigest()
-                self.db.execute("""INSERT INTO issuer_identifier_observations
+                cursor=self.db.execute("""INSERT INTO issuer_identifier_observations
                     (observation_id,issuer_id,namespace,value,source_name,source_url,observed_at,verified)
                     VALUES (?,?,?,?,?,?,?,0) ON CONFLICT(observation_id) DO NOTHING""",
                     (observation_id,issuer.issuer_id,namespace,value,source_name,source_url,observed_at))
-                saved+=1
+                saved+=max(cursor.rowcount,0)
         return saved
 
     def issuer_identifier_rows(self,issuer_id: str | None=None):
