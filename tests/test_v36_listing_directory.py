@@ -118,7 +118,7 @@ def test_listing_csv_rejects_non_string_column_mapping_and_default_type():
     mapping={"issuer_source_id":None,"legal_name":"name","ticker":"ticker",
         "exchange_mic":"mic","country":"country","currency":"currency"}
     with pytest.raises(ValueError,match="column names"):
-        parse_listing_directory_csv(b"",mapping,"https://example.org/file.csv")
+        parse_listing_directory_csv(b"id,name,ticker,mic,country,currency\\n",mapping,"https://example.org/file.csv")
     valid={"issuer_source_id":"id","legal_name":"name","ticker":"ticker",
         "exchange_mic":"mic","country":"country","currency":"currency"}
     with pytest.raises(ValueError,match="default security type"):
