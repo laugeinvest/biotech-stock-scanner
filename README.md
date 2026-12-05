@@ -36,3 +36,15 @@ python v35_test3_audit.py --input biotech_daily_scan_v34.csv --out results
 - Do not publish cash runway unless cash and burn periods/currencies are comparable.
 - Do not label dilution as cleared unless instruments are reconciled to source documents.
 - Keep V34 production workflow unchanged until V35 passes the regression suite.
+
+
+## V36 isolated engine (in progress)
+
+V36 now has an isolated, provenance-aware Python package under `v36/`.
+The first implemented slice contains:
+- typed evidence, signal and intelligence-card contracts;
+- source-backed financial facts and conservative cash-runway calculation;
+- an instrument-level dilution ledger that refuses to publish a fully diluted share count when quantities, verification, strike data or basic shares are missing;
+- focused pytest coverage in `tests/test_v36_*.py` and an isolated GitHub Actions workflow.
+
+This is an engineering foundation, not a released global scanner. The existing V34 production workflow is intentionally unchanged. Run locally with `python -m pip install pytest && python -m pytest -q tests/test_v36_*.py`.
