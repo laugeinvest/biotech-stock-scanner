@@ -21,3 +21,16 @@ def test_japan_and_korea_source_batches_build_distinct_global_issuer_records():
     assert {issuer.domicile for issuer in snapshot.issuers}=={"JP","KR"}
     assert registry.owner("JCN","1234567890123")=="jcn:1234567890123"
     assert registry.owner("DART_CORP","00123456")=="dart:00123456"
+
+
+def test_conflicting_cross_source_identity_is_quarantined_in_coverage():
+    from v36.adapters import AdapterBatch
+    from v36.issuers import Issuer
+    stamp=datetime(2026,12,5,tzinfo=timezone.utc)
+    first=AdapterBatch("Source A","US",stamp,"https://a.example",(Issuer("shared-id","Example Bio","US"),))
+    second=AdapterBatch("Source B","CA",stamp,"https://b.example",(Issuer("shared-id","Different Bio","CA"),))
+    snapshot=build_global_universe((first,second))
+    assert snapshot.issuers==()
+    assert snapshot.quarantined_issuer_ids==("shared-id",)
+    assert [(item.accepted_issuers,item.rejected_records,item.state) for item in snapshot.source_coverage]==[
+        (0,1,"PARTIAL"),(0,1,"PARTIAL")]
