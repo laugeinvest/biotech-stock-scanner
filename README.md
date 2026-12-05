@@ -92,3 +92,23 @@ Configure before a live test:
 export SEC_USER_AGENT="Your Project Name contact@your-domain.example"
 python -m pytest -q tests/test_v36_sec_*.py
 ```
+
+### V36 SEC financial-data layer (development)
+
+The SEC clients now share one process-wide request pacer (minimum 0.1 seconds between
+requests) and retry transient HTTP 429/5xx/network failures with bounded backoff and
+`Retry-After` support. A CIK companyfacts reader preserves taxonomy, concept, unit,
+value, start/end dates, form, filed date, accession number, source URL and retrieval time.
+
+The first metric map only returns candidate facts for selected US-GAAP cash and operating
+cash-flow concepts. It does not yet convert year-to-date interim cash flows into quarters,
+decide restricted-cash availability, or calculate runway. Those steps require period-aware
+reconciliation and should not be inferred from a raw XBRL value.
+
+SEC SIC codes 2833–2836 and 8731 are flagged as biotech/pharma research candidates only.
+SIC is a broad historical industry classification, not a definitive biotech label; manual
+review and other evidence are required. No company has been classified as a confirmed
+biotech solely by SIC in this release.
+
+Official SEC documentation: submissions and XBRL APIs are public JSON services; automated
+clients must declare a User-Agent and keep total requests at or below 10 per second.
