@@ -50,12 +50,16 @@ def build_dart_issuer_batch(leads: tuple[DartCorporationLead,...], retrieved_at:
     if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
         raise ValueError("retrieved_at must be timezone-aware")
     unique={}
+    conflicted=set()
     warnings=[]
     for lead in leads:
+        if lead.corp_code in conflicted:
+            continue
         previous=unique.get(lead.corp_code)
         if previous and previous.corp_name!=lead.corp_name:
             warnings.append(f"Conflicting DART corporation names for corp_code {lead.corp_code}")
             unique.pop(lead.corp_code,None)
+            conflicted.add(lead.corp_code)
             continue
         unique[lead.corp_code]=lead
     issuers=tuple(Issuer(issuer_id=f"dart:{code}",legal_name=lead.corp_name,domicile="KR")
