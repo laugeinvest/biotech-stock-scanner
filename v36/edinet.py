@@ -172,7 +172,7 @@ class EdinetClient:
             raise ValueError("max_response_bytes must be a positive integer")
         if opener is not None and not callable(opener):
             raise TypeError("EDINET opener must be callable")
-        if any(character in api_key for character in "\\r\\n"):
+        if any(character in api_key for character in "\r\n"):
             raise ValueError("EDINET API key must not contain line breaks")
         self.api_key=api_key.strip()
         self.timeout=timeout
