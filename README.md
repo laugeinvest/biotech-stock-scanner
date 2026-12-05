@@ -191,3 +191,21 @@ Financial profile quality checks now flag cash balances older than the latest av
 operating cash-flow period and unsupported currency units. Identical duplicate quarterly
 observations can be consolidated while retaining all accession references; conflicting
 values for the same normalized quarter remain excluded as ambiguous.
+
+
+### V36 dilution and runway safeguards (development)
+
+The dilution ledger now supports stable instrument IDs, underlying security descriptions,
+exercise-style and cashless-exercise evidence, registered capacity and drawn amount.
+Duplicate instrument IDs block aggregation. Expired instruments are excluded only when a
+caller supplies an explicit as-of date. Cashless exercise and unsupported instruments such
+as convertible notes do not produce a simplistic one-for-one fully diluted share count.
+Registered capacity and drawn amount are reported separately and are not added to current
+shares outstanding.
+
+A period-aware SEC runway estimate now requires a same-currency cash balance and a minimum
+of four contiguous non-overlapping quarterly operating cash-flow observations ending no
+later than the cash-balance date. Its output is explicitly labelled
+`ESTIMATED_UNVERIFIED`; it is not a verified runway, forecast, or investment recommendation.
+Missing or gapped quarters, unsupported currencies, and non-cash-generative periods receive
+separate statuses rather than guessed month counts.
