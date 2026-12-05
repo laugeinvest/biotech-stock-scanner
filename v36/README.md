@@ -126,3 +126,22 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - `v36.global_discovery` runs only due sources, isolates failures, assembles the accepted issuer universe and persists every source coverage result.
 - `v36.source_health` can report the freshness and operational status of each configured source from persisted history.
 - No global completeness percentage is emitted without a defensible universe denominator. No V36 scheduled production job is enabled yet.
+
+
+## Shared XBRL parser and ESEF financial candidates
+- `v36.xbrl_parser` parses bounded XML documents containing Inline XBRL or traditional XBRL instance facts, preserving taxonomy namespace, context, unit, raw numeric value, sign, scale, source URL and retrieval time.
+- DTD/entity declarations and oversized documents are rejected. Numeric sign and scale remain separate so downstream normalization applies them exactly once.
+- `v36.esef_metrics` maps only a narrow standard IFRS allow-list. Dimensioned contexts are excluded until dimensional consolidation is explicitly reconciled.
+- `v36.esef_resolution` refuses conflicting latest values, mixed units and ambiguous periods instead of selecting one silently.
+- `v36.esef_financials` converts reconciled ESEF values into common `FinancialFact` records with `verified=False`. Extraction is not accounting verification.
+
+## EDINET and DART document workflows
+- EDINET can download XBRL/XML ZIP members and pass them through the shared parser; document paths, archive size, member count and CRC are checked before parsing.
+- DART now has bounded filing-list pagination by corporation code and receipt-number-based archive download. Filing leads retain receipt IDs and official source URLs.
+- Both regulator clients remain read-only. API credentials are supplied at runtime and are not stored in GitHub source files.
+
+## Clinical-trial issuer discovery safeguards
+- ClinicalTrials.gov searches can be scoped to an issuer legal name and declared aliases, with a configurable query cap and bounded pagination.
+- Identical NCT records are deduplicated; conflicting records for one NCT ID are quarantined.
+- Sponsor matching can consider declared aliases but remains a review lead, never proof of a subsidiary or legal sponsor relationship.
+- Issuer profiles now omit explicit `NO_MATCH` and `UNKNOWN` sponsor results and add a manual verification warning to every attached clinical-trial link.
