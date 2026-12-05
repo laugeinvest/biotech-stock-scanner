@@ -178,6 +178,8 @@ class DartClient:
                 xml_bytes=archive.read(names[0])
         except BadZipFile as exc:
             raise ValueError("DART corporation response is not a valid ZIP archive") from exc
+        if b"<!DOCTYPE" in xml_bytes.upper() or b"<!ENTITY" in xml_bytes.upper():
+            raise ValueError("DART corporation XML must not contain DTD or entity declarations")
         try:
             root=ET.fromstring(xml_bytes)
         except ET.ParseError as exc:
@@ -226,6 +228,7 @@ class DartClient:
         results=[]
         seen=set()
         total_pages=None
+        completed=False
         opener=self.opener or urlopen
         for page in range(1,max_pages+1):
             params={"crtfc_key":self.api_key,"corp_code":corp_code,
@@ -249,6 +252,7 @@ class DartClient:
                 raise ValueError("DART filing-list response must be a JSON object")
             status=str(data.get("status",""))
             if status=="013":
+                completed=True
                 break
             if status!="000":
                 raise ValueError(f"DART filing-list API error {status}: {data.get('message','')}")
@@ -263,6 +267,7 @@ class DartClient:
                 raise ValueError("DART filing response must contain a list array")
             rows=data["list"]
             if not rows:
+                completed=True
                 break
             for row in rows:
                 if not isinstance(row,dict): continue
@@ -278,10 +283,13 @@ class DartClient:
                     "source_url":f"https://opendart.fss.or.kr/api/document.xml?rcept_no={receipt}",
                 })
             if total_pages is not None:
-                if page>=total_pages: break
+                if page>=total_pages:
+                    completed=True
+                    break
             elif len(rows)<page_size:
+                completed=True
                 break
-        if total_pages is not None and total_pages > max_pages:
+        if not completed:
             raise RuntimeError("DART filing pagination page limit reached; results may be incomplete")
         return tuple(results)
 
