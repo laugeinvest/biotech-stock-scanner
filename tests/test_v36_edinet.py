@@ -61,3 +61,16 @@ def test_same_japanese_legal_entity_does_not_split_when_edinet_code_missing_on_o
     from v36.edinet import edinet_identifiers
     records=edinet_identifiers(leads)
     assert {item.issuer_id for item in records}=={"jcn:1234567890123"}
+
+
+def test_conflicting_names_for_same_corporate_number_are_excluded():
+    leads=normalize_edinet_documents({"results":[row(),row(filerName="Different Legal Name")]})
+    batch=build_edinet_issuer_batch(leads)
+    assert batch.issuers==()
+    assert any("Conflicting EDINET" in warning for warning in batch.warnings)
+
+def test_conflicting_edinet_code_is_not_assigned_to_multiple_jcn_owners():
+    from v36.edinet import edinet_identifiers
+    leads=normalize_edinet_documents({"results":[row(),row(JCN="9999999999999",docID="S100OTHER")]})
+    records=edinet_identifiers(leads)
+    assert not any(item.namespace=="EDINET" for item in records)
