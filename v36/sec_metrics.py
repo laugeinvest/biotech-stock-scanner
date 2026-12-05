@@ -72,10 +72,12 @@ def select_latest_instant_candidates(facts: tuple[SecXbrlFact,...], metric: str)
     latest=[row for row in rows if row.fact.end==latest_end]
     # Keep one latest-filed observation per concept/unit. Distinct concepts remain separate
     # because they may be components or overlapping disclosures and must not be added blindly.
-    chosen={}
+    grouped={}
     for row in latest:
         key=(row.fact.concept,row.fact.unit)
-        previous=chosen.get(key)
-        if previous is None or (row.fact.filed or "")>(previous.fact.filed or ""):
-            chosen[key]=row
-    return tuple(sorted(chosen.values(),key=lambda row:(row.fact.concept,row.fact.unit)))
+        grouped.setdefault(key,[]).append(row)
+    chosen=[]
+    for key,group in grouped.items():
+        latest_filed=max((row.fact.filed or "") for row in group)
+        chosen.extend(row for row in group if (row.fact.filed or "")==latest_filed)
+    return tuple(sorted(chosen,key=lambda row:(row.fact.concept,row.fact.unit,row.fact.accession_number or "")))
