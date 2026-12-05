@@ -224,3 +224,34 @@ class DartClient:
             elif len(rows)<page_size:
                 break
         return tuple(results)
+
+
+    def download_filing_document(self,receipt_number: str) -> bytes:
+        """Download one DART filing archive by its 14-digit receipt number."""
+        import re
+        from io import BytesIO
+        from zipfile import ZipFile,BadZipFile
+        from urllib.parse import urlencode
+        from urllib.request import Request,urlopen
+        if not isinstance(receipt_number,str) or not re.fullmatch(r"\d{14}",receipt_number):
+            raise ValueError("DART receipt number must contain 14 digits")
+        request=Request("https://opendart.fss.or.kr/api/document.xml?"+
+            urlencode({"crtfc_key":self.api_key,"rcept_no":receipt_number}),
+            headers={"User-Agent":"V36 biotech scanner"})
+        response=(self.opener or urlopen)(request,timeout=self.timeout)
+        try:
+            payload=response.read(self.max_archive_bytes+1)
+        finally:
+            close=getattr(response,"close",None)
+            if callable(close): close()
+        if len(payload)>self.max_archive_bytes:
+            raise ValueError("DART filing archive exceeds configured size limit")
+        try:
+            with ZipFile(BytesIO(payload)) as archive:
+                if sum(item.file_size for item in archive.infolist())>self.max_archive_bytes:
+                    raise ValueError("DART expanded filing archive exceeds configured size limit")
+                if archive.testzip() is not None:
+                    raise ValueError("DART filing archive failed CRC validation")
+        except BadZipFile as exc:
+            raise ValueError("DART filing response is not a valid ZIP archive") from exc
+        return payload
