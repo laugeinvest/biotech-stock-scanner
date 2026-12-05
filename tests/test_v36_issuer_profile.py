@@ -682,3 +682,44 @@ def test_global_universe_profile_builder_requires_typed_issuer_objects(tmp_path)
             store, "2026-12-05",
         )
     store.close()
+
+
+
+def test_profile_builder_loads_only_relevant_dated_fx_pairs(tmp_path):
+    from datetime import date
+    from decimal import Decimal
+    from v36.fx import FxRate
+    from v36.models import FinancialFact
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profile_from_store
+
+    store = V36Store(tmp_path / "scoped-fx.sqlite")
+    period = date(2025, 12, 31)
+    store.save_financial_fact(
+        "issuer-1", "cash",
+        FinancialFact(Decimal("100"), "EUR", period,
+                      "https://issuer.example/report", "Issuer",
+                      date(2026, 2, 1), "cash", True),
+    )
+    store.save_fx_rate(FxRate(
+        "EUR", "USD", Decimal("1.1"), period, "ECB",
+        "https://ecb.example/rates", date(2026, 1, 2), True,
+    ))
+    store.save_fx_rate(FxRate(
+        "JPY", "USD", Decimal("0.01"), period, "BOJ",
+        "https://boj.example/rates", date(2026, 1, 2), True,
+    ))
+    calls = []
+    original = store.load_fx_rates
+    def tracked(base_currency=None, quote_currency=None, effective_date=None):
+        calls.append((base_currency, quote_currency, effective_date))
+        return original(base_currency, quote_currency, effective_date)
+    store.load_fx_rates = tracked
+
+    profile = build_issuer_profile_from_store(
+        store, "issuer-1", "2026-12-05", assessment(),
+        reporting_currency="USD",
+    )
+    assert calls == [("EUR", "USD", "2025-12-31")]
+    assert profile.financial_conversions[0].converted_value == Decimal("110.0")
+    store.close()
