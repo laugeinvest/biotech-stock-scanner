@@ -70,7 +70,7 @@ def build_issuer_profile(issuer_id: str, as_of: str,
             raise ValueError("financial reconciliation belongs to a different issuer")
     studies_by_id={}
     conflicted_studies=set()
-    warnings=[]
+    warnings=[biotech_assessment.warning] if biotech_assessment.warning else []
     for study in clinical_studies:
         if study.nct_id in conflicted_studies:
             continue
@@ -215,7 +215,7 @@ def build_issuer_profile_from_store(
         source_coverage=source_coverage,
         financial_facts=financial_facts,
         fx_rates=fx_rates,
-        reporting_currency=reporting_currency,
+        reporting_currency=reporting_currency or (financial_facts[0].currency if financial_facts and len({fact.currency for fact in financial_facts}) == 1 else None),
         financial_reconciliations=reconciliations,
     )
 
