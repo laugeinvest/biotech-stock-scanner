@@ -63,3 +63,15 @@ def test_normalizer_rejects_malformed_nested_collections(field, value):
 def test_normalizer_rejects_non_datetime_retrieval_time():
     with pytest.raises(ValueError, match="timezone-aware datetime"):
         normalize_clinical_study(payload(), "2026-12-05")
+
+
+
+def test_normalizer_rejects_malformed_protocol_and_sponsor_objects():
+    item=payload()
+    item["protocolSection"]=[]
+    with pytest.raises(ValueError,match="protocolSection"):
+        normalize_clinical_study(item,NOW)
+    item=payload()
+    item["protocolSection"]["identificationModule"]["organization"]=[]
+    with pytest.raises(ValueError,match="sponsor organization"):
+        normalize_clinical_study(item,NOW)
