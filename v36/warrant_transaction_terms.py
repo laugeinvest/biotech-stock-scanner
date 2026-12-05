@@ -81,7 +81,7 @@ def extract_warrant_transaction_terms(
     return WarrantTransactionTerms(
         event_date=_capture(r"On\s+([A-Z][a-z]+\s+\d{1,2},\s+\d{4})", section),
         prior_warrants_exercised=_capture(
-            r"exercise(?:d)?\s+(?:their\s+)?Prior Warrants\s+for cash.{0,180}?aggregate of\s+([\d,]+)\s+shares",
+            r"Prior Warrants.{0,220}?aggregate of\s+([\d,]+)\s+shares",
             section,
         ),
         prior_exercise_price=_capture(
@@ -104,10 +104,10 @@ def extract_warrant_transaction_terms(
             section,
         ),
         series_a_term=_capture(
-            r"Series A Warrants?.{0,250}?term of exercise equal to\s+([^.;]+)", section
+            r"Series A Warrants?.{0,250}?term of exercise equal to\s+([^.;,]+)", section
         ),
         series_b_term=_capture(
-            r"Series B Warrants?.{0,250}?term of exercise equal to\s+([^.;]+)", section
+            r"Series B Warrants?.{0,250}?term of exercise equal to\s+([^.;,]+)", section
         ),
         placement_agent_warrant_shares=_capture(
             r"PA Warrants?.{0,180}?up to an aggregate of\s+([\d,]+)\s+shares",
@@ -118,7 +118,7 @@ def extract_warrant_transaction_terms(
             section,
         ),
         placement_agent_term=_capture(
-            r"PA Warrants?.{0,250}?term of\s+([^.;]+)", section
+            r"PA Warrants?.{0,250}?term of\s+([^.;,]+)", section
         ),
         source_url=source_url,
     )
