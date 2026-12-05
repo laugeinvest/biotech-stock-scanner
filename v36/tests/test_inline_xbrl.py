@@ -49,6 +49,21 @@ class InlineXbrlParserTests(unittest.TestCase):
         self.assertEqual(result.facts[0].value, "partial")
         self.assertIn("UNRESOLVED_OR_CYCLIC_CONTINUATION", result.warnings)
 
+    def test_extracts_explicit_context_dimensions(self):
+        html = """
+        <xbrli:context id="segment">
+          <xbrli:entity><xbrli:identifier scheme="https://sec.gov/CIK">1831868</xbrli:identifier>
+          <xbrli:segment><xbrldi:explicitMember dimension="us-gaap:StatementBusinessSegmentsAxis">issuer:ResearchSegmentMember</xbrldi:explicitMember></xbrli:segment>
+          </xbrli:entity>
+          <xbrli:period><xbrli:instant>2026-09-30</xbrli:instant></xbrli:period>
+        </xbrli:context>
+        """
+        result = parse_inline_xbrl(html)
+        self.assertEqual(
+            result.contexts["segment"].dimensions,
+            (("us-gaap:StatementBusinessSegmentsAxis", "issuer:ResearchSegmentMember"),),
+        )
+
     def test_rejects_empty_document(self):
         with self.assertRaises(ValueError):
             parse_inline_xbrl("  ")
