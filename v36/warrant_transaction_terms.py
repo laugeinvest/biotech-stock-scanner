@@ -104,7 +104,7 @@ def extract_warrant_transaction_terms(
             section,
         ),
         series_a_term=_capture(
-            r"Series A Warrants?.{0,250}?term of exercise equal to\s+([^.;,]+)", section
+            r"Series A Warrants?.{0,250}?term of exercise equal to\s+(.+?)(?=\s+and the Series B|[.;,])", section
         ),
         series_b_term=_capture(
             r"Series B Warrants?.{0,250}?term of exercise equal to\s+([^.;,]+)", section
