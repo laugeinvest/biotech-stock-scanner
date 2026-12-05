@@ -168,7 +168,7 @@ def extract_warrant_balance_table(
                 continue
             full_label = (
                 f"{active_section}: {label}"
-                if active_section and "warrant" in normalized
+                if active_section and ("warrant" in normalized or _is_total(label))
                 else label
             )
             rows.append(WarrantBalanceRow(
