@@ -27,9 +27,13 @@ class DartDirectoryAdapter:
 
 def configured_regulator_factories(edinet_api_key: str | None=None,
                                    dart_api_key: str | None=None,
-                                   edinet_filing_date: date | None=None) -> dict:
+                                   edinet_filing_date: date | None=None,
+                                   sec_user_agent: str | None=None) -> dict:
     """Return zero-argument adapter factories only for credentials supplied at runtime."""
     factories={}
+    if isinstance(sec_user_agent,str) and sec_user_agent.strip():
+        from .sec_edgar import SecEdgarAdapter
+        factories["sec-edgar"]=lambda: SecEdgarAdapter(user_agent=sec_user_agent)
     if isinstance(edinet_api_key,str) and edinet_api_key.strip():
         factories["edinet-jp"]=lambda: EdinetDailyAdapter(
             EdinetClient(edinet_api_key),edinet_filing_date)
