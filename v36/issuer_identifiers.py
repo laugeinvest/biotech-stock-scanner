@@ -17,9 +17,14 @@ class IssuerIdentifier:
     valid_to: str | None = None
 
     def __post_init__(self):
-        if not self.issuer_id.strip() or self.namespace not in _ALLOWED or not self.value.strip():
-            raise ValueError("issuer, supported identifier namespace and value are required")
-        if not self.source_url.startswith("https://"):
+        if not isinstance(self.issuer_id, str) or not self.issuer_id.strip():
+            raise ValueError("issuer ID is required")
+        if not isinstance(self.namespace, str) or self.namespace not in _ALLOWED:
+            raise ValueError("supported identifier namespace is required")
+        if not isinstance(self.value, str) or not self.value.strip() or self.value != self.value.strip():
+            raise ValueError("identifier value must be non-empty and trimmed")
+        if (not isinstance(self.source_url, str)
+                or not self.source_url.startswith("https://")):
             raise ValueError("identifier source URL must be HTTPS")
         if not isinstance(self.verified,bool):
             raise ValueError("identifier verified flag must be a boolean")
@@ -41,10 +46,18 @@ class IssuerIdentifier:
             if value is not None:
                 if not isinstance(value,str):
                     raise ValueError("identifier validity dates must be ISO date strings")
-                try: date.fromisoformat(value)
-                except ValueError as exc: raise ValueError("identifier validity dates must be ISO dates") from exc
-        if self.valid_from and self.valid_to and self.valid_to<self.valid_from:
+                try:
+                    parsed = date.fromisoformat(value)
+                except ValueError as exc:
+                    raise ValueError("identifier validity dates must be ISO dates") from exc
+                if parsed.isoformat() != value:
+                    raise ValueError("identifier validity dates must be canonical YYYY-MM-DD strings")
+        if self.valid_from and self.valid_to and date.fromisoformat(self.valid_to)<date.fromisoformat(self.valid_from):
             raise ValueError("identifier valid_to cannot precede valid_from")
+        if self.namespace=="SEDOL" and not re.fullmatch(r"[A-Z0-9]{7}",self.value):
+            raise ValueError("SEDOL must contain seven uppercase alphanumeric characters")
+        if self.namespace=="FIGI" and not re.fullmatch(r"BBG[A-Z0-9]{9}",self.value):
+            raise ValueError("FIGI must contain 12 characters beginning with BBG")
 
     @property
     def key(self):
@@ -60,6 +73,10 @@ class IssuerIdentifierRegistry:
 
     def register_many(self,identifiers):
         """Atomically register a batch; one conflict leaves the registry unchanged."""
+        if not isinstance(identifiers, (tuple, list)):
+            raise TypeError("issuer identifiers must be a tuple or list")
+        if any(not isinstance(item, IssuerIdentifier) for item in identifiers):
+            raise TypeError("every identifier must be an IssuerIdentifier")
         staged_owners=dict(self._owners)
         staged_records=dict(self._records)
         for identifier in identifiers:
