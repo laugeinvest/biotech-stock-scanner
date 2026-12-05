@@ -247,3 +247,8 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Global discovery now accepts an optional read-only ClinicalTrials.gov client and enriches the exact, conflict-screened issuer universe produced by regulator/listing adapters.
 - Clinical enrichment results are persisted as deterministic, immutable daily snapshots in SQLite, with a retrieval method for downstream issuer-profile assembly.
 - The clinical stage is opt-in: existing global discovery runs retain their previous behavior when no clinical client is supplied. Optional issuer caps make API workload explicit; skipped issuers remain visible as NOT_RUN.
+
+
+## Issuer profile date integrity
+- Unified issuer profiles require a canonical ISO calendar date (YYYY-MM-DD) for their as-of timestamp.
+- Datetimes, impossible calendar dates and loosely formatted dates are rejected before a profile can be persisted or compared, preventing ambiguous snapshot ordering.
