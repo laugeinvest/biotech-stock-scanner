@@ -39,8 +39,10 @@ class WarrantTransactionTermsTests(unittest.TestCase):
         self.assertEqual(result.series_a_warrant_shares, "854,002")
         self.assertEqual(result.series_b_warrant_shares, "854,002")
         self.assertEqual(result.new_warrant_exercise_price, "$3.616")
-        self.assertEqual(result.series_a_term, "five years from the Effective Date and the Series B Warrants have a term of exercise equal to 18 months from Effective Date")
+        self.assertEqual(result.series_a_term, "five years from the Effective Date")
+        self.assertEqual(result.series_b_term, "18 months from Effective Date")
         self.assertEqual(result.placement_agent_warrant_shares, "59,780")
+        self.assertEqual(result.placement_agent_term, "five years from the Effective Date")
         self.assertEqual(result.placement_agent_exercise_price, "$4.8325")
         self.assertEqual(result.status, "EXPLICIT_NARRATIVE_TERMS_REQUIRES_EXHIBIT_REVIEW")
 
