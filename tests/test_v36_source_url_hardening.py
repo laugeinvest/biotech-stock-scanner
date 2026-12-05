@@ -309,3 +309,29 @@ def test_edinet_document_id_rejects_100_separator_position_mutations():
             if normalize_edinet_documents(payload):
                 accepted.append(mutated)
     assert accepted == []
+
+
+@pytest.mark.parametrize("modify_date", ["20261301", "20260230", "00000000"])
+def test_dart_lead_rejects_impossible_calendar_modification_dates(modify_date):
+    with pytest.raises(ValueError, match="real calendar date"):
+        DartCorporationLead(
+            "00123456",
+            "Example Bio",
+            "123456",
+            modify_date,
+            "https://opendart.fss.or.kr/api/company.json?corp_code=00123456",
+        )
+
+
+@pytest.mark.parametrize("modify_date", ["20261301", "20260230", "00000000"])
+def test_dart_normalizer_does_not_promote_impossible_modification_dates(modify_date):
+    leads = normalize_dart_corporations({
+        "list": [{
+            "corp_code": "00123456",
+            "corp_name": "Example Bio",
+            "stock_code": "123456",
+            "modify_date": modify_date,
+        }]
+    })
+    assert len(leads) == 1
+    assert leads[0].modify_date is None
