@@ -1,0 +1,31 @@
+name: V36 live SEC Company Facts sample
+
+on:
+  push:
+    branches: [v36-global-engine]
+    paths:
+      - "v36/sec_client.py"
+      - "v36/sec_financials.py"
+      - "v36/tests/test_live_sec.py"
+      - ".github/workflows/v36_live_sec.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-sec-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      V36_LIVE_SEC: "1"
+      SEC_USER_AGENT: "V36 Biotech Research Scanner superlauge99@gmail.com"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install scanner dependencies
+        run: python -m pip install -r v35/requirements.txt
+      - name: Fetch and inspect live SEC Company Facts
+        run: python -m unittest v36.tests.test_live_sec -v
