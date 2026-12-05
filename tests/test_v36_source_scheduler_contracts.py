@@ -116,3 +116,23 @@ def test_load_last_attempts_requires_store_loader():
     from v36.source_scheduler import load_last_attempts
     with pytest.raises(TypeError, match="latest_source_attempts"):
         load_last_attempts(registry(), object())
+
+
+
+@pytest.mark.parametrize("attempts", [{None: NOW}, {1: NOW}, {" ": NOW}])
+def test_scheduler_rejects_non_string_source_id_keys(attempts):
+    with pytest.raises(ValueError, match="source ID strings"):
+        run_due_sources(registry(), attempts, NOW)
+
+
+def test_load_last_attempts_rejects_persisted_market_mismatch():
+    from v36.source_scheduler import load_last_attempts
+    rows = {
+        "SEC EDGAR": {
+            "market": "JP",
+            "retrieved_at": "2026-12-05T11:00:00+00:00",
+            "state": "SUCCESS",
+        }
+    }
+    with pytest.raises(ValueError, match="market mismatch"):
+        load_last_attempts(registry(), AttemptStore(rows))
