@@ -151,6 +151,7 @@ def build_issuer_profile_from_store(
     biotech_assessment: BiotechCandidateAssessment,
     *,
     clinical_enrichment=None,
+    clinical_enrichment_run_id: str | None = None,
     reporting_currency: str | None = None,
     runway: SecRunwayEstimate | None = None,
     debt_position: DebtPosition | None = None,
@@ -184,6 +185,14 @@ def build_issuer_profile_from_store(
         for concept in concepts
     )
     fx_rates = store.load_fx_rates()
+    if clinical_enrichment is not None and clinical_enrichment_run_id is not None:
+        raise ValueError("supply clinical_enrichment or clinical_enrichment_run_id, not both")
+    if clinical_enrichment_run_id is not None:
+        load_enrichment = getattr(store, "load_clinical_enrichment", None)
+        if not callable(load_enrichment):
+            raise TypeError("store must provide load_clinical_enrichment")
+        clinical_enrichment = load_enrichment(clinical_enrichment_run_id)
+
     clinical_studies = ()
     sponsor_matches = ()
     if clinical_enrichment is not None:
@@ -228,6 +237,7 @@ def build_issuer_profiles_from_store(
     *,
     biotech_assessments=None,
     clinical_enrichment=None,
+    clinical_enrichment_run_id: str | None = None,
     reporting_currency_by_issuer=None,
     source_coverage_by_issuer=None,
 ) -> tuple[IssuerProfile, ...]:
@@ -258,6 +268,7 @@ def build_issuer_profiles_from_store(
             as_of,
             assessment,
             clinical_enrichment=clinical_enrichment,
+            clinical_enrichment_run_id=clinical_enrichment_run_id,
             reporting_currency=currencies.get(issuer_id),
             source_coverage=tuple(coverage_map.get(issuer_id, ())),
         ))
@@ -272,6 +283,7 @@ def build_and_store_issuer_profiles(
     *,
     biotech_assessments=None,
     clinical_enrichment=None,
+    clinical_enrichment_run_id: str | None = None,
     reporting_currency_by_issuer=None,
     source_coverage_by_issuer=None,
 ) -> tuple[IssuerProfile, ...]:
@@ -286,6 +298,7 @@ def build_and_store_issuer_profiles(
         as_of,
         biotech_assessments=biotech_assessments,
         clinical_enrichment=clinical_enrichment,
+        clinical_enrichment_run_id=clinical_enrichment_run_id,
         reporting_currency_by_issuer=reporting_currency_by_issuer,
         source_coverage_by_issuer=source_coverage_by_issuer,
     )
