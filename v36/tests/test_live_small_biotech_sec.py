@@ -46,7 +46,11 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
             inline_doc = parse_inline_xbrl(primary_document)
             self.assertGreater(len(inline_doc.facts), 0, f"No Inline XBRL facts parsed for {name}")
             from v36.inline_financials import select_cash_and_operating_flow
-            selected = select_cash_and_operating_flow(inline_doc, latest_filing["report_date"])
+            try:
+                selected = select_cash_and_operating_flow(inline_doc, latest_filing["report_date"])
+            except LookupError as exc:
+                print(f"V36_INLINE_SELECTION_GAP {name} report_date={latest_filing['report_date']}: {exc}")
+                raise
             self.assertGreater(selected.cash_value, 0, f"Non-positive unrestricted cash for {name}")
             self.assertLess(selected.operating_cash_flow_value, 0,
                             f"Expected operating cash burn for clinical-stage sample {name}")
