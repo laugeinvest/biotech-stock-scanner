@@ -41,3 +41,10 @@ def test_source_registry_rejects_non_collection_definitions():
 def test_source_definition_rejects_invalid_configuration(kwargs, expected):
     with pytest.raises(ValueError, match=expected):
         definition(**kwargs)
+
+
+
+@pytest.mark.parametrize("url", [None, 42, "http://insecure.example"])
+def test_source_definition_rejects_invalid_official_source_url(url):
+    with pytest.raises(ValueError, match="official source URL"):
+        definition(official_source_url=url)
