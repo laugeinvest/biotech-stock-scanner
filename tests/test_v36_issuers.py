@@ -72,3 +72,30 @@ def test_depositary_ratio_rejects_boolean_and_fractional_components():
 def test_corporate_action_requires_iso_effective_date():
     with pytest.raises(ValueError):
         CorporateAction("ca-2","MERGER","not-a-date","old-co","new-co","https://example.org/merger")
+
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"source_url":"http://example.org/merger"},
+    {"verified":1},
+    {"action_type":None},
+    {"predecessor_issuer_id":None},
+    {"effective_date":"2026-6-1"},
+])
+def test_corporate_action_rejects_malformed_provenance_and_identity(kwargs):
+    values=dict(
+        action_id="ca-1",action_type="MERGER",effective_date="2026-06-01",
+        predecessor_issuer_id="old-co",successor_issuer_id="new-co",
+        source_url="https://example.org/merger",verified=True,
+    )
+    values.update(kwargs)
+    with pytest.raises(ValueError):
+        CorporateAction(**values)
+
+
+def test_issuer_registry_rejects_untyped_records():
+    registry=IssuerRegistry()
+    with pytest.raises(TypeError,match="Issuer records"):
+        registry.register(object())
+    with pytest.raises(TypeError,match="CorporateAction"):
+        registry.record_corporate_action(object())
