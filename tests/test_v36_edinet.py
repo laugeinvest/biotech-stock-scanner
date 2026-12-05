@@ -212,3 +212,40 @@ def test_edinet_batch_rejects_untyped_leads_and_naive_timestamp():
 def test_edinet_metadata_must_be_an_object():
     with pytest.raises(ValueError, match="metadata"):
         normalize_edinet_documents({"metadata": [], "results": []})
+
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"timeout": True},
+    {"min_interval_seconds": float("nan")},
+    {"min_interval_seconds": float("inf")},
+    {"max_response_bytes": True},
+    {"opener": "not-callable"},
+])
+def test_edinet_client_rejects_invalid_runtime_configuration(kwargs):
+    from v36.edinet import EdinetClient
+    with pytest.raises((TypeError, ValueError)):
+        EdinetClient("runtime-secret", **kwargs)
+
+
+def test_edinet_client_rejects_line_breaks_in_api_key():
+    from v36.edinet import EdinetClient
+    with pytest.raises(ValueError, match="line breaks"):
+        EdinetClient("runtime-secret\\nsecond-line")
+
+
+def test_edinet_client_rejects_noncanonical_or_datetime_filing_dates():
+    from datetime import date
+    from v36.edinet import EdinetClient
+    client = EdinetClient("runtime-secret", opener=lambda *a, **k: None)
+    with pytest.raises(ValueError, match="canonical"):
+        client.list_documents("2026-1-2")
+    with pytest.raises(ValueError, match="calendar date"):
+        client.list_documents(datetime(2026, 12, 5))
+
+
+def test_edinet_client_rejects_boolean_document_type():
+    from v36.edinet import EdinetClient
+    client = EdinetClient("runtime-secret", opener=lambda *a, **k: None)
+    with pytest.raises(ValueError, match="document type"):
+        client.download_document("S100TEST", True)
