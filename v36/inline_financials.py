@@ -20,6 +20,8 @@ class SelectedFinancialFacts:
     operating_cash_flow_value: float
     operating_cash_flow_concept: str
     operating_period_months: int
+    estimated_runway_months: float | None
+    runway_status: str
     status: str
     warnings: tuple[str, ...]
 
@@ -137,6 +139,15 @@ def select_cash_and_operating_flow(
         except LookupError:
             warnings.append("RESTRICTED_CASH_AMBIGUOUS_NOT_AGGREGATED")
 
+    monthly_burn = (-float(ocf_fact.value) / months) if float(ocf_fact.value) < 0 else 0.0
+    if monthly_burn > 0:
+        runway_months = float(cash_fact.value) / monthly_burn
+        runway_status = "HISTORICAL_RUN_RATE_ESTIMATE_NOT_FORECAST"
+        warnings.append("RUNWAY_USES_REPORTED_PERIOD_AVERAGE_BURN")
+    else:
+        runway_months = None
+        runway_status = "NOT_CALCULATED_NONNEGATIVE_OPERATING_CASH_FLOW"
+
     return SelectedFinancialFacts(
         cash_value=float(cash_fact.value),
         cash_concept=cash_fact.name,
@@ -145,6 +156,8 @@ def select_cash_and_operating_flow(
         operating_cash_flow_value=float(ocf_fact.value),
         operating_cash_flow_concept=ocf_fact.name,
         operating_period_months=months,
+        estimated_runway_months=runway_months,
+        runway_status=runway_status,
         status="SELECTED_REQUIRES_FILING_LEVEL_VALIDATION",
         warnings=tuple(warnings),
     )
