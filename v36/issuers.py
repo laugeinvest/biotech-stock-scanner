@@ -38,6 +38,8 @@ class Listing:
             raise ValueError("currency must be a three-letter uppercase code")
         if self.isin is not None and (not isinstance(self.isin, str) or not re.fullmatch(r"[A-Z0-9]{12}", self.isin)):
             raise ValueError("ISIN must contain 12 uppercase alphanumeric characters")
+        if not isinstance(self.is_primary, bool):
+            raise ValueError("is_primary must be a boolean")
         if self.underlying_listing_key is not None and (not isinstance(self.underlying_listing_key, str) or not self.underlying_listing_key.strip()):
             raise ValueError("underlying listing key must be a non-empty string")
         if self.underlying_listing_key and not self.depositary_ratio:
