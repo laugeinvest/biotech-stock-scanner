@@ -225,11 +225,15 @@ def test_global_discovery_rejects_non_datetime_timestamp():
 def test_global_discovery_reports_new_rows_not_repeated_snapshot_attempts():
     with TemporaryDirectory() as folder:
         store=V36Store(Path(folder)/"idempotent-global-discovery.db")
-        first=run_global_discovery(registry(),store,NOW)
-        later=NOW+timedelta(hours=25)
-        second=run_global_discovery(registry(),store,later)
+        short_registry=SourceRegistry((SourceDefinition(
+            "sec","SEC EDGAR","US",True,timedelta(hours=1),
+            adapter_factory=Adapter,official_source_url="https://www.sec.gov",
+        ),))
+        first=run_global_discovery(short_registry,store,NOW)
+        later=NOW+timedelta(hours=2)
+        second=run_global_discovery(short_registry,store,later)
         assert first.issuer_records_saved==1
         assert second.issuer_records_saved==0
         assert len(store.issuer_record_rows("sec:0000000001"))==1
-        assert len(store.issuer_identifier_rows("sec:0000000001"))==4
+        assert len(store.issuer_identifier_rows("sec:0000000001"))==2
         store.close()
