@@ -24,7 +24,7 @@ class SecXbrlFact:
     retrieved_at: datetime
 
     def __post_init__(self):
-        if not isinstance(self.cik, str) or not re.fullmatch(r"\\d{10}", self.cik):
+        if not isinstance(self.cik, str) or not re.fullmatch(r"\d{10}", self.cik):
             raise ValueError("SEC XBRL CIK must be a ten-digit string")
         for name, value in (("taxonomy", self.taxonomy), ("concept", self.concept),
                             ("label", self.label), ("unit", self.unit)):
