@@ -48,3 +48,30 @@ def test_global_discovery_skips_source_until_due():
         assert result.skipped_sources==("SEC EDGAR",)
         assert store.issuer_record_rows()==[]
         store.close()
+
+
+def test_global_discovery_persists_quarantine_adjusted_coverage():
+    class ConflictingAdapter:
+        def __init__(self,name,legal_name,market):
+            self.name=name
+            self.legal_name=legal_name
+            self.market=market
+        def fetch_issuers(self):
+            return AdapterBatch(self.name,self.market,NOW,f"https://{self.market.lower()}.example",
+                (Issuer("shared-issuer",self.legal_name,self.market),))
+    definitions=(
+        SourceDefinition("us","US Registry","US",True,timedelta(hours=24),
+            adapter_factory=lambda:ConflictingAdapter("US Registry","Example Bio","US")),
+        SourceDefinition("ca","CA Registry","CA",True,timedelta(hours=24),
+            adapter_factory=lambda:ConflictingAdapter("CA Registry","Different Bio","CA")),
+    )
+    with TemporaryDirectory() as folder:
+        store=V36Store(Path(folder)/"conflicts.db")
+        result=run_global_discovery(SourceRegistry(definitions),store,NOW)
+        assert result.universe.quarantined_issuer_ids==("shared-issuer",)
+        rows=store.source_coverage_rows()
+        assert len(rows)==2
+        assert all(row["state"]=="PARTIAL" for row in rows)
+        assert all(row["accepted_issuers"]==0 and row["rejected_records"]==1 for row in rows)
+        assert store.issuer_record_rows()==[]
+        store.close()
