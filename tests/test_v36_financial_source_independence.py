@@ -65,3 +65,30 @@ def test_corroborating_source_count_does_not_promote_unverified_observations():
     assert result.independent_source_count == 2
     assert result.all_observations_verified is False
     assert "unverified" in result.warning
+
+
+
+def test_conflicting_values_use_conservative_independent_source_count():
+    first = observation("Same regulator", "https://source.example/a")
+    second = observation("Same regulator", "https://source.example/b")
+    from dataclasses import replace
+    second = replace(second, fact=replace(second.fact, value=Decimal("101")))
+    result = reconcile_financial_facts(
+        (first, second), "issuer-1", "cash"
+    )
+    assert result.status == "CONFLICTING_VALUES"
+    assert result.independent_source_count == 1
+
+
+def test_reconciliation_rejects_observations_for_another_issuer_or_concept():
+    import pytest
+    from dataclasses import replace
+    row = observation("Regulator A", "https://a.example/report")
+    with pytest.raises(ValueError, match="requested issuer and concept"):
+        reconcile_financial_facts(
+            (replace(row, issuer_id="issuer-2"),), "issuer-1", "cash"
+        )
+    with pytest.raises(ValueError, match="requested issuer and concept"):
+        reconcile_financial_facts(
+            (replace(row, concept="revenue"),), "issuer-1", "cash"
+        )
