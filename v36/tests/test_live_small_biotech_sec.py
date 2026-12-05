@@ -133,6 +133,32 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
                 f"polarities={sorted({event.polarity for event in warrant_events})} "
                 f"status=REVIEW_REQUIRED_NOT_ROLLFORWARD_INPUT"
             )
+            if name == "SeaStar Medical":
+                from v36.warrant_transaction_terms import extract_warrant_transaction_terms
+                transaction_terms = extract_warrant_transaction_terms(
+                    primary_document,
+                    source_url=latest_filing_url,
+                )
+                print(
+                    f"V36_WARRANT_TRANSACTION_TERMS {name} "
+                    f"date={transaction_terms.event_date} "
+                    f"prior_exercised={transaction_terms.prior_warrants_exercised} "
+                    f"prior_exercise_price={transaction_terms.prior_exercise_price} "
+                    f"gross_proceeds={transaction_terms.gross_proceeds} "
+                    f"series_a_shares={transaction_terms.series_a_warrant_shares} "
+                    f"series_b_shares={transaction_terms.series_b_warrant_shares} "
+                    f"new_exercise_price={transaction_terms.new_warrant_exercise_price} "
+                    f"series_a_term={transaction_terms.series_a_term!r} "
+                    f"series_b_term={transaction_terms.series_b_term!r} "
+                    f"pa_shares={transaction_terms.placement_agent_warrant_shares} "
+                    f"pa_exercise_price={transaction_terms.placement_agent_exercise_price} "
+                    f"pa_term={transaction_terms.placement_agent_term!r} "
+                    f"status={transaction_terms.status}"
+                )
+                self.assertEqual(transaction_terms.prior_warrants_exercised, "854,002")
+                self.assertEqual(transaction_terms.series_a_warrant_shares, "854,002")
+                self.assertEqual(transaction_terms.series_b_warrant_shares, "854,002")
+                self.assertEqual(transaction_terms.placement_agent_warrant_shares, "59,780")
             inline_fact_markers = primary_document.lower().count("<ix:nonfraction")
             from v36.inline_xbrl import parse_inline_xbrl
             inline_doc = parse_inline_xbrl(primary_document)
