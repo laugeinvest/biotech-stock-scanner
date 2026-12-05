@@ -319,7 +319,7 @@ def test_store_saves_profile_batches_idempotently(tmp_path):
 
 
 def test_store_validates_entire_profile_batch_before_writing(tmp_path):
-    from dataclasses import replace
+    from dataclasses import fields
     from v36.store import V36Store
     from v36.issuer_profile import build_issuer_profiles_from_store
 
@@ -327,7 +327,11 @@ def test_store_validates_entire_profile_batch_before_writing(tmp_path):
     profiles = build_issuer_profiles_from_store(
         store, ["issuer-1", "issuer-2"], "2026-12-05"
     )
-    invalid = replace(profiles[1], as_of="2026-2-5")
+    # Simulate a corrupted object that bypassed the frozen dataclass constructor.
+    invalid = object.__new__(type(profiles[1]))
+    for field in fields(profiles[1]):
+        object.__setattr__(invalid, field.name, getattr(profiles[1], field.name))
+    object.__setattr__(invalid, "as_of", "2026-2-5")
     with pytest.raises(ValueError, match="canonical"):
         store.save_issuer_profiles((profiles[0], invalid))
     assert store.issuer_profile_rows() == []
