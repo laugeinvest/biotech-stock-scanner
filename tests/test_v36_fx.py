@@ -68,3 +68,31 @@ def test_batch_conversion_quarantines_duplicate_same_day_rates():
     result=convert_financial_facts((source,),rates,"USD")
     assert result[0].status=="AMBIGUOUS_RATE"
     assert result[0].converted_value is None
+
+
+
+@pytest.mark.parametrize("source_name,source_url", [
+    (None, "https://fx.example/rates"),
+    ("", "https://fx.example/rates"),
+    ("Official FX", None),
+    ("Official FX", "http://fx.example/rates"),
+])
+def test_fx_rate_rejects_invalid_source_metadata(source_name, source_url):
+    with pytest.raises(ValueError):
+        FxRate("EUR", "USD", Decimal("1.1"), date(2025, 12, 31),
+               source_name, source_url, date(2026, 1, 2), True)
+
+
+def test_fx_rate_rejects_datetime_instead_of_calendar_date():
+    from datetime import datetime
+    with pytest.raises(ValueError, match="calendar dates"):
+        FxRate("EUR", "USD", Decimal("1.1"), datetime(2025, 12, 31),
+               "Official FX", "https://fx.example/rates",
+               date(2026, 1, 2), True)
+
+
+def test_fx_rate_requires_boolean_verification_flag():
+    with pytest.raises(ValueError, match="boolean"):
+        FxRate("EUR", "USD", Decimal("1.1"), date(2025, 12, 31),
+               "Official FX", "https://fx.example/rates",
+               date(2026, 1, 2), 1)
