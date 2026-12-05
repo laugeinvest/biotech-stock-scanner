@@ -239,6 +239,8 @@ def test_edinet_document_id_rejects_all_non_token_forms(document_id):
         "https://opendart.fss.or.kr/api/company.json?corp_code=00123456#x",
         "https://opendart.fss.or.kr/api/company.json?corp_code=00123456%26x",
         "https://opendart.fss.or.kr/api/company.json?corp_code=00123456&x=1",
+        "https://opendart.fss.or.kr/api/company.json?corp_code=%30%30%31%32%33%34%35%36",
+        "https://opendart.fss.or.kr/api/company.json?corp_code=00123456\\n",
         "https://opendart.fss.or.kr/api/company.json?corp_code=",
         "https://opendart.fss.or.kr/api/company.json?corp_code=0012345",
         "https://opendart.fss.or.kr/api/company.json?corp_code=001234567",
