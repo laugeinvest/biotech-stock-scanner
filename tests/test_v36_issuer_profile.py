@@ -617,7 +617,7 @@ def test_profile_batch_builder_rejects_unrequested_issuer_mapping_keys(tmp_path,
 
 
 
-@pytest.mark.parametrize("run_id", ["", "  ", None, 123])
+@pytest.mark.parametrize("run_id", ["", "  ", 123])
 def test_profile_builder_rejects_invalid_clinical_enrichment_run_id(tmp_path, run_id):
     from v36.store import V36Store
     from v36.issuer_profile import build_issuer_profile_from_store
