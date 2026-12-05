@@ -90,13 +90,25 @@ class CorporateAction:
     verified: bool = False
 
     def __post_init__(self):
-        if not all((self.action_id, self.action_type, self.effective_date,
-                    self.predecessor_issuer_id, self.successor_issuer_id, self.source_url)):
-            raise ValueError("corporate action requires IDs, type, date and source")
+        for name, value in (
+            ("action_id", self.action_id), ("action_type", self.action_type),
+            ("predecessor_issuer_id", self.predecessor_issuer_id),
+            ("successor_issuer_id", self.successor_issuer_id),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"corporate action {name} is required")
+        if not isinstance(self.effective_date, str):
+            raise ValueError("effective_date must be an ISO YYYY-MM-DD date")
         try:
-            date.fromisoformat(self.effective_date)
-        except (TypeError,ValueError) as exc:
+            parsed_date = date.fromisoformat(self.effective_date)
+        except ValueError as exc:
             raise ValueError("effective_date must be an ISO YYYY-MM-DD date") from exc
+        if parsed_date.isoformat() != self.effective_date:
+            raise ValueError("effective_date must be canonical YYYY-MM-DD")
+        if not isinstance(self.source_url, str) or not self.source_url.startswith("https://"):
+            raise ValueError("corporate action source URL must be HTTPS")
+        if not isinstance(self.verified, bool):
+            raise ValueError("corporate action verified flag must be a boolean")
         if self.predecessor_issuer_id == self.successor_issuer_id:
             raise ValueError("predecessor and successor must differ")
 
@@ -110,6 +122,8 @@ class IssuerRegistry:
     _corporate_actions: dict[str, CorporateAction] = field(default_factory=dict)
 
     def register(self, issuer: Issuer) -> None:
+        if not isinstance(issuer, Issuer):
+            raise TypeError("issuer registry accepts only Issuer records")
         if issuer.issuer_id in self._issuers:
             raise ValueError(f"duplicate issuer_id: {issuer.issuer_id}")
         if issuer.lei and issuer.lei in self._lei_owners:
@@ -144,6 +158,8 @@ class IssuerRegistry:
         return tuple(sorted(self._name_candidates.get(normalize_name(name), set())))
 
     def record_corporate_action(self, action: CorporateAction) -> None:
+        if not isinstance(action, CorporateAction):
+            raise TypeError("corporate action registry accepts only CorporateAction records")
         if action.action_id in self._corporate_actions:
             raise ValueError(f"duplicate corporate action: {action.action_id}")
         if action.predecessor_issuer_id not in self._issuers or action.successor_issuer_id not in self._issuers:
