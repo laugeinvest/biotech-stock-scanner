@@ -204,3 +204,9 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Observations from different sources or with different values are retained separately; the store never overwrites a conflicting rate with the latest arrival.
 - Re-inserting the exact same observation is idempotent.
 - The batch conversion layer remains responsible for quarantining ambiguous same-day rates.
+
+
+## Persistent issuer financial-fact ledger
+- Issuer-linked accounting facts can be stored independently of derived profiles, keyed by issuer and concept with exact decimal value, currency, period end, unit, source name/URL, retrieval date and verification flag.
+- Identical observations are idempotent; different source observations remain separately traceable.
+- Typed facts can be reloaded for downstream runway, debt and cross-currency analysis without changing their original values or verification state.
