@@ -91,3 +91,13 @@ def test_runway_flags_cash_flow_after_cash_balance_date():
           fact("NetCashProvidedByUsedInOperatingActivities","-30","2026-09-30","2026-07-01","q3"))
     result=estimate_sec_cash_runway(build_sec_financial_history(rows))
     assert result.status=="INCOMPARABLE"
+
+def test_runway_rejects_negative_cash_balance():
+    from v36.sec_financial_history import estimate_sec_cash_runway
+    rows=(fact("CashAndCashEquivalentsAtCarryingValue","-10","2026-09-30",None,"cash"),
+          fact("NetCashProvidedByUsedInOperatingActivities","-30","2025-12-31","2025-10-01","q4-25"),
+          fact("NetCashProvidedByUsedInOperatingActivities","-30","2026-03-31","2026-01-01","q1-26"),
+          fact("NetCashProvidedByUsedInOperatingActivities","-30","2026-06-30","2026-04-01","q2-26"),
+          fact("NetCashProvidedByUsedInOperatingActivities","-30","2026-09-30","2026-07-01","q3-26"))
+    result=estimate_sec_cash_runway(build_sec_financial_history(rows))
+    assert result.status=="INVALID_CASH_BALANCE"
