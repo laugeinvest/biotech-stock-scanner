@@ -33,3 +33,18 @@ def test_disabled_source_is_reported_without_network_call():
     disabled=replace(definition(),enabled=False)
     result=run_due_sources(SourceRegistry((disabled,)),{},NOW)
     assert result.coverage[0].state=="NOT_CONFIGURED"
+
+
+def test_load_last_attempts_maps_persisted_source_names_to_registry_ids():
+    from tempfile import TemporaryDirectory
+    from pathlib import Path
+    from v36.store import V36Store
+    from v36.coverage import SourceCoverage
+    from v36.source_scheduler import load_last_attempts
+    with TemporaryDirectory() as folder:
+        store=V36Store(Path(folder)/"v36.db")
+        previous=NOW-timedelta(hours=2)
+        store.save_coverage(SourceCoverage("SEC EDGAR","US","SUCCESS",previous,10,10,0))
+        result=load_last_attempts(SourceRegistry((definition(),)),store)
+        assert result=={"sec":previous}
+        store.close()
