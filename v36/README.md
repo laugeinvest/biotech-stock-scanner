@@ -317,3 +317,4 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Global universe construction accepts only a tuple/list of already validated adapter batches; malformed input collections fail before cross-source identity reconciliation.
 - Market coverage aggregates now require immutable typed source-coverage tuples and reject records from another market.
 - Source coverage records enforce typed names, immutable string-warning tuples and timezone-aware retrieval datetimes so coverage telemetry cannot silently accept malformed timestamps.
+- Canonical issuer/listing models validate immutable typed listing and alias collections, trimmed identifiers, ISO-style country/currency fields and depositary-receipt ratio shape before registry reconciliation.
