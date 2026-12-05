@@ -108,3 +108,9 @@ def test_issuer_profile_reconciles_debt_only_when_components_match():
     result=build_sec_financial_history(rows)
     assert result.debt_position.total==Decimal("100")
     assert result.debt_position.status=="RECONCILED"
+
+def test_issuer_profile_exposes_reconciled_share_count_candidate():
+    rows=(fact("EntityCommonStockSharesOutstanding","1000000","2026-09-30",None,"shares","shares"),)
+    result=build_sec_financial_history(rows)
+    assert result.share_count_position.shares==1000000
+    assert result.share_count_position.status=="CANDIDATE"
