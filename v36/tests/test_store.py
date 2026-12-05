@@ -155,6 +155,46 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(store.issuer_financial_facts("issuer-42"),(restored,))
             store.close()
 
+
+    def test_financial_fact_ledger_retains_conflicting_sources_and_filters(self):
+        from decimal import Decimal
+        from v36.models import FinancialFact
+        with tempfile.TemporaryDirectory() as d:
+            store=V36Store(Path(d)/"facts-conflicts.db")
+            period=date(2025,12,31)
+            retrieved=date(2026,1,15)
+            first=FinancialFact(Decimal("1250000"),"EUR",period,
+                "https://issuer.example/annual-report","Issuer annual report",retrieved,
+                unit="cash",verified=False)
+            second=FinancialFact(Decimal("1240000"),"EUR",period,
+                "https://regulator.example/filing","Regulator filing",retrieved,
+                unit="cash",verified=True)
+            other_concept=FinancialFact(Decimal("300000"),"EUR",period,
+                "https://issuer.example/debt","Issuer annual report",retrieved,
+                unit="currency",verified=False)
+            other_issuer=FinancialFact(Decimal("900000"),"USD",period,
+                "https://other.example/report","Other issuer report",retrieved,
+                unit="cash",verified=False)
+
+            store.save_financial_fact("issuer-42","cash_and_equivalents",first)
+            store.save_financial_fact("issuer-42","cash_and_equivalents",second)
+            store.save_financial_fact("issuer-42","total_debt",other_concept)
+            store.save_financial_fact("issuer-99","cash_and_equivalents",other_issuer)
+
+            all_facts=store.load_financial_facts("issuer-42")
+            cash_facts=store.load_financial_facts("issuer-42","cash_and_equivalents")
+            self.assertEqual(len(all_facts),3)
+            self.assertEqual(len(cash_facts),2)
+            self.assertEqual(
+                {(fact.value,fact.source_name,fact.verified) for _,fact in cash_facts},
+                {
+                    (Decimal("1250000"),"Issuer annual report",False),
+                    (Decimal("1240000"),"Regulator filing",True),
+                },
+            )
+            self.assertEqual(len(store.issuer_financial_facts("issuer-99")),1)
+            store.close()
+
 if __name__=="__main__":
     unittest.main()
 
