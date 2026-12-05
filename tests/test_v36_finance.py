@@ -32,3 +32,17 @@ def test_duplicate_periods_are_not_double_counted():
     result=calculate_runway(cash(),[one,duplicate])
     assert result.status == "INCOMPARABLE"
     assert result.months is None
+
+
+def test_financial_fact_rejects_unknown_currency_code():
+    import pytest
+    with pytest.raises(ValueError,match="ISO 4217"):
+        FinancialFact(Decimal("10"),"ZZZ",date(2026,3,31),
+            "https://example.org/filing","test filing",date(2026,4,1),"cash",True)
+
+
+def test_financial_fact_rejects_non_https_source():
+    import pytest
+    with pytest.raises(ValueError,match="HTTPS"):
+        FinancialFact(Decimal("10"),"USD",date(2026,3,31),
+            "http://example.org/filing","test filing",date(2026,4,1),"cash",True)
