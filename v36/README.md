@@ -82,7 +82,7 @@ Coverage snapshots are also persisted in SQLite alongside intelligence cards, si
 
 ## Biotech-universe candidate triage
 - `v36.biotech_candidates` combines verified industry, company-description, pipeline, clinical-trial and regulatory-product evidence into review priority.
-- Two independent verified evidence categories raise review priority; they do not produce a definitive biotech label.
+- Two distinct verified evidence categories from at least two independent source URLs raise review priority; they do not produce a definitive biotech label.
 - Unverified sponsor/name matches cannot be counted as verified clinical evidence. No evidence remains UNKNOWN rather than being scored as negative.
 
 
