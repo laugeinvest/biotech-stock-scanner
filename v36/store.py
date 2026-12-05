@@ -306,10 +306,12 @@ class V36Store:
 
     def save_financial_fact(self,issuer_id: str,concept: str,fact: FinancialFact):
         """Persist one issuer-linked accounting observation with immutable source provenance."""
-        if not issuer_id.strip() or not concept.strip():
-            raise ValueError("issuer ID and financial concept are required")
         if not isinstance(fact,FinancialFact):
             raise TypeError("fact must be a FinancialFact")
+        if not isinstance(issuer_id,str) or not issuer_id.strip():
+            raise ValueError("issuer ID is required")
+        if not isinstance(concept,str) or not concept.strip():
+            raise ValueError("financial concept is required")
         fact_id=hashlib.sha256(
             f"{issuer_id}|{concept}|{fact.value}|{fact.currency}|{fact.period_end.isoformat()}|{fact.unit}|{fact.source_name}|{fact.source_url}|{fact.retrieved_at.isoformat()}|{int(fact.verified)}".encode()
         ).hexdigest()
