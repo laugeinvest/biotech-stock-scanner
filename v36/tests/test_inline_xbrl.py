@@ -29,7 +29,6 @@ class InlineXbrlParserTests(unittest.TestCase):
         html = '<ix:nonNumeric name="seastar:CashAndRestrictedCash" contextRef="c" continuedAt="cont1">cash total</ix:nonNumeric><ix:continuation id="cont1"> plus equivalents</ix:continuation>'
         result = parse_inline_xbrl(html)
         self.assertEqual(result.facts[0].name, "seastar:CashAndRestrictedCash")
-        self.assertEqual(result.facts[0].value, "cash total")
         self.assertEqual(result.facts[0].continued_at, "cont1")
         self.assertEqual(result.continuation_count, 1)
         self.assertEqual(result.facts[0].value, "cash total plus equivalents")
