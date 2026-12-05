@@ -18,6 +18,15 @@ class ClinicalTrialLink:
     study: ClinicalStudyLead
     sponsor_match: SponsorMatch
 
+    def __post_init__(self):
+        if not isinstance(self.study, ClinicalStudyLead):
+            raise TypeError("clinical trial link study must be a ClinicalStudyLead")
+        if not isinstance(self.sponsor_match, SponsorMatch):
+            raise TypeError("clinical trial link sponsor_match must be a SponsorMatch")
+        if self.study.nct_id != self.sponsor_match.nct_id:
+            raise ValueError("clinical trial link study and sponsor match NCT IDs must agree")
+
+
 @dataclass(frozen=True)
 class IssuerProfile:
     issuer_id: str
@@ -33,6 +42,38 @@ class IssuerProfile:
     reporting_currency: str | None = None
     financial_conversions: tuple[FxConversion,...] = ()
     financial_reconciliations: tuple[FinancialFactResolution,...] = ()
+
+    def __post_init__(self):
+        if not isinstance(self.issuer_id, str) or not self.issuer_id.strip():
+            raise ValueError("issuer profile requires a non-empty issuer ID")
+        try:
+            parsed = date.fromisoformat(self.as_of)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("issuer profile as_of must be a canonical ISO date") from exc
+        if parsed.isoformat() != self.as_of:
+            raise ValueError("issuer profile as_of must be a canonical ISO date")
+        if not isinstance(self.biotech_assessment, BiotechCandidateAssessment):
+            raise TypeError("issuer profile requires a BiotechCandidateAssessment")
+        if self.biotech_assessment.issuer_id != self.issuer_id:
+            raise ValueError("issuer profile biotech assessment issuer mismatch")
+        for name, rows, expected_type in (
+            ("clinical_trial_links", self.clinical_trial_links, ClinicalTrialLink),
+            ("source_coverage", self.source_coverage, SourceCoverage),
+            ("financial_conversions", self.financial_conversions, FxConversion),
+            ("financial_reconciliations", self.financial_reconciliations, FinancialFactResolution),
+        ):
+            if not isinstance(rows, tuple) or any(not isinstance(item, expected_type) for item in rows):
+                raise TypeError(f"issuer profile {name} must be a tuple of {expected_type.__name__} records")
+        study_ids = [item.study.nct_id for item in self.clinical_trial_links]
+        if len(study_ids) != len(set(study_ids)):
+            raise ValueError("issuer profile clinical trial links must have unique NCT IDs")
+        if not isinstance(self.warnings, tuple) or any(not isinstance(item, str) for item in self.warnings):
+            raise TypeError("issuer profile warnings must be a tuple of strings")
+        if self.reporting_currency is not None:
+            from .currencies import is_iso4217_currency
+            if not is_iso4217_currency(self.reporting_currency):
+                raise ValueError("issuer profile reporting currency must be a recognized ISO 4217 code")
+
 
 def build_issuer_profile(issuer_id: str, as_of: str,
                          biotech_assessment: BiotechCandidateAssessment,
