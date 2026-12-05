@@ -141,3 +141,80 @@ def build_issuer_profile(issuer_id: str, as_of: str,
     return IssuerProfile(issuer_id,as_of,biotech_assessment,links,runway,debt_position,
         share_count_position,dilution_summary,source_coverage,tuple(dict.fromkeys(warnings)),
         reporting_currency,conversions,financial_reconciliations)
+
+
+
+def build_issuer_profile_from_store(
+    store,
+    issuer_id: str,
+    as_of: str,
+    biotech_assessment: BiotechCandidateAssessment,
+    *,
+    clinical_enrichment=None,
+    reporting_currency: str | None = None,
+    runway: SecRunwayEstimate | None = None,
+    debt_position: DebtPosition | None = None,
+    share_count_position: ShareCountPosition | None = None,
+    dilution_summary: DilutionSummary | None = None,
+    source_coverage: tuple[SourceCoverage, ...] = (),
+) -> IssuerProfile:
+    """Assemble a profile from persisted financial/FX observations and an optional
+    typed clinical-enrichment snapshot. Stored observations remain source-faithful.
+    """
+    from .clinical_enrichment import ClinicalTrialsEnrichment
+    from .financial_reconciliation import (
+        FinancialFactObservation,
+        reconcile_financial_facts,
+    )
+
+    if not callable(getattr(store, "load_financial_facts", None)) or not callable(
+        getattr(store, "load_fx_rates", None)
+    ):
+        raise TypeError("store must provide load_financial_facts and load_fx_rates")
+
+    stored_facts = store.load_financial_facts(issuer_id)
+    financial_facts = tuple(fact for _, fact in stored_facts)
+    concepts = sorted({concept for concept, _ in stored_facts})
+    observations = tuple(
+        FinancialFactObservation(issuer_id, concept, fact)
+        for concept, fact in stored_facts
+    )
+    reconciliations = tuple(
+        reconcile_financial_facts(observations, issuer_id, concept)
+        for concept in concepts
+    )
+    fx_rates = store.load_fx_rates()
+    clinical_studies = ()
+    sponsor_matches = ()
+    if clinical_enrichment is not None:
+        if not isinstance(clinical_enrichment, ClinicalTrialsEnrichment):
+            raise TypeError("clinical_enrichment must be a ClinicalTrialsEnrichment")
+        issuer_study_ids = {
+            match.nct_id for match in clinical_enrichment.sponsor_matches
+            if match.issuer_id == issuer_id
+        }
+        clinical_studies = tuple(
+            study for study in clinical_enrichment.studies
+            if study.nct_id in issuer_study_ids
+        )
+        sponsor_matches = tuple(
+            match for match in clinical_enrichment.sponsor_matches
+            if match.issuer_id == issuer_id
+        )
+
+    return build_issuer_profile(
+        issuer_id,
+        as_of,
+        biotech_assessment,
+        clinical_studies=clinical_studies,
+        sponsor_matches=sponsor_matches,
+        runway=runway,
+        debt_position=debt_position,
+        share_count_position=share_count_position,
+        dilution_summary=dilution_summary,
+        source_coverage=source_coverage,
+        financial_facts=financial_facts,
+        fx_rates=fx_rates,
+        reporting_currency=reporting_currency,
+        financial_reconciliations=reconciliations,
+    )
