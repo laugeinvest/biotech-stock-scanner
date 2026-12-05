@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from urllib.parse import urlsplit
+
 from .models import FinancialFact
 
 
@@ -72,8 +74,14 @@ def reconcile_financial_facts(
     units = {row.fact.unit for row in rows}
     source_urls = tuple(sorted({row.fact.source_url for row in rows}))
     source_names = {row.fact.source_name.strip().casefold() for row in rows}
-    # Count corroboration conservatively: source labels and URLs must both differ.
-    independent_source_count = min(len(source_names), len(source_urls))
+    # Independent corroboration requires both distinct source labels and distinct
+    # publisher hosts. Different filing URLs on one host are not independent sources.
+    source_hosts = {
+        hostname.casefold()
+        for row in rows
+        if (hostname := urlsplit(row.fact.source_url).hostname)
+    }
+    independent_source_count = min(len(source_names), len(source_hosts))
     verified = all(row.fact.verified for row in rows)
 
     if len(periods) != 1:
