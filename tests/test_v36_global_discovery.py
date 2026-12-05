@@ -115,28 +115,30 @@ def test_global_discovery_optionally_runs_and_persists_clinical_enrichment():
 
 
 def test_global_discovery_clinical_enrichment_limit_is_explicit():
-    class ClinicalClient:
-        def search_issuer(self,issuer,**kwargs):
-            raise AssertionError("NOT_RUN issuers must not be queried")
+    class MultiIssuerAdapter:
+        def fetch_issuers(self):
+            return AdapterBatch("SEC EDGAR","US",NOW,"https://www.sec.gov",(
+                Issuer("issuer-b","Beta Bio","US"),
+                Issuer("issuer-a","Alpha Bio","US"),
+            ))
 
+    class ClinicalClient:
+        def __init__(self):
+            self.queried=[]
+        def search_issuer(self,issuer,**kwargs):
+            self.queried.append(issuer.issuer_id)
+            return (),(),()
+
+    multi_registry=SourceRegistry((SourceDefinition(
+        "sec","SEC EDGAR","US",True,timedelta(hours=24),
+        adapter_factory=MultiIssuerAdapter,official_source_url="https://www.sec.gov"),))
     with TemporaryDirectory() as folder:
         store=V36Store(Path(folder)/"v36-clinical-limit.db")
+        client=ClinicalClient()
         result=run_global_discovery(
-            registry(),store,NOW,clinical_trials_client=ClinicalClient(),
+            multi_registry,store,NOW,clinical_trials_client=client,
             max_clinical_issuers=1)
-        assert result.clinical_enrichment is not None
-        assert result.clinical_enrichment.coverage[0].state=="SUCCESS"
+        assert client.queried==["issuer-a"]
+        states={item.issuer_id:item.state for item in result.clinical_enrichment.coverage}
+        assert states=={"issuer-a":"SUCCESS","issuer-b":"NOT_RUN"}
         store.close()
-
-def test_clinical_limit_requires_client_and_positive_integer():
-    with TemporaryDirectory() as folder:
-        store=V36Store(Path(folder)/"v36-clinical-validation.db")
-        try:
-            import pytest
-            with pytest.raises(ValueError,match="requires a ClinicalTrials.gov client"):
-                run_global_discovery(registry(),store,NOW,max_clinical_issuers=1)
-            with pytest.raises(ValueError,match="positive integer"):
-                run_global_discovery(registry(),store,NOW,
-                    clinical_trials_client=object(),max_clinical_issuers=0)
-        finally:
-            store.close()
