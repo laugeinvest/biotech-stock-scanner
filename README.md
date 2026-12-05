@@ -215,3 +215,10 @@ Registered and drawn capacity records also carry explicit units. Capacity totals
 aggregated when every included record uses the same declared unit; mixed or missing units
 remain separate and produce a warning. This prevents a dollar-denominated ATM capacity from
 being added to a share-denominated equity-line capacity.
+
+
+A first SEC financing-filing watchlist classifies registration statements, shelf filings,
+prospectus supplements, current reports, quarterly/annual reports and proxy filings into
+review leads. Form type alone is never treated as proof that an offering closed, a warrant
+was issued, or dilution occurred. The next step is document-level extraction and
+reconciliation against share-count and instrument disclosures.
