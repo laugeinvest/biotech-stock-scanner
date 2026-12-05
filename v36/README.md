@@ -121,3 +121,10 @@ The new `v36/warrant_rollforward.py` module reconciles a single warrant series f
 The SEC HTML warrant-table reader now detects two reporting periods from table headers when callers do not supply them, preserves section labels, ignores nested-table cell text, and checks whether reported section subtotals reconcile to the grand total in both periods. Its status remains `REPORTED_BALANCES_EXTRACTED_REQUIRES_FILING_VALIDATION`; a parsed table is not proof of a complete instrument register.
 
 `v36/warrant_history.py` compares same-labelled rows across sequential filing periods and reports observed increases/decreases and unmatched labels. It deliberately does not attribute changes to exercises, new issuance, expirations, cancellations, splits or reclassifications. Those require event-level evidence from transaction documents and subsequent filings.
+
+
+## Live warrant coverage and event candidates
+
+The small-biotech live SEC cohort now attempts to locate two-period warrant balance tables for every sampled issuer, infers the period labels from each filing's own table headers, and compares same-labelled rows across the latest and preceding quarterly filings where available. SeaStar remains a required regression case with a filing-reported grand total assertion; other issuers report supported-table coverage gaps without treating missing tables as zero warrants.
+
+`v36/warrant_events.py` flags narrative candidates for warrant exercises, issuance, expiration, cancellation and conversion. It records nearby quantities and source excerpts but never applies them to the warrant rollforward automatically. The live test prints these candidates for review only. Event-level rollforward still requires confirming the series, effective date, share quantity, split basis and transaction evidence in the primary exhibits/subsequent filings.
