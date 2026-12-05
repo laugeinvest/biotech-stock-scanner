@@ -104,14 +104,19 @@ def enrich_issuers_with_clinical_trials(
     studies, global_warnings, conflicted = deduplicate_clinical_studies(tuple(all_studies))
     conflicted_set = set(conflicted)
     matches_by_key = {}
+    conflicted_match_keys = set()
     for match in raw_matches:
         if match.nct_id in conflicted_set:
             continue
         key = (match.issuer_id, match.nct_id)
+        if key in conflicted_match_keys:
+            continue
         previous = matches_by_key.get(key)
         if previous is not None and previous != match:
             matches_by_key.pop(key, None)
-            # Conflicting issuer attribution is deliberately omitted from output.
+            conflicted_match_keys.add(key)
+            # Once conflicting attribution is observed, later repeats must not
+            # reintroduce a result for the same issuer/study pair.
             continue
         matches_by_key[key] = match
 
