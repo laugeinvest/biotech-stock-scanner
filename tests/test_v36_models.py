@@ -33,3 +33,18 @@ def test_financial_fact_rejects_nonfinite_decimal():
 def test_dilution_instrument_rejects_nonfinite_strike():
     with pytest.raises(ValueError):
         DilutionInstrument("warrant",1,Decimal("Infinity"),"USD",None,"https://example.org/warrant")
+
+def test_financial_fact_requires_decimal_and_real_dates():
+    with pytest.raises(ValueError):
+        FinancialFact(10.0, "USD", date(2026, 3, 31),
+                      "https://example.org", "test", date(2026, 4, 1))
+    with pytest.raises(ValueError):
+        FinancialFact(Decimal("10"), "USD", "2026-03-31",
+                      "https://example.org", "test", date(2026, 4, 1))
+
+
+def test_financial_fact_verification_flag_must_be_boolean():
+    with pytest.raises(ValueError):
+        FinancialFact(Decimal("10"), "USD", date(2026, 3, 31),
+                      "https://example.org", "test", date(2026, 4, 1),
+                      verified=1)
