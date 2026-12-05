@@ -78,3 +78,9 @@ Coverage snapshots are also persisted in SQLite alongside intelligence cards, si
 - Identical records are deduplicated only by exact stable issuer ID and exact record equality.
 - Conflicting records under one identifier are quarantined for review; different identifiers with similar names are never automatically merged.
 - Source warnings propagate into PARTIAL coverage, and the total universe size remains explicitly unknown until a defensible denominator is available.
+
+
+## Biotech-universe candidate triage
+- `v36.biotech_candidates` combines verified industry, company-description, pipeline, clinical-trial and regulatory-product evidence into review priority.
+- Two independent verified evidence categories raise review priority; they do not produce a definitive biotech label.
+- Unverified sponsor/name matches cannot be counted as verified clinical evidence. No evidence remains UNKNOWN rather than being scored as negative.
