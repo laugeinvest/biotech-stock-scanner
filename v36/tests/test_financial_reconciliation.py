@@ -11,7 +11,8 @@ from v36.models import FinancialFact
 
 
 def observation(issuer, concept, value, source, currency="USD",
-                period=date(2025, 12, 31), unit="currency", verified=False):
+                period=date(2025, 12, 31), unit="currency", verified=False,
+                independence_group=None):
     fact = FinancialFact(
         value=Decimal(str(value)),
         currency=currency,
@@ -22,7 +23,7 @@ def observation(issuer, concept, value, source, currency="USD",
         unit=unit,
         verified=verified,
     )
-    return FinancialFactObservation(issuer, concept, fact)
+    return FinancialFactObservation(issuer, concept, fact, independence_group)
 
 
 class FinancialReconciliationTests(unittest.TestCase):
@@ -42,10 +43,12 @@ class FinancialReconciliationTests(unittest.TestCase):
         self.assertEqual(result.status, "SINGLE_SOURCE")
         self.assertEqual(result.value, Decimal("100"))
 
-    def test_matching_values_across_sources_are_corroborated_not_verified(self):
+    def test_matching_values_are_corroborated_only_with_explicit_independence(self):
         rows = (
-            observation("issuer-1", "cash", "100", "sec"),
-            observation("issuer-1", "cash", "100", "issuer"),
+            observation("issuer-1", "cash", "100", "sec",
+                        independence_group="regulator-filing"),
+            observation("issuer-1", "cash", "100", "issuer",
+                        independence_group="audited-bank-confirmation"),
         )
         result = reconcile_financial_facts(rows, "issuer-1", "cash")
         self.assertEqual(result.status, "CORROBORATED")
@@ -53,6 +56,32 @@ class FinancialReconciliationTests(unittest.TestCase):
         self.assertEqual(result.independent_source_count, 2)
         self.assertFalse(result.all_observations_verified)
         self.assertIn("not proof", result.warning)
+
+    def test_different_urls_and_hosts_do_not_prove_independence(self):
+        first = observation("issuer-1", "cash", "100", "sec")
+        second = observation("issuer-1", "cash", "100", "issuer")
+        result = reconcile_financial_facts((first, second), "issuer-1", "cash")
+        self.assertEqual(result.status, "SINGLE_SOURCE")
+        self.assertEqual(result.independent_source_count, 0)
+        self.assertIn("not been established", result.warning)
+
+    def test_same_independence_group_counts_once(self):
+        rows = (
+            observation("issuer-1", "cash", "100", "sec",
+                        independence_group="same-underlying-filing"),
+            observation("issuer-1", "cash", "100", "mirror",
+                        independence_group="same-underlying-filing"),
+        )
+        result = reconcile_financial_facts(rows, "issuer-1", "cash")
+        self.assertEqual(result.status, "SINGLE_SOURCE")
+        self.assertEqual(result.independent_source_count, 1)
+
+    def test_blank_independence_group_is_rejected(self):
+        row = observation("issuer-1", "cash", "100", "sec")
+        with self.assertRaises(ValueError):
+            reconcile_financial_facts(
+                (replace(row, independence_group=" "),), "issuer-1", "cash"
+            )
 
     def test_conflicting_values_are_not_averaged_or_selected(self):
         rows = (
@@ -62,7 +91,7 @@ class FinancialReconciliationTests(unittest.TestCase):
         result = reconcile_financial_facts(rows, "issuer-1", "cash")
         self.assertEqual(result.status, "CONFLICTING_VALUES")
         self.assertIsNone(result.value)
-        self.assertEqual(result.independent_source_count, 2)
+        self.assertEqual(result.independent_source_count, 0)
         self.assertEqual(len(result.source_urls), 2)
 
     def test_different_periods_are_not_mixed(self):
@@ -92,47 +121,8 @@ class FinancialReconciliationTests(unittest.TestCase):
         )
         result = reconcile_financial_facts(rows, "issuer-1", "cash")
         self.assertEqual(result.status, "SINGLE_SOURCE")
-        self.assertEqual(result.independent_source_count, 1)
+        self.assertEqual(result.independent_source_count, 0)
         self.assertTrue(result.all_observations_verified)
-
-    def test_distinct_urls_on_same_publisher_host_are_not_independent(self):
-        first = observation("issuer-1", "cash", "100", "sec")
-        second = observation("issuer-1", "cash", "100", "issuer")
-        second_fact = replace(
-            second.fact,
-            source_url="https://sec.example/another-filing",
-        )
-        second = replace(second, fact=second_fact)
-        result = reconcile_financial_facts((first, second), "issuer-1", "cash")
-        self.assertEqual(result.status, "SINGLE_SOURCE")
-        self.assertEqual(result.independent_source_count, 1)
-
-    def test_distinct_hosts_with_same_source_label_are_not_independent(self):
-        first = observation("issuer-1", "cash", "100", "sec")
-        second = observation("issuer-1", "cash", "100", "sec")
-        second_fact = replace(
-            second.fact,
-            source_url="https://another.example/filing",
-        )
-        second = replace(second, fact=second_fact)
-        result = reconcile_financial_facts((first, second), "issuer-1", "cash")
-        self.assertEqual(result.status, "SINGLE_SOURCE")
-        self.assertEqual(result.independent_source_count, 1)
-
-    def test_ambiguous_source_host_mapping_uses_conservative_matching(self):
-        rows = []
-        for source, host in (
-            ("A", "host-x"), ("A", "host-y"), ("A", "host-z"),
-            ("B", "host-x"), ("C", "host-x"),
-        ):
-            row = observation("issuer-1", "cash", "100", source)
-            rows.append(replace(
-                row,
-                fact=replace(row.fact, source_url=f"https://{host}.example/filing"),
-            ))
-        result = reconcile_financial_facts(tuple(rows), "issuer-1", "cash")
-        self.assertEqual(result.status, "CORROBORATED")
-        self.assertEqual(result.independent_source_count, 2)
 
     def test_conflict_is_exposed_in_unified_issuer_profile(self):
         from v36.biotech_candidates import BiotechCandidateAssessment
