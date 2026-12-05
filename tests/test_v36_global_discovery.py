@@ -2,7 +2,7 @@ from datetime import datetime,timezone,timedelta
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from v36.adapters import AdapterBatch
-from v36.issuers import Issuer
+from v36.issuers import Issuer,Listing
 from v36.source_registry import SourceDefinition,SourceRegistry
 from v36.global_discovery import run_global_discovery
 from v36.store import V36Store
@@ -12,7 +12,8 @@ NOW=datetime(2026,12,5,12,tzinfo=timezone.utc)
 class Adapter:
     def fetch_issuers(self):
         return AdapterBatch("SEC EDGAR","US",NOW,"https://www.sec.gov",
-            (Issuer("sec:0000000001","Example Bio","ZZ"),))
+            (Issuer("sec:0000000001","Example Bio","ZZ",lei="A"*20,
+                listings=(Listing("EXB","NASDAQ","US","USD",isin="US0378331005",is_primary=True),)),))
 
 def registry():
     return SourceRegistry((SourceDefinition("sec","SEC EDGAR","US",True,timedelta(hours=24),
@@ -25,6 +26,11 @@ def test_global_discovery_runs_persists_and_builds_universe():
         assert len(result.universe.issuers)==1
         assert result.coverage_saved==1
         assert result.issuer_records_saved==1
+        assert result.identifier_observations_saved==2
+        identifiers=store.issuer_identifier_rows("sec:0000000001")
+        assert {(item["namespace"],item["value"]) for item in identifiers}=={
+            ("LEI","A"*20),("ISIN","US0378331005")}
+        assert all(item["verified"]==0 for item in identifiers)
         records=store.issuer_record_rows("sec:0000000001")
         assert len(records)==1
         assert records[0]["payload"]["legal_name"]=="Example Bio"
