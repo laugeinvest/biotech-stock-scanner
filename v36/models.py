@@ -94,8 +94,24 @@ class DilutionInstrument:
     expiry: Optional[date]
     source_url: str
     verified: bool = False
+
+    instrument_id: Optional[str] = None
+    underlying_security: Optional[str] = None
+    exercise_style: Optional[str] = None
+    cashless_exercise: Optional[bool] = None
+    registered_capacity: Optional[int] = None
+    drawn_amount: Optional[int] = None
+    notes: str = ""
     def __post_init__(self):
         if not self.instrument_type or not self.source_url:
             raise ValueError("instrument type and source URL are required")
         if self.quantity is not None and self.quantity < 0:
             raise ValueError("quantity cannot be negative")
+        if self.registered_capacity is not None and self.registered_capacity < 0:
+            raise ValueError("registered capacity cannot be negative")
+        if self.drawn_amount is not None and self.drawn_amount < 0:
+            raise ValueError("drawn amount cannot be negative")
+        if self.registered_capacity is not None and self.drawn_amount is not None and self.drawn_amount > self.registered_capacity:
+            raise ValueError("drawn amount cannot exceed registered capacity")
+        if self.cashless_exercise not in {None, True, False}:
+            raise ValueError("cashless_exercise must be true, false or unknown")
