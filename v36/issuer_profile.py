@@ -111,6 +111,18 @@ def build_issuer_profile(issuer_id: str, as_of: str,
             warnings.append(
                 f"Financial fact {resolution.concept} reconciliation status: {resolution.status}"
             )
+        elif resolution.status == "SINGLE_SOURCE":
+            warnings.append(
+                f"Financial fact {resolution.concept} has only one source; independent corroboration is absent"
+            )
+        elif resolution.status == "CORROBORATED":
+            warnings.append(
+                f"Financial fact {resolution.concept} is corroborated across sources, not accounting-verified"
+            )
+        if not resolution.all_observations_verified and resolution.status not in {"MISSING"}:
+            warnings.append(
+                f"Financial fact {resolution.concept} includes unverified source observations"
+            )
     for conversion in conversions:
         if conversion.status not in {"UNCHANGED","CONVERTED_UNVERIFIED"}:
             warnings.append(f"Financial fact {conversion.original_fact.unit} conversion status: {conversion.status}")
