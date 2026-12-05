@@ -71,3 +71,10 @@ From repository root: python -m unittest discover -s v36/tests -v
 
 
 Coverage snapshots are also persisted in SQLite alongside intelligence cards, signals, forecasts and outcomes. This makes source freshness and failed/partial ingestion visible in the same historical record rather than only in transient logs.
+
+
+## Cross-source global universe assembly
+- `v36.universe` combines validated adapter batches into a snapshot with source coverage.
+- Identical records are deduplicated only by exact stable issuer ID and exact record equality.
+- Conflicting records under one identifier are quarantined for review; different identifiers with similar names are never automatically merged.
+- Source warnings propagate into PARTIAL coverage, and the total universe size remains explicitly unknown until a defensible denominator is available.
