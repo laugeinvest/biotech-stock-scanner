@@ -49,3 +49,47 @@ def test_dart_leads_emit_typed_corporation_identifier():
     assert len(records)==1
     assert records[0].namespace=="DART_CORP"
     assert records[0].value=="00123456"
+
+
+def _dart_zip():
+    from io import BytesIO
+    from zipfile import ZipFile
+    output=BytesIO()
+    xml=b"""<result><list><corp_code>00123456</corp_code><corp_name>Example Bio Co</corp_name><stock_code>123456</stock_code><modify_date>20261201</modify_date></list></result>"""
+    with ZipFile(output,"w") as archive:
+        archive.writestr("CORPCODE.xml",xml)
+    return output.getvalue()
+
+def test_dart_client_downloads_and_parses_official_corporation_archive():
+    from v36.dart import DartClient
+    class Response:
+        def read(self,size=-1): return _dart_zip()
+        def close(self): pass
+    seen=[]
+    def opener(request,timeout):
+        seen.append((request.full_url,timeout))
+        return Response()
+    leads=DartClient("runtime-secret",opener=opener).fetch_corporations()
+    assert leads[0].corp_code=="00123456"
+    assert "crtfc_key=runtime-secret" in seen[0][0]
+
+def test_dart_client_requires_runtime_api_key():
+    from v36.dart import DartClient
+    with pytest.raises(ValueError):
+        DartClient("")
+
+def test_dart_client_rejects_non_zip_response():
+    from v36.dart import DartClient
+    class Response:
+        def read(self,size=-1): return b"not a zip"
+        def close(self): pass
+    with pytest.raises(ValueError):
+        DartClient("runtime-secret",opener=lambda *a,**k:Response()).fetch_corporations()
+
+def test_dart_client_enforces_archive_size_limit():
+    from v36.dart import DartClient
+    class Response:
+        def read(self,size=-1): return b"x"*100
+        def close(self): pass
+    with pytest.raises(ValueError):
+        DartClient("runtime-secret",opener=lambda *a,**k:Response(),max_archive_bytes=10).fetch_corporations()
