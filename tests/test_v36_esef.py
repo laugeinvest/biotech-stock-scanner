@@ -41,3 +41,38 @@ def test_nonfinite_numeric_fact_is_not_promoted():
 def test_wrong_document_type_is_rejected():
     with pytest.raises(ValueError):
         normalize_esef_document({"document_type":"OTHER"},"https://issuer.example/report.xhtml")
+
+
+
+def test_rejects_non_list_facts_and_non_string_context_values():
+    data=parsed()
+    data["facts"]=()
+    with pytest.raises(ValueError,match="facts must be a list"):
+        normalize_esef_document(data,"https://issuer.example/report.xhtml")
+    data=parsed()
+    data["contexts"]={"c1":None}
+    with pytest.raises(ValueError,match="contexts must map"):
+        normalize_esef_document(data,"https://issuer.example/report.xhtml")
+
+
+def test_hidden_flag_is_not_truthiness_coerced():
+    data=parsed()
+    data["facts"][0]["hidden"]="false"
+    result=normalize_esef_document(data,"https://issuer.example/report.xhtml")
+    assert result.facts[0].hidden is False
+    assert any("hidden flag" in warning for warning in result.warnings)
+
+
+def test_malformed_sign_is_warned_and_omitted():
+    data=parsed()
+    data["facts"][0]["sign"]=[]
+    result=normalize_esef_document(data,"https://issuer.example/report.xhtml")
+    assert result.facts[0].sign is None
+    assert any("sign omitted" in warning for warning in result.warnings)
+
+
+def test_esef_retrieval_timestamp_must_be_a_datetime():
+    with pytest.raises(ValueError,match="timezone-aware datetime"):
+        normalize_esef_document(
+            parsed(),"https://issuer.example/report.xhtml","2026-12-05"
+        )
