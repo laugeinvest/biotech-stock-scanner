@@ -48,3 +48,11 @@ def test_source_definition_rejects_invalid_configuration(kwargs, expected):
 def test_source_definition_rejects_invalid_official_source_url(url):
     with pytest.raises(ValueError, match="official source URL"):
         definition(official_source_url=url)
+
+
+
+def test_source_registry_rejects_duplicate_source_names_even_with_different_ids():
+    first = definition(source_id="sec-us", source_name="SEC EDGAR")
+    second = definition(source_id="sec-global", source_name="sec edgar")
+    with pytest.raises(ValueError, match="duplicate source name"):
+        SourceRegistry((first, second))
