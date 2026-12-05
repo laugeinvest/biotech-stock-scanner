@@ -93,6 +93,24 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(len(store.issuer_identifier_rows("issuer-1")),2)
             store.close()
 
+    def test_fx_observations_roundtrip_preserves_multiple_sources_and_is_idempotent(self):
+        from decimal import Decimal
+        from v36.fx import FxRate
+        with tempfile.TemporaryDirectory() as d:
+            store=V36Store(Path(d)/"fx.db")
+            first=FxRate("EUR","USD",Decimal("1.10"),date(2025,12,31),
+                "ECB","https://www.ecb.europa.eu/rates",date(2026,1,2),False)
+            second=FxRate("EUR","USD",Decimal("1.11"),date(2025,12,31),
+                "Other official source","https://fx.example/rates",date(2026,1,2),False)
+            first_id=store.save_fx_rate(first)
+            self.assertEqual(store.save_fx_rate(first),first_id)
+            store.save_fx_rate(second)
+            rows=store.fx_rate_rows("EUR","USD","2025-12-31")
+            self.assertEqual(len(rows),2)
+            self.assertEqual({row["rate"] for row in rows},{"1.10","1.11"})
+            self.assertEqual({row["verified"] for row in rows},{0})
+            store.close()
+
 if __name__=="__main__":
     unittest.main()
 
