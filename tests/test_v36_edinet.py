@@ -124,3 +124,17 @@ def test_edinet_client_rejects_oversized_response():
     client=EdinetClient("runtime-secret",opener=lambda *a,**k:Response(),max_response_bytes=10)
     with pytest.raises(ValueError):
         client.list_documents("2026-12-01")
+
+def test_edinet_client_rejects_expanded_zip_beyond_limit():
+    from io import BytesIO
+    from zipfile import ZipFile
+    from v36.edinet import EdinetClient
+    output=BytesIO()
+    with ZipFile(output,"w") as archive:
+        archive.writestr("report.txt",b"x"*1000)
+    class Response:
+        def read(self,size=-1): return output.getvalue()
+        def close(self): pass
+    client=EdinetClient("runtime-secret",opener=lambda *a,**k:Response(),max_response_bytes=100)
+    with pytest.raises(ValueError):
+        client.download_document("S100TEST")
