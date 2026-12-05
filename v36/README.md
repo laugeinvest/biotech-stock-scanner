@@ -55,3 +55,10 @@ From repository root: python -m unittest discover -s v36/tests -v
 - `v36.dart` normalizes parsed DART Open API corporation-list rows into Korean issuer candidates.
 - DART corporation codes are retained as source identifiers; six-digit stock codes are discovery metadata only and are not assigned an exchange without verification.
 - Conflicting corporation names for one DART code are excluded from the batch. Listed status and biotech classification remain separate checks.
+
+
+## Global identity and listing-directory foundation
+- `v36.issuer_identifiers` stores typed LEI, SEC CIK, EDINET, Japanese corporate number, DART and other identifiers with source provenance and unique ownership checks.
+- SEC CIKs are canonicalized to ten digits; identifiers cannot silently be assigned to two issuer records.
+- `v36.listing_directory` provides a provider-neutral contract for official exchange directory imports. It requires a source-stable issuer key, exactly one primary listing and explicit HTTPS source provenance.
+- Listing venue/country is not treated as legal domicile; unknown domicile remains `ZZ` until separately verified.
