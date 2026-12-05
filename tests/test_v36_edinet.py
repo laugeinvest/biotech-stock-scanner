@@ -268,3 +268,12 @@ def test_edinet_identifier_builder_rejects_untyped_rows():
     from v36.edinet import edinet_identifiers
     with pytest.raises(TypeError,match="EdinetDocumentLead"):
         edinet_identifiers((object(),))
+
+
+
+@pytest.fixture(autouse=True)
+def _isolate_edinet_rate_limit_between_tests(monkeypatch):
+    import time
+    import v36.edinet as module
+    monkeypatch.setattr(module, "_EDINET_LAST_REQUEST", 0.0)
+    monkeypatch.setattr(time, "sleep", lambda _seconds: None)
