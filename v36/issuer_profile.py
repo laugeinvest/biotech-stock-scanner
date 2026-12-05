@@ -175,14 +175,21 @@ def build_issuer_profile_from_store(
 
     stored_facts = store.load_financial_facts(issuer_id)
     financial_facts = tuple(fact for _, fact in stored_facts)
-    concepts = sorted({concept for concept, _ in stored_facts})
     observations = tuple(
         FinancialFactObservation(issuer_id, concept, fact)
         for concept, fact in stored_facts
     )
+    concept_periods = sorted({
+        (concept, fact.period_end) for concept, fact in stored_facts
+    })
     reconciliations = tuple(
-        reconcile_financial_facts(observations, issuer_id, concept)
-        for concept in concepts
+        reconcile_financial_facts(
+            tuple(row for row in observations
+                  if row.concept == concept and row.fact.period_end == period_end),
+            issuer_id,
+            concept,
+        )
+        for concept, period_end in concept_periods
     )
     fx_rates = store.load_fx_rates()
     if clinical_enrichment is not None and clinical_enrichment_run_id is not None:
