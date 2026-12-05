@@ -82,3 +82,43 @@ def listing_directory_identifiers(records: tuple[ListingDirectoryRecord,...], ma
         issuer_id=f"directory:{market.upper()}:{row.issuer_source_id.strip()}"
         identifiers.append(IssuerIdentifier(issuer_id,"ISIN",row.isin,row.source_url,True))
     return tuple(identifiers)
+
+
+def parse_listing_directory_csv(payload: bytes, field_map: dict[str,str], source_url: str,
+                                default_security_type: str="COMMON") -> tuple[ListingDirectoryRecord,...]:
+    """Parse an official directory CSV using explicit provider-specific column mapping."""
+    import csv
+    from io import StringIO
+    if not isinstance(payload,bytes) or not payload:
+        raise ValueError("listing CSV payload must be non-empty bytes")
+    if not source_url.startswith("https://"):
+        raise ValueError("listing CSV source URL must be HTTPS")
+    required={"issuer_source_id","legal_name","ticker","exchange_mic","country","currency"}
+    if not isinstance(field_map,dict) or not required.issubset(field_map):
+        raise ValueError(f"field_map must define {sorted(required)}")
+    try:
+        text=payload.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError("listing CSV must be UTF-8 or UTF-8 with BOM") from exc
+    reader=csv.DictReader(StringIO(text))
+    records=[]
+    for row_number,row in enumerate(reader,start=2):
+        def get(name,default=""):
+            column=field_map.get(name)
+            return str(row.get(column) or default).strip() if column else default
+        primary_raw=get("is_primary","false").casefold()
+        if primary_raw not in {"true","false","1","0","yes","no","y","n"}:
+            raise ValueError(f"invalid is_primary value on CSV row {row_number}")
+        records.append(ListingDirectoryRecord(
+            issuer_source_id=get("issuer_source_id"),
+            legal_name=get("legal_name"),
+            ticker=get("ticker"),
+            exchange_mic=get("exchange_mic"),
+            country=get("country"),
+            currency=get("currency"),
+            source_url=source_url,
+            security_type=get("security_type",default_security_type) or default_security_type,
+            isin=get("isin") or None,
+            is_primary=primary_raw in {"true","1","yes","y"},
+        ))
+    return tuple(records)
