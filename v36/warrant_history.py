@@ -6,8 +6,18 @@ issuance, exercise, expiry, cancellation, split adjustment or reclassification.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from v36.warrant_table import WarrantBalanceTable
+
+
+def _period_date(value: str):
+    for fmt in ("%B %d, %Y", "%m/%d/%Y"):
+        try:
+            return datetime.strptime(value, fmt).date()
+        except ValueError:
+            pass
+    raise ValueError(f"unsupported warrant period date: {value}")
 
 
 @dataclass(frozen=True)
@@ -37,7 +47,7 @@ def compare_warrant_tables(
     """Compare same-labelled warrant rows between sequential filing tables."""
     if prior.current_period == current.current_period:
         raise ValueError("tables must represent different current periods")
-    if prior.current_period > current.current_period:
+    if _period_date(prior.current_period) >= _period_date(current.current_period):
         raise ValueError("prior table must precede current table")
     prior_rows = {
         row.label.casefold(): row
