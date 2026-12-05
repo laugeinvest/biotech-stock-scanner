@@ -9,6 +9,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from .adapters import AdapterBatch
 from .issuers import Issuer
+import threading
+
+_EDINET_LOCK=threading.Lock()
+_EDINET_LAST_REQUEST=0.0
 
 EDINET_DOCUMENTS_URL = "https://api.edinet-fsa.go.jp/api/v2/documents.json"
 
@@ -133,7 +137,6 @@ def edinet_identifiers(leads: tuple[EdinetDocumentLead,...]):
 class EdinetClient:
     """Read-only EDINET API v2 client; API key is supplied at runtime."""
     def __init__(self,api_key: str,timeout: int=45,opener=None,min_interval_seconds: float=3.5,max_response_bytes: int=100_000_000):
-        import threading
         if not isinstance(api_key,str) or not api_key.strip():
             raise ValueError("EDINET API key is required; provide it from a runtime secret")
         if not isinstance(timeout,int) or timeout<=0:
@@ -147,15 +150,15 @@ class EdinetClient:
         self.opener=opener
         self.min_interval_seconds=min_interval_seconds
         self.max_response_bytes=max_response_bytes
-        self._lock=threading.Lock()
-        self._last_request=0.0
 
     def _get(self,url: str,params: dict) -> bytes:
         import time
         from urllib.parse import urlencode
         from urllib.request import Request,urlopen
-        with self._lock:
-            wait=self.min_interval_seconds-(time.monotonic()-self._last_request)
+        global _EDINET_LAST_REQUEST
+        with _EDINET_LOCK:
+            interval=max(3.5,self.min_interval_seconds)
+            wait=interval-(time.monotonic()-_EDINET_LAST_REQUEST)
             if wait>0:
                 time.sleep(wait)
             query=urlencode({**params,"Subscription-Key":self.api_key})
@@ -169,7 +172,7 @@ class EdinetClient:
                 close=getattr(response,"close",None)
                 if callable(close):
                     close()
-            self._last_request=time.monotonic()
+            _EDINET_LAST_REQUEST=time.monotonic()
         return payload
 
     def list_documents(self,filing_date):
