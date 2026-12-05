@@ -35,6 +35,7 @@ class BiotechCandidateAssessment:
     triage_status: str
     verified_evidence_types: tuple[str,...]
     unverified_evidence_count: int
+    independent_verified_sources: int
     source_urls: tuple[str,...]
     warning: str
 
@@ -43,10 +44,11 @@ def assess_biotech_candidate(issuer_id: str, evidence: tuple[BiotechEvidence,...
     verified_types=tuple(sorted({item.evidence_type for item in relevant if item.verified}))
     unverified=sum(1 for item in relevant if not item.verified)
     urls=tuple(dict.fromkeys(item.source_url for item in relevant))
-    if len(verified_types)>=2:
+    independent_sources=len({item.source_url for item in relevant if item.verified})
+    if len(verified_types)>=2 and independent_sources>=2:
         status="HIGH_REVIEW_PRIORITY"
         warning="Multiple verified evidence categories support manual biotech-universe review; this is not a definitive biotech classification"
-    elif len(verified_types)==1:
+    elif verified_types:
         status="REVIEW"
         warning="One verified evidence category is insufficient for definitive biotech classification"
     elif relevant:
@@ -55,4 +57,4 @@ def assess_biotech_candidate(issuer_id: str, evidence: tuple[BiotechEvidence,...
     else:
         status="UNKNOWN"
         warning="No biotech-specific evidence is available for this issuer"
-    return BiotechCandidateAssessment(issuer_id,status,verified_types,unverified,urls,warning)
+    return BiotechCandidateAssessment(issuer_id,status,verified_types,unverified,independent_sources,urls,warning)
