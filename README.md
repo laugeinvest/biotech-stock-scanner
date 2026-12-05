@@ -141,3 +141,9 @@ less nine-month cumulative cash flow). It preserves source URLs, accession numbe
 the derivation method. Conflicting duplicate periods and mismatched fiscal starts/units
 are omitted rather than guessed. This helper does not yet convert currencies, validate
 issuer-specific accounting policy, or independently certify the underlying filing facts.
+
+The SEC period layer also provides a trailing-twelve-month operating cash-flow summary,
+but only when four non-overlapping consecutive quarters are present. It compares with
+the prior TTM window only when eight consecutive quarters are available; direction is
+based on the reported cash-flow amount (a less-negative value is labelled improving).
+Missing or gapped periods do not receive a trend label.
