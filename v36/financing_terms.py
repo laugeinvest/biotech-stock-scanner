@@ -50,7 +50,8 @@ _ANCHORS = {
 _MONEY = r"\$\s*\d[\d,]*(?:\.\d+)?\s*(?:billion|million|thousand|bn|mm|m|k)"
 _AMOUNT_PHRASES = (
     ("remaining for future offerings", re.compile(
-        rf"remaining for future offerings(?: of)?\s*(?:approximately\s*)?({_MONEY})", re.I)),
+        rf"(?:remaining for future offerings(?: of)?\s*(?:approximately\s*)?({_MONEY})|"
+        rf"(?:approximately\s*)?({_MONEY})\s+remaining for future offerings)", re.I)),
     ("aggregate offering price", re.compile(
         rf"aggregate offering price(?: of)?\s*(?:up to\s*)?(?:approximately\s*)?({_MONEY})", re.I)),
     ("up to", re.compile(rf"up to\s*(?:approximately\s*)?({_MONEY})", re.I)),
@@ -110,7 +111,7 @@ def extract_financing_term_clues(
                 amount_match = amount_pattern.search(sentence)
                 if amount_match:
                     qualifier = phrase
-                    amount_text = amount_match.group(1).strip()
+                    amount_text = (amount_match.group(1) or amount_match.group(2)).strip()
                     break
             lifecycle = tuple(dict.fromkeys(
                 m.group(0).lower() for m in _LIFECYCLE.finditer(sentence)
