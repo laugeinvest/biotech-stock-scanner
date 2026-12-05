@@ -51,7 +51,7 @@ class DartCorporationLead:
                 or parsed_url.path != "/api/company.json"
                 or parsed_url.fragment
                 or query != {"corp_code": [self.corp_code]}):
-            raise ValueError("DART source URL must be the official corporation endpoint for this corp_code")
+            raise ValueError("DART source URL must use the official OpenDART HTTPS host and match its corp_code")
 
 
 def normalize_dart_corporations(payload: dict) -> tuple[DartCorporationLead,...]:
