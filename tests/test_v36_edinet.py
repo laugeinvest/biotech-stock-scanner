@@ -44,3 +44,10 @@ def test_invalid_identifiers_are_not_promoted_to_stable_identity():
     batch=build_edinet_issuer_batch(leads)
     assert batch.issuers==()
     assert any("Unmatched" in warning for warning in batch.warnings)
+
+def test_edinet_leads_emit_typed_identity_provenance():
+    from v36.edinet import edinet_identifiers
+    leads=normalize_edinet_documents({"results":[row()]})
+    records=edinet_identifiers(leads)
+    assert {item.namespace for item in records}=={"EDINET","JCN"}
+    assert all(item.verified and item.source_url.startswith("https://") for item in records)
