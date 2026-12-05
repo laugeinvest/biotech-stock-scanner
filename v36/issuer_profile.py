@@ -238,9 +238,10 @@ def build_issuer_profiles_from_store(
     """
     from .biotech_candidates import assess_biotech_candidate
 
-    ids = tuple(sorted(set(issuer_ids)))
-    if any(not isinstance(item, str) or not item.strip() for item in ids):
+    supplied_ids = tuple(issuer_ids)
+    if any(not isinstance(item, str) or not item.strip() for item in supplied_ids):
         raise ValueError("issuer_ids must contain non-empty strings")
+    ids = tuple(sorted(set(supplied_ids)))
     assessments = biotech_assessments or {}
     currencies = reporting_currency_by_issuer or {}
     coverage_map = source_coverage_by_issuer or {}
