@@ -285,6 +285,17 @@ def build_issuer_profiles_from_store(
     assessments = biotech_assessments or {}
     currencies = reporting_currency_by_issuer or {}
     coverage_map = source_coverage_by_issuer or {}
+    requested_ids = set(ids)
+    for name, mapping in (
+        ("biotech_assessments", assessments),
+        ("reporting_currency_by_issuer", currencies),
+        ("source_coverage_by_issuer", coverage_map),
+    ):
+        unexpected = set(mapping) - requested_ids
+        if unexpected:
+            raise ValueError(
+                f"{name} contains issuer IDs outside this batch: {', '.join(sorted(map(str, unexpected)))}"
+            )
     profiles = []
     for issuer_id in ids:
         assessment = assessments.get(issuer_id)
