@@ -75,10 +75,10 @@ def _text(source: str) -> str:
 
 
 def _sentences(text: str):
-    # SEC HTML tables often lack punctuation; use punctuation boundaries while
-    # retaining a bounded fallback around each anchor.
-    for match in re.finditer(r"[^.!?;]{1,1200}[.!?;]?", text):
-        sentence = match.group(0).strip()
+    # Split only at punctuation followed by whitespace and a new sentence
+    # starter. This preserves decimal amounts such as $55.9 million.
+    for sentence in re.split(r"(?<=[.!?;])\\s+(?=[A-Z])", text):
+        sentence = sentence.strip()
         if sentence:
             yield sentence
 
