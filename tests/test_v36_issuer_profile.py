@@ -43,3 +43,14 @@ def test_failed_source_is_visible_in_profile_warnings():
 def test_biotech_assessment_must_belong_to_profile_issuer():
     with pytest.raises(ValueError):
         build_issuer_profile("issuer-1","2026-12-05",assessment("issuer-2"))
+
+
+def test_no_match_and_unknown_sponsor_records_are_not_attached_to_profile():
+    profile=build_issuer_profile("issuer-1","2026-12-05",assessment(),
+        (study(),),(match(status="NO_MATCH"),match(status="UNKNOWN")))
+    assert profile.clinical_trial_links==()
+
+def test_profile_marks_trial_sponsor_link_as_manual_review():
+    profile=build_issuer_profile("issuer-1","2026-12-05",assessment(),
+        (study(),),(match(),))
+    assert any("manual entity verification required" in warning for warning in profile.warnings)
