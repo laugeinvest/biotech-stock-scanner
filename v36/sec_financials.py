@@ -106,3 +106,33 @@ def to_financial_facts(quarters: tuple[QuarterlyCashFlowFact,...], source_name: 
             verified=False,
         ))
     return tuple(result)
+
+@dataclass(frozen=True)
+class FreeCashFlowTrend:
+    latest_quarter_end: date
+    trailing_twelve_months: Decimal
+    prior_trailing_twelve_months: Decimal | None
+    unit: str
+    direction: str
+
+def summarize_free_cash_flow_trend(quarters: tuple[FreeCashFlowQuarter,...]) -> FreeCashFlowTrend | None:
+    """Summarize FCF only across contiguous non-overlapping quarter records."""
+    rows=sorted(quarters,key=lambda x:x.end)
+    if len(rows)<4:
+        return None
+    if len({x.unit for x in rows})!=1:
+        return None
+    if any(left.end>=right.start for left,right in zip(rows,rows[1:])):
+        return None
+    latest=rows[-4:]
+    if any((right.start-left.end).days!=1 for left,right in zip(latest,latest[1:])):
+        return None
+    current=sum((x.value for x in latest),Decimal("0"))
+    previous=None
+    direction="INSUFFICIENT_HISTORY"
+    if len(rows)>=8:
+        prior=rows[-8:-4]
+        if all((right.start-left.end).days==1 for left,right in zip(prior,prior[1:])) and (latest[0].start-prior[-1].end).days==1:
+            previous=sum((x.value for x in prior),Decimal("0"))
+            direction="IMPROVING" if current>previous else "DETERIORATING" if current<previous else "STABLE"
+    return FreeCashFlowTrend(latest[-1].end,current,previous,latest[0].unit,direction)
