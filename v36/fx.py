@@ -68,3 +68,26 @@ def convert_financial_fact(fact: FinancialFact, rate: FxRate | None,
     value=(fact.value*rate.rate)
     return FxConversion(fact,value,reporting_currency,rate,"CONVERTED_UNVERIFIED",
         "Converted using dated FX evidence; original financial fact remains unchanged and accounting verification is still required")
+
+
+def convert_financial_facts(facts: tuple[FinancialFact,...], rates: tuple[FxRate,...],
+                            reporting_currency: str) -> tuple[FxConversion,...]:
+    """Convert a batch without guessing among duplicate dated FX observations."""
+    if not is_iso4217_currency(reporting_currency):
+        raise ValueError("reporting currency must be a recognized ISO 4217 code")
+    results=[]
+    for fact in facts:
+        if fact.currency==reporting_currency:
+            results.append(convert_financial_fact(fact,None,reporting_currency))
+            continue
+        candidates=[rate for rate in rates
+            if rate.base_currency==fact.currency
+            and rate.quote_currency==reporting_currency
+            and rate.effective_date==fact.period_end]
+        if len(candidates)>1:
+            results.append(FxConversion(fact,None,reporting_currency,None,
+                "AMBIGUOUS_RATE","Multiple FX observations match the same pair and period end"))
+        else:
+            results.append(convert_financial_fact(fact,candidates[0] if candidates else None,
+                reporting_currency))
+    return tuple(results)
