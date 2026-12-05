@@ -77,9 +77,13 @@ def normalize_edinet_documents(payload: dict, retrieved_at: datetime | None = No
     return tuple(leads)
 
 def build_edinet_issuer_batch(leads: tuple[EdinetDocumentLead,...], retrieved_at: datetime | None = None) -> AdapterBatch:
+    if not isinstance(leads, (tuple, list)) or any(
+        not isinstance(lead, EdinetDocumentLead) for lead in leads
+    ):
+        raise TypeError("EDINET leads must be a tuple or list of EdinetDocumentLead records")
     retrieved_at=retrieved_at or datetime.now(timezone.utc)
-    if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
-        raise ValueError("retrieved_at must be timezone-aware")
+    if not isinstance(retrieved_at, datetime) or retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
+        raise ValueError("retrieved_at must be a timezone-aware datetime")
     grouped={}
     conflicted=set()
     warnings=[]
@@ -102,12 +106,26 @@ def build_edinet_issuer_batch(leads: tuple[EdinetDocumentLead,...], retrieved_at
         grouped.setdefault(key,lead)
     issuers=tuple(Issuer(issuer_id=key,legal_name=lead.filer_name,domicile="JP")
         for key,lead in sorted(grouped.items()))
+    rejected_records=sum(
+        1 for lead in leads
+        if not (
+            ("jcn:"+lead.corporate_number) if lead.corporate_number
+            else ("edinet:"+lead.edinet_code if lead.edinet_code else None)
+        ) or (
+            (("jcn:"+lead.corporate_number) if lead.corporate_number
+             else "edinet:"+lead.edinet_code) in conflicted
+        )
+    )
     warnings.extend([
         "EDINET filers are not necessarily exchange-listed companies",
         "Security-code mapping and biotech classification require separate verification",
         "Japanese corporate number is the primary legal-entity key when available; EDINET code is retained as a secondary identifier"
     ])
-    return AdapterBatch("Japan FSA EDINET API v2","JP",retrieved_at,EDINET_DOCUMENTS_URL,issuers,tuple(warnings))
+    return AdapterBatch(
+        "Japan FSA EDINET API v2","JP",retrieved_at,EDINET_DOCUMENTS_URL,
+        issuers,tuple(warnings),discovered_records=len(leads),
+        rejected_records=rejected_records,
+    )
 
 
 
