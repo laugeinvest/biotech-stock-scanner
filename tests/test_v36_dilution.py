@@ -10,7 +10,55 @@ def test_keyword_only_or_unknown_quantity_never_yields_fd_shares():
     assert result.status == "PARTIAL_RECONCILIATION"
 
 def test_verified_complete_gross_ledger():
-    item=DilutionInstrument("warrant",100000,Decimal("2.50"),"USD",date(2028,1,1),"https://example.org/warrant",True)
+    item=DilutionInstrument("warrant",100000,Decimal("2.50"),"USD",date(2028,1,1),"https://example.org/warrant",True,cashless_exercise=False)
     result=summarize_instruments([item],1000000)
     assert result.fully_diluted_shares == 1100000
     assert result.status == "GROSS_SHARE_LEDGER_COMPLETE"
+
+
+def test_duplicate_instrument_ids_never_double_count():
+    first=DilutionInstrument("warrant",100,Decimal("2.50"),"USD",date(2028,1,1),
+        "https://example.org/a",True,instrument_id="W-1",cashless_exercise=False)
+    duplicate=DilutionInstrument("warrant",100,Decimal("2.50"),"USD",date(2028,1,1),
+        "https://example.org/b",True,instrument_id="W-1",cashless_exercise=False)
+    result=summarize_instruments([first,duplicate],1000)
+    assert result.fully_diluted_shares is None
+    assert result.status=="DUPLICATE_INSTRUMENT_IDS"
+
+def test_expired_warrant_is_excluded_when_as_of_date_is_supplied():
+    expired=DilutionInstrument("warrant",100,Decimal("2.50"),"USD",date(2025,1,1),
+        "https://example.org/expired",True,instrument_id="W-exp",cashless_exercise=False)
+    active=DilutionInstrument("warrant",50,Decimal("3.00"),"USD",date(2028,1,1),
+        "https://example.org/active",True,instrument_id="W-active",cashless_exercise=False)
+    result=summarize_instruments([expired,active],1000,date(2026,1,1))
+    assert result.excluded_expired_instruments==1
+    assert result.known_underlying_shares==50
+    assert result.fully_diluted_shares==1050
+
+def test_cashless_exercise_does_not_claim_gross_quantity_as_net_dilution():
+    item=DilutionInstrument("warrant",100,Decimal("2.50"),"USD",date(2028,1,1),
+        "https://example.org/cashless",True,instrument_id="W-cashless",cashless_exercise=True)
+    result=summarize_instruments([item],1000,date(2026,1,1))
+    assert result.fully_diluted_shares is None
+    assert any("Cashless exercise" in warning for warning in result.limitations)
+
+def test_convertible_note_is_not_treated_as_one_for_one_warrant():
+    item=DilutionInstrument("convertible_note",100000,Decimal("2.50"),"USD",date(2028,1,1),
+        "https://example.org/convertible",True,instrument_id="C-1",cashless_exercise=False)
+    result=summarize_instruments([item],1000,date(2026,1,1))
+    assert result.fully_diluted_shares is None
+    assert any("separate conversion logic" in warning for warning in result.limitations)
+
+def test_registered_and_drawn_capacity_are_reported_separately():
+    item=DilutionInstrument("warrant",100,Decimal("2.50"),"USD",date(2028,1,1),
+        "https://example.org/warrant",True,instrument_id="W-2",cashless_exercise=False,
+        registered_capacity=500,drawn_amount=100)
+    result=summarize_instruments([item],1000,date(2026,1,1))
+    assert result.registered_capacity==500
+    assert result.drawn_capacity==100
+
+def test_capacity_cannot_exceed_registration():
+    import pytest
+    with pytest.raises(ValueError):
+        DilutionInstrument("ATM",None,None,"USD",None,"https://example.org/atm",
+            registered_capacity=100,drawn_amount=101)
