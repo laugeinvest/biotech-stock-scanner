@@ -37,6 +37,8 @@ def select_latest_cash_balance(facts: tuple[SecXbrlFact,...]) -> CashBalance | N
     for fact in facts:
         if fact.taxonomy!="us-gaap" or fact.concept not in CASH_PRIORITY or fact.start is not None:
             continue
+        if len(fact.unit)!=3 or not fact.unit.isalpha() or not fact.unit.isupper():
+            continue
         try: end=date.fromisoformat(fact.end)
         except (TypeError,ValueError): continue
         candidates.append(fact)
