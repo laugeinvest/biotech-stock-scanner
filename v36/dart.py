@@ -44,7 +44,7 @@ class DartCorporationLead:
         except ValueError as exc:
             raise ValueError("DART source URL must use the official OpenDART HTTPS host and match its corp_code") from exc
         if (parsed_url.scheme.casefold() != "https"
-                or parsed_url.hostname != "opendart.fss.or.kr"
+                or parsed_url.netloc != "opendart.fss.or.kr"
                 or parsed_url.port not in (None, 443)
                 or parsed_url.username is not None
                 or parsed_url.password is not None
