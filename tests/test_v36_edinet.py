@@ -239,7 +239,7 @@ def test_edinet_client_rejects_noncanonical_or_datetime_filing_dates():
     from v36.edinet import EdinetClient
     client = EdinetClient("runtime-secret", opener=lambda *a, **k: None)
     with pytest.raises(ValueError, match="canonical"):
-        client.list_documents("2026-1-2")
+        client.list_documents("20261201")
     with pytest.raises(ValueError, match="calendar date"):
         client.list_documents(datetime(2026, 12, 5))
 
