@@ -25,6 +25,8 @@ class SecSubmissions:
     retrieved_at: datetime
     source_url: str
     recent_filings: tuple[SecFiling, ...]
+    sic: str | None = None
+    sic_description: str | None = None
 
 
 class SecSubmissionsClient:
@@ -51,6 +53,9 @@ class SecSubmissionsClient:
             filings.append(SecFiling(normalized,accession,form,filing_date,document,doc_url))
         former=payload.get("formerNames",[])
         former_names=tuple(sorted({str(item.get("name","")).strip() for item in former if item.get("name")}))
+        sic=payload.get("sic")
         return SecSubmissions(normalized,str(payload.get("name","")),former_names,
             tuple(payload.get("exchanges",[]) or []),tuple(payload.get("tickers",[]) or []),
-            datetime.now(timezone.utc),url,tuple(filings))
+            datetime.now(timezone.utc),url,tuple(filings),
+            str(sic).zfill(4) if sic is not None and str(sic).isdigit() else None,
+            payload.get("sicDescription"))
