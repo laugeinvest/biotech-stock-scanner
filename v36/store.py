@@ -550,19 +550,37 @@ class V36Store:
             verified=bool(row["verified"]),
         ) for row in self.fx_rate_rows(base_currency,quote_currency,effective_date))
 
-    def save_coverage(self,coverage: SourceCoverage):
-        timestamp=coverage.retrieved_at.isoformat() if coverage.retrieved_at else None
-        identity=f"{coverage.source_name}|{coverage.market}|{coverage.state}|{timestamp or 'no-timestamp'}"
-        coverage_id=hashlib.sha256(identity.encode()).hexdigest()
+    def save_coverages(self, coverages):
+        """Atomically upsert a validated collection of source coverage records."""
+        if not isinstance(coverages, (tuple, list)):
+            raise TypeError("coverage records must be a tuple or list")
+        prepared = []
+        seen = set()
+        for coverage in coverages:
+            if not isinstance(coverage, SourceCoverage):
+                raise TypeError("every coverage record must be a SourceCoverage")
+            timestamp = coverage.retrieved_at.isoformat() if coverage.retrieved_at else None
+            identity = f"{coverage.source_name}|{coverage.market}|{coverage.state}|{timestamp or 'no-timestamp'}"
+            coverage_id = hashlib.sha256(identity.encode()).hexdigest()
+            if coverage_id in seen:
+                raise ValueError("coverage batch contains duplicate record identities")
+            seen.add(coverage_id)
+            prepared.append((
+                coverage_id, coverage.source_name, coverage.market, coverage.state,
+                timestamp, coverage.discovered_records, coverage.accepted_issuers,
+                coverage.rejected_records, coverage.expected_universe,
+                json.dumps(coverage.warnings),
+            ))
         with self.db:
-            self.db.execute("""INSERT INTO source_coverage VALUES (?,?,?,?,?,?,?,?,?,?)
+            self.db.executemany("""INSERT INTO source_coverage VALUES (?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(coverage_id) DO UPDATE SET state=excluded.state,retrieved_at=excluded.retrieved_at,
                 discovered_records=excluded.discovered_records,accepted_issuers=excluded.accepted_issuers,
                 rejected_records=excluded.rejected_records,expected_universe=excluded.expected_universe,
-                warnings_json=excluded.warnings_json""",
-                (coverage_id,coverage.source_name,coverage.market,coverage.state,timestamp,
-                 coverage.discovered_records,coverage.accepted_issuers,coverage.rejected_records,
-                 coverage.expected_universe,json.dumps(coverage.warnings)))
+                warnings_json=excluded.warnings_json""", prepared)
+        return len(prepared)
+
+    def save_coverage(self, coverage: SourceCoverage):
+        return self.save_coverages((coverage,))
 
     def source_coverage_rows(self,market: str | None=None):
         sql="SELECT * FROM source_coverage"
