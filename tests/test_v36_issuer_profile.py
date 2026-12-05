@@ -547,3 +547,18 @@ def test_empty_profile_batch_still_validates_as_of_date(tmp_path, as_of):
     with pytest.raises(ValueError, match="as-of date"):
         build_issuer_profiles_from_store(store, [], as_of)
     store.close()
+
+
+
+@pytest.mark.parametrize("issuers", ["issuer-1", [object()], [type("BadIssuer", (), {"issuer_id": ""})()]])
+def test_global_universe_profile_builder_rejects_malformed_issuer_collections(tmp_path, issuers):
+    from types import SimpleNamespace
+    from v36.store import V36Store
+    from v36.issuer_profile import build_and_store_issuer_profiles
+
+    store = V36Store(tmp_path / "bad-universe-issuers.sqlite")
+    with pytest.raises((TypeError, ValueError)):
+        build_and_store_issuer_profiles(
+            SimpleNamespace(issuers=issuers), store, "2026-12-05"
+        )
+    store.close()
