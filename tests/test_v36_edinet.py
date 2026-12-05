@@ -157,3 +157,26 @@ def test_edinet_rate_limit_is_shared_across_client_instances(monkeypatch):
     first.list_documents("2026-12-01")
     second.list_documents("2026-12-01")
     assert sleeps==[0.5]
+
+def test_reads_official_edinet_camel_case_period_fields():
+    lead = normalize_edinet_documents({
+        "metadata": {"status": "200"},
+        "results": [row(
+            periodStart="2025-04-01",
+            periodEnd="2026-03-31",
+        )],
+    })[0]
+    assert lead.period_start == "2025-04-01"
+    assert lead.period_end == "2026-03-31"
+
+
+def test_official_edinet_period_fields_take_precedence_over_legacy_aliases():
+    lead = normalize_edinet_documents({
+        "results": [row(
+            periodStart="2025-04-01",
+            periodEnd="2026-03-31",
+            **{"期間（自）": "1900-01-01", "期間（至）": "1900-12-31"},
+        )],
+    })[0]
+    assert lead.period_start == "2025-04-01"
+    assert lead.period_end == "2026-03-31"
