@@ -253,3 +253,6 @@ V36 also now includes typed cross-market issuer identifiers, a provider-neutral 
 
 
 V36 now has an evidence-first issuer profile assembler and atomic identity ingestion. Japan EDINET and South Korea DART can be normalized, assigned typed legal-entity identifiers, and combined into a global snapshot without merging same-name companies across countries. See [V36 documentation](v36/README.md) for implemented scope and remaining live-validation requirements.
+
+
+**Production safety:** V36 is developed on the isolated `v36-super-intelligence` branch. This development block has not changed the V34 production scanner or its morning schedule, and V36 is not connected to automated trading. Global API clients are read-only and require separately configured runtime credentials where applicable.
