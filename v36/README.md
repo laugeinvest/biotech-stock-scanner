@@ -294,3 +294,11 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Profile batches reject duplicate issuer IDs and evidence mappings keyed to issuers outside the requested batch.
 - Clinical enrichment accepts only typed issuer records and validates each adapter response before using it. A malformed response is isolated to that issuer and recorded as FAILED coverage rather than contaminating other issuer results.
 - Global discovery requires a timezone-aware execution timestamp and a typed source registry before scheduling work.
+
+
+
+## Atomic issuer discovery persistence
+- Accepted issuer snapshots and their source-observed LEI/ISIN identifiers can be written through one SQLite transaction.
+- The full batch is serialized and validated before the transaction begins; malformed provenance or duplicate issuer IDs leave both tables unchanged.
+- Snapshot and identifier counters report newly inserted rows, not attempted rows, so idempotent reruns do not inflate persisted-record metrics.
+- Existing stores without the batch method retain the compatibility fallback in global discovery.
