@@ -109,3 +109,49 @@ def test_clinical_trials_client_validates_query_and_pagination():
     client=ClinicalTrialsClient(opener=lambda *a,**k:None)
     with pytest.raises(ValueError): client.search_sponsor("")
     with pytest.raises(ValueError): client.search_sponsor("Example",page_size=1001)
+
+
+def test_alias_sponsor_match_is_still_only_a_review_lead():
+    from v36.clinical_trials import match_trial_to_issuer_names
+    issuer=Issuer("issuer-1","Parent Holdings Inc","US",aliases=("Example Therapeutics Inc",))
+    result=match_trial_to_issuer_names(issuer,normalize_clinical_study(study()))
+    assert result.status=="EXACT_NAME_REVIEW"
+
+def test_multiple_issuer_alias_matches_are_reviewed_without_auto_confirmation():
+    from v36.clinical_trials import match_trials_to_issuers
+    issuer=Issuer("issuer-1","Example Therapeutics Inc","US",aliases=("Example Therapeutics",))
+    result=match_trials_to_issuers((normalize_clinical_study(study()),),(issuer,))
+    assert len(result)==1
+    assert result[0].status in {"EXACT_NAME_REVIEW","AMBIGUOUS_ALIAS_REVIEW"}
+
+def test_identical_nct_records_are_deduplicated_and_conflicts_quarantined():
+    from v36.clinical_trials import deduplicate_clinical_studies
+    item=normalize_clinical_study(study())
+    same=normalize_clinical_study(study(),item.retrieved_at)
+    conflict=normalize_clinical_study(study("Different Sponsor"),item.retrieved_at)
+    unique,warnings,conflicted=deduplicate_clinical_studies((item,same))
+    assert unique==(item,) and not warnings and not conflicted
+    unique,warnings,conflicted=deduplicate_clinical_studies((item,conflict,item))
+    assert unique==() and "NCT01234567" in conflicted and warnings
+
+def test_search_issuer_queries_legal_name_and_aliases_and_deduplicates():
+    import json
+    from v36.clinical_trials import ClinicalTrialsClient
+    calls=[]
+    class Response:
+        def read(self,size=-1): return json.dumps({"studies":[_study_payload("NCT00000001")]}).encode()
+        def close(self): pass
+    def opener(request,timeout):
+        calls.append(request.full_url)
+        return Response()
+    issuer=Issuer("issuer-1","Example Therapeutics Inc","US",aliases=("Example Bio KK",))
+    studies,warnings,conflicts=ClinicalTrialsClient(opener=opener).search_issuer(issuer,page_size=10)
+    assert len(calls)==2
+    assert len(studies)==1
+    assert not warnings and not conflicts
+
+def test_match_trials_to_issuers_does_not_emit_no_match_noise():
+    from v36.clinical_trials import match_trials_to_issuers
+    issuer=Issuer("issuer-1","Unrelated Corporation","US")
+    result=match_trials_to_issuers((normalize_clinical_study(study()),),(issuer,))
+    assert result==()
