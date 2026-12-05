@@ -629,3 +629,26 @@ def test_profile_builder_rejects_invalid_clinical_enrichment_run_id(tmp_path, ru
             clinical_enrichment_run_id=run_id,
         )
     store.close()
+
+
+
+def test_profile_builder_rejects_untyped_biotech_assessment():
+    from v36.issuer_profile import build_issuer_profile
+    with pytest.raises(TypeError, match="BiotechCandidateAssessment"):
+        build_issuer_profile("issuer-1", "2026-12-05", object())
+
+
+@pytest.mark.parametrize("kwargs,expected", [
+    ({"clinical_studies": [object()]}, "ClinicalStudyLead"),
+    ({"sponsor_matches": [object()]}, "SponsorMatch"),
+    ({"source_coverage": [object()]}, "SourceCoverage"),
+    ({"financial_facts": [object()]}, "FinancialFact"),
+    ({"fx_rates": [object()]}, "FxRate"),
+    ({"financial_reconciliations": [object()]}, "FinancialFactResolution"),
+])
+def test_profile_builder_rejects_untyped_evidence_collections(kwargs, expected):
+    from v36.issuer_profile import build_issuer_profile
+    with pytest.raises(TypeError, match=expected):
+        build_issuer_profile(
+            "issuer-1", "2026-12-05", assessment(), **kwargs
+        )
