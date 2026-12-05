@@ -77,10 +77,22 @@ def derive_quarterly_cash_flows(facts: tuple[SecXbrlFact, ...]) -> tuple[Quarter
     ambiguous=set()
     for item in output:
         key=(item.concept,item.unit,item.start,item.end)
-        if key in unique and unique[key] != item:
-            ambiguous.add(key)
-        else:
+        if key in ambiguous:
+            continue
+        if key not in unique:
             unique[key]=item
+            continue
+        previous=unique[key]
+        if previous.value==item.value and previous.method==item.method:
+            unique[key]=QuarterlyCashFlowFact(
+                previous.value,previous.unit,previous.start,previous.end,previous.concept,
+                tuple(dict.fromkeys(previous.source_urls+item.source_urls)),
+                tuple(dict.fromkeys(previous.accession_numbers+item.accession_numbers)),
+                previous.method,
+            )
+        else:
+            ambiguous.add(key)
+            unique.pop(key,None)
     return tuple(sorted((value for key,value in unique.items() if key not in ambiguous),
                         key=lambda item:(item.end,item.start)))
 
