@@ -12,6 +12,8 @@ on:
       - "v36/inline_xbrl.py"
       - "v36/inline_financials.py"
       - "v36/inline_shares.py"
+      - "v36/warrant_table.py"
+      - "v36/tests/test_warrant_table.py"
       - "v36/tests/test_inline_financials.py"
       - "v36/tests/test_inline_shares.py"
       - "v36/tests/test_share_history.py"
