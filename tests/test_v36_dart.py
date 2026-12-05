@@ -227,7 +227,7 @@ def test_dart_client_rejects_invalid_runtime_configuration(kwargs):
 def test_dart_client_rejects_line_breaks_in_api_key():
     from v36.dart import DartClient
     with pytest.raises(ValueError, match="line breaks"):
-        DartClient("runtime-secret\\nsecond-line")
+        DartClient("runtime-secret\nsecond-line")
 
 
 def test_dart_filing_list_rejects_non_object_and_invalid_page_metadata():
