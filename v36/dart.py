@@ -115,14 +115,16 @@ class DartClient:
             raise ValueError("DART corporation archive exceeds configured size limit")
         try:
             with ZipFile(BytesIO(payload)) as archive:
-                if archive.testzip() is not None:
-                    raise ValueError("DART corporation archive failed CRC validation")
+                if sum(info.file_size for info in archive.infolist())>self.max_archive_bytes:
+                    raise ValueError("DART expanded archive exceeds configured size limit")
                 names=[name for name in archive.namelist() if name.upper().endswith("CORPCODE.XML")]
                 if len(names)!=1:
                     raise ValueError("DART archive must contain exactly one CORPCODE.xml file")
                 info=archive.getinfo(names[0])
                 if info.file_size>self.max_archive_bytes:
                     raise ValueError("DART XML member exceeds configured size limit")
+                if archive.testzip() is not None:
+                    raise ValueError("DART corporation archive failed CRC validation")
                 xml_bytes=archive.read(names[0])
         except BadZipFile as exc:
             raise ValueError("DART corporation response is not a valid ZIP archive") from exc
