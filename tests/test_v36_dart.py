@@ -268,3 +268,21 @@ def test_dart_filing_dates_must_be_canonical():
     client=DartClient("secret",opener=lambda *a,**k:None)
     with pytest.raises(ValueError,match="canonical"):
         client.list_filings("00123456","2026-1-1","2026-01-31")
+
+
+
+def test_dart_normalizer_does_not_promote_malformed_modify_date():
+    leads=normalize_dart_corporations({"list":[row(modify_date="2026-12-01")]})
+    assert len(leads)==1
+    assert leads[0].modify_date is None
+
+
+def test_dart_filing_list_rejects_missing_list_field():
+    import json
+    from v36.dart import DartClient
+    class Response:
+        def read(self,size=-1): return json.dumps({"status":"000"}).encode()
+        def close(self): pass
+    client=DartClient("secret",opener=lambda *a,**k:Response())
+    with pytest.raises(ValueError,match="list array"):
+        client.list_filings("00123456","2026-01-01","2026-01-31")
