@@ -432,3 +432,24 @@ def test_profile_reconciles_each_financial_reporting_period_independently(tmp_pa
     }
     assert all(item.status == "SINGLE_SOURCE" for item in profile.financial_reconciliations)
     store.close()
+
+
+
+def test_profile_with_no_financial_facts_ignores_stored_fx_rates(tmp_path):
+    from datetime import date
+    from decimal import Decimal
+    from v36.fx import FxRate
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profile_from_store
+
+    store = V36Store(tmp_path / "orphan-fx.sqlite")
+    store.save_fx_rate(FxRate(
+        "EUR", "USD", Decimal("1.10"), date(2025, 12, 31),
+        "Official FX", "https://fx.example/rates", date(2026, 1, 2), True,
+    ))
+    profile = build_issuer_profile_from_store(
+        store, "issuer-1", "2026-12-05", assessment()
+    )
+    assert profile.financial_conversions == ()
+    assert profile.reporting_currency is None
+    store.close()
