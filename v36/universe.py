@@ -12,6 +12,33 @@ class GlobalUniverseSnapshot:
     quarantined_issuer_ids: tuple[str,...]
     warnings: tuple[str,...]
 
+    def __post_init__(self):
+        if not isinstance(self.issuers, tuple) or any(
+            not isinstance(issuer, Issuer) for issuer in self.issuers
+        ):
+            raise TypeError("global universe issuers must be a tuple of Issuer records")
+        issuer_ids = [issuer.issuer_id for issuer in self.issuers]
+        if len(issuer_ids) != len(set(issuer_ids)):
+            raise ValueError("global universe issuer IDs must be unique")
+        if not isinstance(self.source_coverage, tuple) or any(
+            not isinstance(item, SourceCoverage) for item in self.source_coverage
+        ):
+            raise TypeError("global universe coverage must be a tuple of SourceCoverage records")
+        if not isinstance(self.quarantined_issuer_ids, tuple) or any(
+            not isinstance(item, str) or not item.strip()
+            for item in self.quarantined_issuer_ids
+        ):
+            raise TypeError("quarantined issuer IDs must be a tuple of non-empty strings")
+        if len(self.quarantined_issuer_ids) != len(set(self.quarantined_issuer_ids)):
+            raise ValueError("quarantined issuer IDs must be unique")
+        if set(issuer_ids).intersection(self.quarantined_issuer_ids):
+            raise ValueError("accepted issuers cannot also be quarantined")
+        if not isinstance(self.warnings, tuple) or any(
+            not isinstance(item, str) for item in self.warnings
+        ):
+            raise TypeError("global universe warnings must be a tuple of strings")
+
+
 def build_global_universe(batches: tuple[AdapterBatch,...]) -> GlobalUniverseSnapshot:
     grouped={}
     warnings=[]
