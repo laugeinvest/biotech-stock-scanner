@@ -27,6 +27,9 @@ class InlineFinancialSelectionTests(unittest.TestCase):
         self.assertEqual(result.restricted_cash_value, 500000)
         self.assertEqual(result.operating_cash_flow_value, -9128000)
         self.assertEqual(result.operating_period_months, 9)
+        self.assertAlmostEqual(result.estimated_runway_months, 3.93, places=2)
+        self.assertEqual(result.runway_status, "HISTORICAL_RUN_RATE_ESTIMATE_NOT_FORECAST")
+        self.assertIn("RUNWAY_USES_REPORTED_PERIOD_AVERAGE_BURN", result.warnings)
 
     def test_rejects_segment_only_cash_fact(self):
         segment = '<xbrldi:explicitMember dimension="issuer:SegmentAxis">issuer:ResearchMember</xbrldi:explicitMember>'
