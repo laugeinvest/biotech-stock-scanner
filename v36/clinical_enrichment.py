@@ -52,6 +52,10 @@ def enrich_issuers_with_clinical_trials(
         raise ValueError("max_pages_per_query must be a positive integer")
     if not isinstance(max_queries_per_issuer, int) or isinstance(max_queries_per_issuer, bool) or not 1 <= max_queries_per_issuer <= 50:
         raise ValueError("max_queries_per_issuer must be between 1 and 50")
+    if not isinstance(issuers, (tuple, list)):
+        raise TypeError("issuers must be a tuple or list of Issuer records")
+    if any(not isinstance(issuer, Issuer) for issuer in issuers):
+        raise TypeError("every clinical enrichment issuer must be an Issuer")
     if len({issuer.issuer_id for issuer in issuers}) != len(issuers):
         raise ValueError("issuer IDs must be unique within a clinical enrichment batch")
     if not callable(getattr(client, "search_issuer", None)):
@@ -73,6 +77,16 @@ def enrich_issuers_with_clinical_trials(
                 max_pages_per_query=max_pages_per_query,
                 max_queries=max_queries_per_issuer,
             )
+            if not isinstance(studies, (tuple, list)):
+                raise TypeError("client studies result must be a tuple or list")
+            if any(not isinstance(study, ClinicalStudyLead) for study in studies):
+                raise TypeError("client studies result must contain ClinicalStudyLead records")
+            if not isinstance(warnings, (tuple, list)) or any(not isinstance(item, str) for item in warnings):
+                raise TypeError("client warnings result must be a collection of strings")
+            if not isinstance(conflicted, (tuple, list, set)) or any(
+                not isinstance(item, str) or not item.strip() for item in conflicted
+            ):
+                raise TypeError("client conflicted IDs must be a collection of non-empty strings")
             conflicted_ids = set(conflicted)
             eligible = tuple(study for study in studies if study.nct_id not in conflicted_ids)
             matches = tuple(
