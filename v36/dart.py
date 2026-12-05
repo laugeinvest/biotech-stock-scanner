@@ -114,10 +114,14 @@ class DartClient:
     def __init__(self,api_key: str,timeout: int=30,opener=None,max_archive_bytes: int=25_000_000):
         if not isinstance(api_key,str) or not api_key.strip():
             raise ValueError("DART API key is required; provide it from a runtime secret")
-        if not isinstance(timeout,int) or timeout<=0:
+        if not isinstance(timeout,int) or isinstance(timeout,bool) or timeout<=0:
             raise ValueError("timeout must be a positive integer")
-        if not isinstance(max_archive_bytes,int) or max_archive_bytes<=0:
-            raise ValueError("max_archive_bytes must be positive")
+        if not isinstance(max_archive_bytes,int) or isinstance(max_archive_bytes,bool) or max_archive_bytes<=0:
+            raise ValueError("max_archive_bytes must be a positive integer")
+        if opener is not None and not callable(opener):
+            raise TypeError("DART opener must be callable")
+        if any(character in api_key for character in "\\r\\n"):
+            raise ValueError("DART API key must not contain line breaks")
         self.api_key=api_key.strip()
         self.timeout=timeout
         self.opener=opener
@@ -192,6 +196,8 @@ class DartClient:
             start=date.fromisoformat(start_date); end=date.fromisoformat(end_date)
         except (TypeError,ValueError) as exc:
             raise ValueError("DART filing dates must be ISO YYYY-MM-DD") from exc
+        if start.isoformat()!=start_date or end.isoformat()!=end_date:
+            raise ValueError("DART filing dates must be canonical YYYY-MM-DD")
         if end<start:
             raise ValueError("DART end date precedes start date")
         if (end-start).days>366:
@@ -221,6 +227,8 @@ class DartClient:
                 data=json.loads(payload)
             except (UnicodeDecodeError,json.JSONDecodeError) as exc:
                 raise ValueError("DART filing-list response is not valid JSON") from exc
+            if not isinstance(data,dict):
+                raise ValueError("DART filing-list response must be a JSON object")
             status=str(data.get("status",""))
             if status=="013":
                 break
@@ -246,12 +254,16 @@ class DartClient:
                 })
             total_pages=data.get("total_page")
             if total_pages is not None:
-                try:
-                    if page>=int(total_pages): break
-                except (TypeError,ValueError):
+                if isinstance(total_pages, bool) or not str(total_pages).isdigit():
                     raise ValueError("DART total_page is invalid")
+                total_pages=int(total_pages)
+                if total_pages < 0:
+                    raise ValueError("DART total_page is invalid")
+                if page>=total_pages: break
             elif len(rows)<page_size:
                 break
+        if total_pages is not None and total_pages > max_pages:
+            raise RuntimeError("DART filing pagination page limit reached; results may be incomplete")
         return tuple(results)
 
 
