@@ -14,6 +14,8 @@ class AdapterBatch:
     source_url: str
     issuers: tuple[Issuer, ...]
     warnings: tuple[str, ...] = ()
+    discovered_records: int | None = None
+    rejected_records: int = 0
 
     def __post_init__(self):
         if not isinstance(self.source_name, str) or not self.source_name.strip():
@@ -37,6 +39,16 @@ class AdapterBatch:
         ids=[issuer.issuer_id for issuer in self.issuers]
         if len(ids) != len(set(ids)):
             raise ValueError("adapter batch contains duplicate issuer IDs")
+        if (not isinstance(self.rejected_records, int)
+                or isinstance(self.rejected_records, bool) or self.rejected_records < 0):
+            raise ValueError("adapter rejected_records must be a non-negative integer")
+        discovered = self.discovered_records
+        if discovered is None:
+            discovered = len(self.issuers) + self.rejected_records
+            object.__setattr__(self, "discovered_records", discovered)
+        if (not isinstance(discovered, int) or isinstance(discovered, bool)
+                or discovered < len(self.issuers) + self.rejected_records):
+            raise ValueError("adapter discovered_records must cover accepted and rejected records")
 
 
 class MarketAdapter(Protocol):
