@@ -65,3 +65,37 @@ class SecEdgarClientTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_selects_latest_periodic_filing_and_primary_document(self):
+        submissions = {"filings": {"recent": {
+            "form": ["10-Q", "8-K", "10-Q"],
+            "filingDate": ["2026-08-10", "2026-11-15", "2026-11-12"],
+            "accessionNumber": ["0001831868-26-000010", "0001831868-26-000020", "0001831868-26-000030"],
+            "primaryDocument": ["older.htm", "event.htm", "latest.htm"],
+            "reportDate": ["2026-06-30", "2026-11-15", "2026-09-30"],
+        }}}
+        record = SecEdgarClient.latest_periodic_filing_record(submissions)
+        self.assertEqual(record["primary_document"], "latest.htm")
+        self.assertEqual(record["form"], "10-Q")
+
+    def test_builds_sec_archive_document_url_safely(self):
+        client = SecEdgarClient("V36 Research Scanner contact@example.org",
+                                session=Mock(), min_interval_seconds=0)
+        url = client.filing_document_url("1831868", "0001831868-26-000030", "latest.htm")
+        self.assertEqual(url, "https://www.sec.gov/Archives/edgar/data/1831868/000183186826000030/latest.htm")
+        with self.assertRaises(ValueError):
+            client.filing_document_url("1831868", "0001831868-26-000030", "../evil.htm")
+
+    def test_downloads_latest_primary_document(self):
+        session = Mock()
+        session.headers = {}
+        response = FakeResponse(payload={})
+        response.text = "<html>Inline XBRL filing</html>"
+        session.get.return_value = response
+        client = SecEdgarClient("V36 Research Scanner contact@example.org",
+                                session=session, min_interval_seconds=0)
+        filing = {"accession": "0001831868-26-000030", "primary_document": "latest.htm"}
+        body = client.filing_document("1831868", filing)
+        self.assertIn("Inline XBRL", body)
+        self.assertIn("/000183186826000030/latest.htm", session.get.call_args.args[0])
