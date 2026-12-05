@@ -8,6 +8,8 @@ from .sec_financial_history import SecRunwayEstimate
 from .sec_debt import DebtPosition
 from .sec_share_count import ShareCountPosition
 from .dilution import DilutionSummary
+from .models import FinancialFact
+from .fx import FxRate,FxConversion,convert_financial_facts
 
 @dataclass(frozen=True)
 class ClinicalTrialLink:
@@ -26,6 +28,8 @@ class IssuerProfile:
     dilution_summary: DilutionSummary | None
     source_coverage: tuple[SourceCoverage,...]
     warnings: tuple[str,...]
+    reporting_currency: str | None = None
+    financial_conversions: tuple[FxConversion,...] = ()
 
 def build_issuer_profile(issuer_id: str, as_of: str,
                          biotech_assessment: BiotechCandidateAssessment,
@@ -35,11 +39,20 @@ def build_issuer_profile(issuer_id: str, as_of: str,
                          debt_position: DebtPosition | None=None,
                          share_count_position: ShareCountPosition | None=None,
                          dilution_summary: DilutionSummary | None=None,
-                         source_coverage: tuple[SourceCoverage,...]=()) -> IssuerProfile:
+                         source_coverage: tuple[SourceCoverage,...]=(),
+                         financial_facts: tuple[FinancialFact,...]=(),
+                         fx_rates: tuple[FxRate,...]=(),
+                         reporting_currency: str | None=None) -> IssuerProfile:
     if not issuer_id.strip() or not as_of.strip():
         raise ValueError("issuer ID and profile as-of date are required")
     if biotech_assessment.issuer_id!=issuer_id:
         raise ValueError("biotech assessment belongs to a different issuer")
+    if reporting_currency is not None:
+        conversions=convert_financial_facts(financial_facts,fx_rates,reporting_currency)
+    elif financial_facts or fx_rates:
+        raise ValueError("reporting_currency is required when financial facts or FX rates are supplied")
+    else:
+        conversions=()
     studies_by_id={}
     conflicted_studies=set()
     warnings=[]
@@ -78,6 +91,11 @@ def build_issuer_profile(issuer_id: str, as_of: str,
     for link in links:
         warnings.append(f"Clinical trial {link.study.nct_id} sponsor attribution is {link.sponsor_match.status}; manual entity verification required")
 
+    for conversion in conversions:
+        if conversion.status not in {"UNCHANGED","CONVERTED_UNVERIFIED"}:
+            warnings.append(f"Financial fact {conversion.original_fact.unit} conversion status: {conversion.status}")
+        elif conversion.status=="CONVERTED_UNVERIFIED":
+            warnings.append("Financial amounts include dated FX conversions; converted values remain unverified")
     for source in source_coverage:
         if source.state in {"FAILED","NOT_CONFIGURED","NOT_RUN"}:
             warnings.append(f"Source {source.source_name} status is {source.state} for {source.market}")
@@ -89,4 +107,5 @@ def build_issuer_profile(issuer_id: str, as_of: str,
     if share_count_position is not None and share_count_position.status!="CANDIDATE":
         warnings.append(f"Share-count position requires review: {share_count_position.status}")
     return IssuerProfile(issuer_id,as_of,biotech_assessment,links,runway,debt_position,
-        share_count_position,dilution_summary,source_coverage,tuple(dict.fromkeys(warnings)))
+        share_count_position,dilution_summary,source_coverage,tuple(dict.fromkeys(warnings)),
+        reporting_currency,conversions)
