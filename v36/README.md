@@ -29,3 +29,10 @@ From repository root: python -m unittest discover -s v36/tests -v
 - Forecast evaluation refuses mismatched input lengths and non-finite probabilities/returns.
 - Directional accuracy excludes NEUTRAL predictions from its denominator; this is reported as a metric limitation, not treated as a correct call.
 - These safeguards improve data integrity but do not validate predictive performance or calibrate probabilities.
+
+
+## Japan EDINET discovery slice
+- `v36.edinet` normalizes already-retrieved official EDINET API v2 document-list metadata into provenance-linked filing leads.
+- Stable filer identity uses the EDINET code where available; a validated Japanese corporate number is only a fallback.
+- EDINET filers are not assumed to be listed or biotech. Exchange/security matching and biotech classification remain separate verification steps.
+- This is a payload normalizer, not a scheduled API crawler or an automatic EDINET API-key setup.
