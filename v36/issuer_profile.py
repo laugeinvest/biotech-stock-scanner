@@ -255,6 +255,14 @@ def build_issuer_profiles_from_store(
     """
     from .biotech_candidates import assess_biotech_candidate
 
+    if not isinstance(as_of, str) or not as_of.strip():
+        raise ValueError("profile as-of date is required")
+    try:
+        parsed_as_of = date.fromisoformat(as_of)
+    except ValueError as exc:
+        raise ValueError("profile as-of date must be an ISO calendar date") from exc
+    if parsed_as_of.isoformat() != as_of:
+        raise ValueError("profile as-of date must use canonical YYYY-MM-DD format")
     if isinstance(issuer_ids, (str, bytes)):
         raise TypeError("issuer_ids must be a collection of issuer ID strings, not one string")
     try:
