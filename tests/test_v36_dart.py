@@ -154,3 +154,20 @@ def test_dart_filing_list_rejects_invalid_codes_dates_and_unbounded_ranges():
     with pytest.raises(ValueError): client.list_filings("bad","2026-01-01","2026-01-31")
     with pytest.raises(ValueError): client.list_filings("00123456","2026-02-01","2026-01-01")
     with pytest.raises(ValueError): client.list_filings("00123456","2024-01-01","2026-01-01")
+
+
+def test_dart_download_filing_document_validates_receipt_and_zip():
+    from v36.dart import DartClient
+    from io import BytesIO
+    from zipfile import ZipFile
+    output=BytesIO()
+    with ZipFile(output,"w") as archive: archive.writestr("document.xml",b"<report/>")
+    payload=output.getvalue()
+    class Response:
+        def read(self,size=-1): return payload
+        def close(self): pass
+    seen=[]
+    client=DartClient("secret",opener=lambda request,timeout:(seen.append(request.full_url) or Response()))
+    assert client.download_filing_document("20261205000001")==payload
+    assert "rcept_no=20261205000001" in seen[0]
+    with pytest.raises(ValueError): client.download_filing_document("../bad")
