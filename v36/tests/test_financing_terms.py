@@ -18,6 +18,17 @@ class FinancingTermClueTests(unittest.TestCase):
         self.assertTrue(any("remaining for future offerings" in item.lifecycle_clues for item in atm))
         self.assertTrue(all(item.status == "REQUIRES_PRIMARY_EXHIBIT_AND_SUBSEQUENT_FILING_REVIEW" for item in atm))
 
+    def test_does_not_attach_distant_unrelated_amount_to_financing_anchor(self):
+        text = (
+            "ATM Agreement was entered into. "
+            + ("General business discussion. " * 80)
+            + "The company reported $900.0 million in total assets."
+        )
+        clues = extract_financing_term_clues(text, window_chars=200)
+        atm = [item for item in clues if item.category == "ATM"]
+        self.assertTrue(atm)
+        self.assertTrue(all(item.amount_text is None for item in atm))
+
     def test_detects_termination_but_does_not_assert_current_status(self):
         text = "The sales agreement was terminated effective November 4, 2026."
         clues = extract_financing_term_clues(text)
