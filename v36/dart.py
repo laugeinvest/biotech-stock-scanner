@@ -60,8 +60,11 @@ def normalize_dart_corporations(payload: dict) -> tuple[DartCorporationLead,...]
         stock_code=str(stock).strip() if stock is not None and str(stock).strip() else None
         if stock_code and (len(stock_code)!=6 or not stock_code.isdigit()):
             stock_code=None
+        modify_date=str(row.get("modify_date") or "").strip() or None
+        if modify_date and not re.fullmatch(r"\\d{8}",modify_date):
+            modify_date=None
         leads.append(DartCorporationLead(corp_code,corp_name,stock_code,
-            str(row.get("modify_date") or "") or None,
+            modify_date,
             f"https://opendart.fss.or.kr/api/company.json?corp_code={corp_code}"))
     return tuple(leads)
 
@@ -235,9 +238,9 @@ class DartClient:
                 break
             if status!="000":
                 raise ValueError(f"DART filing-list API error {status}: {data.get('message','')}")
-            rows=data.get("list") or []
-            if not isinstance(rows,list):
-                raise ValueError("DART filing list must be an array")
+            if "list" not in data or not isinstance(data["list"], list):
+                raise ValueError("DART filing response must contain a list array")
+            rows=data["list"]
             if not rows:
                 break
             for row in rows:
