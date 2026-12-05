@@ -50,3 +50,27 @@ def test_listing_directory_emits_typed_isin_identifier_when_present():
 def test_listing_directory_does_not_invent_isin():
     from v36.listing_directory import listing_directory_identifiers
     assert listing_directory_identifiers((record(),),"AU")==()
+
+
+def test_parses_exchange_csv_with_explicit_provider_field_map():
+    from v36.listing_directory import parse_listing_directory_csv
+    payload=b"CompanyID,Name,Code,Market,Country,Currency,ISIN,Primary\\n001,Example Bio,EXB,XASX,AU,AUD,AU000000EXB1,yes\\n"
+    mapping={"issuer_source_id":"CompanyID","legal_name":"Name","ticker":"Code",
+        "exchange_mic":"Market","country":"Country","currency":"Currency","isin":"ISIN","is_primary":"Primary"}
+    records=parse_listing_directory_csv(payload,mapping,"https://www.asx.com.au/directory.csv")
+    assert len(records)==1
+    assert records[0].ticker=="EXB"
+    assert records[0].is_primary is True
+
+def test_listing_csv_rejects_missing_required_mapping():
+    from v36.listing_directory import parse_listing_directory_csv
+    with pytest.raises(ValueError):
+        parse_listing_directory_csv(b"Name\\nBio\\n",{"legal_name":"Name"},"https://example.org/file.csv")
+
+def test_listing_csv_rejects_invalid_primary_flag():
+    from v36.listing_directory import parse_listing_directory_csv
+    mapping={"issuer_source_id":"id","legal_name":"name","ticker":"ticker","exchange_mic":"mic",
+        "country":"country","currency":"currency","is_primary":"primary"}
+    with pytest.raises(ValueError):
+        parse_listing_directory_csv(b"id,name,ticker,mic,country,currency,primary\\n1,Bio,BIO,XASX,AU,AUD,maybe\\n",
+            mapping,"https://example.org/file.csv")
