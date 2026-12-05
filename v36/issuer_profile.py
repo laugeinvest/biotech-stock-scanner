@@ -213,7 +213,23 @@ def build_issuer_profile_from_store(
         )
         for concept, period_end in concept_periods
     )
-    fx_rates = store.load_fx_rates() if financial_facts else ()
+    target_currency = reporting_currency
+    if target_currency is None and financial_facts:
+        currencies = {fact.currency for fact in financial_facts}
+        if len(currencies) == 1:
+            target_currency = next(iter(currencies))
+    fx_rates = ()
+    if financial_facts and target_currency is not None:
+        required_fx_pairs = sorted({
+            (fact.currency, target_currency, fact.period_end.isoformat())
+            for fact in financial_facts if fact.currency != target_currency
+        })
+        loaded_rates = []
+        for base_currency, quote_currency, effective_date in required_fx_pairs:
+            loaded_rates.extend(store.load_fx_rates(
+                base_currency, quote_currency, effective_date
+            ))
+        fx_rates = tuple(loaded_rates)
     if clinical_enrichment is not None and clinical_enrichment_run_id is not None:
         raise ValueError("supply clinical_enrichment or clinical_enrichment_run_id, not both")
     if clinical_enrichment_run_id is not None and (
@@ -258,7 +274,7 @@ def build_issuer_profile_from_store(
         source_coverage=source_coverage,
         financial_facts=financial_facts,
         fx_rates=fx_rates,
-        reporting_currency=(reporting_currency if reporting_currency is not None else (financial_facts[0].currency if financial_facts and len({fact.currency for fact in financial_facts}) == 1 else None)),
+        reporting_currency=target_currency,
         financial_reconciliations=reconciliations,
     )
 
