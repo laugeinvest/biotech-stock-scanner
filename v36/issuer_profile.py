@@ -289,11 +289,13 @@ def build_and_store_issuer_profiles(
         reporting_currency_by_issuer=reporting_currency_by_issuer,
         source_coverage_by_issuer=source_coverage_by_issuer,
     )
-    save_profile = getattr(store, "save_issuer_profile", None)
-    if not callable(save_profile):
-        raise TypeError("store must provide save_issuer_profile")
-    # Assemble every profile before writing any snapshot, so validation failures
-    # cannot leave a partially built batch in persistent storage.
-    for profile in profiles:
-        save_profile(profile)
+    save_profiles = getattr(store, "save_issuer_profiles", None)
+    if callable(save_profiles):
+        save_profiles(profiles)
+    else:
+        save_profile = getattr(store, "save_issuer_profile", None)
+        if not callable(save_profile):
+            raise TypeError("store must provide save_issuer_profiles or save_issuer_profile")
+        for profile in profiles:
+            save_profile(profile)
     return profiles
