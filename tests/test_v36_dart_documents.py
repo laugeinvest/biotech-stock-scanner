@@ -36,7 +36,7 @@ def test_dart_parser_preserves_receipt_and_member_provenance():
       <context id="c1"><entity><identifier scheme="https://example.test">1</identifier></entity>
         <period><instant>2026-09-30</instant></period></context>
       <unit id="KRW"><measure>iso4217:KRW</measure></unit>
-      <cash contextRef="c1" unitRef="KRW">12345</cash>
+      <example:cash xmlns:example="urn:example:taxonomy" contextRef="c1" unitRef="KRW">12345</example:cash>
     </xbrl>"""
     parsed = parse_dart_xbrl_members(
         {"reports/main.xbrl": xml}, "20261205000001"
