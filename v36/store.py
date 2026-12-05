@@ -1,6 +1,10 @@
 """SQLite persistence for V36 cards, signals, forecasts and outcomes."""
 import json, sqlite3, hashlib
 from pathlib import Path
+from dataclasses import fields, is_dataclass
+from datetime import date, datetime
+from decimal import Decimal
+from enum import Enum
 from .models import IntelligenceCard, stable_signal_id
 from .learning import ForecastRecord, OutcomeRecord
 from .coverage import SourceCoverage
@@ -12,9 +16,30 @@ CREATE TABLE IF NOT EXISTS signals(signal_id TEXT PRIMARY KEY,card_id TEXT NOT N
 CREATE TABLE IF NOT EXISTS forecasts(forecast_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,ticker TEXT NOT NULL,created_on TEXT NOT NULL,horizon_days INTEGER NOT NULL,predicted_direction TEXT NOT NULL,predicted_probability_up REAL NOT NULL,methodology_version TEXT NOT NULL,price_at_creation REAL);
 CREATE TABLE IF NOT EXISTS outcomes(forecast_id TEXT PRIMARY KEY REFERENCES forecasts(forecast_id),measured_on TEXT NOT NULL,price_at_horizon REAL NOT NULL,total_return REAL NOT NULL,outcome_up INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS source_coverage(coverage_id TEXT PRIMARY KEY,source_name TEXT NOT NULL,market TEXT NOT NULL,state TEXT NOT NULL,retrieved_at TEXT,discovered_records INTEGER NOT NULL,accepted_issuers INTEGER NOT NULL,rejected_records INTEGER NOT NULL,expected_universe INTEGER,warnings_json TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS issuer_profiles(profile_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,as_of TEXT NOT NULL,payload_json TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS idx_profiles_issuer_date ON issuer_profiles(issuer_id,as_of);
 CREATE INDEX IF NOT EXISTS idx_cards_issuer_date ON intelligence_cards(issuer_id,as_of);
 CREATE INDEX IF NOT EXISTS idx_forecasts_created ON forecasts(created_on,methodology_version);
 """
+def _json_value(value):
+    """Convert typed profile data to deterministic, loss-explicit JSON primitives."""
+    if is_dataclass(value):
+        return {field.name:_json_value(getattr(value,field.name)) for field in fields(value)}
+    if isinstance(value,dict):
+        return {str(key):_json_value(item) for key,item in value.items()}
+    if isinstance(value,(tuple,list)):
+        return [_json_value(item) for item in value]
+    if isinstance(value,Enum):
+        return value.value
+    if isinstance(value,(datetime,date)):
+        return value.isoformat()
+    if isinstance(value,Decimal):
+        return str(value)
+    if value is None or isinstance(value,(str,int,float,bool)):
+        return value
+    raise TypeError(f"unsupported profile serialization type: {type(value).__name__}")
+
+
 class V36Store:
     def __init__(self,path: str | Path):
         self.db=sqlite3.connect(str(path))
@@ -62,6 +87,37 @@ class V36Store:
                 outcome_up=excluded.outcome_up""",
                 (o.forecast_id,o.measured_on.isoformat(),o.price_at_horizon,o.total_return,int(o.outcome_up)))
 
+
+    def save_issuer_profile(self,profile):
+        """Persist a complete issuer-profile snapshot without dropping evidence fields."""
+        if not getattr(profile,"issuer_id",None) or not getattr(profile,"as_of",None):
+            raise ValueError("issuer profile requires issuer_id and as_of")
+        payload=_json_value(profile)
+        payload_json=json.dumps(payload,sort_keys=True,separators=(",",":"),allow_nan=False)
+        profile_id=hashlib.sha256(
+            f"{profile.issuer_id}|{profile.as_of}|{payload_json}".encode("utf-8")
+        ).hexdigest()
+        with self.db:
+            self.db.execute("""INSERT INTO issuer_profiles(profile_id,issuer_id,as_of,payload_json)
+                VALUES (?,?,?,?) ON CONFLICT(profile_id) DO NOTHING""",
+                (profile_id,profile.issuer_id,profile.as_of,payload_json))
+        return profile_id
+
+    def issuer_profile_rows(self,issuer_id: str | None=None):
+        sql="SELECT profile_id,issuer_id,as_of,payload_json,created_at FROM issuer_profiles"
+        args=()
+        if issuer_id is not None:
+            sql+=" WHERE issuer_id=?"
+            args=(issuer_id,)
+        sql+=" ORDER BY as_of,created_at,profile_id"
+        cur=self.db.execute(sql,args)
+        names=[item[0] for item in cur.description]
+        rows=[]
+        for row in cur.fetchall():
+            item=dict(zip(names,row))
+            item["payload"]=json.loads(item.pop("payload_json"))
+            rows.append(item)
+        return rows
 
     def save_coverage(self,coverage: SourceCoverage):
         timestamp=coverage.retrieved_at.isoformat() if coverage.retrieved_at else None
