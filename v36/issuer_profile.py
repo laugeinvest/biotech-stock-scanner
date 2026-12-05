@@ -262,3 +262,38 @@ def build_issuer_profiles_from_store(
             source_coverage=tuple(coverage_map.get(issuer_id, ())),
         ))
     return tuple(profiles)
+
+
+
+def build_and_store_issuer_profiles(
+    universe,
+    store,
+    as_of: str,
+    *,
+    biotech_assessments=None,
+    clinical_enrichment=None,
+    reporting_currency_by_issuer=None,
+    source_coverage_by_issuer=None,
+) -> tuple[IssuerProfile, ...]:
+    """Build and persist one profile per issuer in a global universe snapshot."""
+    issuers = getattr(universe, "issuers", None)
+    if issuers is None:
+        raise TypeError("universe must expose an issuers collection")
+    issuer_ids = tuple(issuer.issuer_id for issuer in issuers)
+    profiles = build_issuer_profiles_from_store(
+        store,
+        issuer_ids,
+        as_of,
+        biotech_assessments=biotech_assessments,
+        clinical_enrichment=clinical_enrichment,
+        reporting_currency_by_issuer=reporting_currency_by_issuer,
+        source_coverage_by_issuer=source_coverage_by_issuer,
+    )
+    save_profile = getattr(store, "save_issuer_profile", None)
+    if not callable(save_profile):
+        raise TypeError("store must provide save_issuer_profile")
+    # Assemble every profile before writing any snapshot, so validation failures
+    # cannot leave a partially built batch in persistent storage.
+    for profile in profiles:
+        save_profile(profile)
+    return profiles
