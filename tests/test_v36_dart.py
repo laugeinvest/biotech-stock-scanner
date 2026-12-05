@@ -104,3 +104,16 @@ def test_dart_client_returns_standard_adapter_batch():
     assert batch.market=="KR"
     assert batch.source_name=="South Korea DART Open API"
     assert batch.issuers[0].issuer_id=="dart:00123456"
+
+def test_dart_client_rejects_expanded_zip_beyond_limit():
+    from io import BytesIO
+    from zipfile import ZipFile
+    from v36.dart import DartClient
+    output=BytesIO()
+    with ZipFile(output,"w") as archive:
+        archive.writestr("CORPCODE.xml",b"x"*1000)
+    class Response:
+        def read(self,size=-1): return output.getvalue()
+        def close(self): pass
+    with pytest.raises(ValueError):
+        DartClient("runtime-secret",opener=lambda *a,**k:Response(),max_archive_bytes=100).fetch_corporations()
