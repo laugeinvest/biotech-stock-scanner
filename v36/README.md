@@ -310,3 +310,4 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Profile generation from a global universe requires canonical `Issuer` model instances, not arbitrary objects that merely expose an `issuer_id` attribute.
 - Financial fact ingestion supports an atomic batch API for canonical concept/fact pairs. It validates the complete batch before writing, rejects duplicate observations inside a batch, and reports only newly inserted rows on idempotent reruns.
 - Dated FX evidence has the same atomic batch-ingestion contract: typed rates are validated as a complete batch, duplicate rows are rejected, and reruns report only newly inserted observations.
+- Profile assembly now queries FX storage only for the issuer's required source-currency/reporting-currency pairs and exact financial period-end dates. It no longer loads the entire global FX table for each issuer.
