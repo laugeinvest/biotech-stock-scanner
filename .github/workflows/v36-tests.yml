@@ -1,0 +1,24 @@
+name: V36 isolated engine tests
+on:
+  push:
+    branches: [v36-super-intelligence, v36-global-engine]
+    paths:
+      - 'v36/**'
+      - 'tests/test_v36_*.py'
+      - 'requirements-v36.txt'
+      - '.github/workflows/v36-tests.yml'
+  pull_request:
+    branches: [v36-super-intelligence, v36-global-engine]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip pytest
+      - run: python -m pytest -q tests/test_v36_*.py
