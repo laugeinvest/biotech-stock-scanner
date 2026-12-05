@@ -130,3 +130,14 @@ configuration. These tests validate client behavior, not live SEC service availa
 SEC regression checkpoint: accession and older-history filename validators were corrected after CI exposed over-escaped patterns. The next full V36 run is the release gate for this change.
 
 The SEC submissions client can now fetch a validated older-history shard on demand and normalize its filing rows with provenance-preserving archive URLs. This remains a per-shard operation; callers must explicitly choose which history files to retrieve.
+
+
+### SEC multi-period cash-flow normalization (V36)
+
+A period-aware helper now derives discrete quarterly operating cash flow from compatible
+SEC XBRL facts. It accepts a reported discrete quarter or subtracts a prior cumulative
+fact with the same fiscal-period start, taxonomy, concept and unit (including Q4 as annual
+less nine-month cumulative cash flow). It preserves source URLs, accession numbers and
+the derivation method. Conflicting duplicate periods and mismatched fiscal starts/units
+are omitted rather than guessed. This helper does not yet convert currencies, validate
+issuer-specific accounting policy, or independently certify the underlying filing facts.
