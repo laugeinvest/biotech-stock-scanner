@@ -111,6 +111,27 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
                         )
                     except LookupError as exc:
                         print(f"V36_WARRANT_HISTORY_GAP {name}: {exc}")
+            from v36.warrant_events import find_warrant_event_candidates
+            latest_filing_url = self.client.filing_document_url(
+                cik, latest_filing["accession"], latest_filing["primary_document"]
+            )
+            warrant_events = find_warrant_event_candidates(
+                primary_document, source_url=latest_filing_url
+            )
+            for event in warrant_events:
+                print(
+                    f"V36_WARRANT_EVENT_CANDIDATE {name} "
+                    f"event={event.event_type} phrase={event.matched_phrase!r} "
+                    f"quantity={event.quantity_text!r} "
+                    f"status={event.status} source={event.source_url} "
+                    f"excerpt={event.excerpt!r}"
+                )
+            print(
+                f"V36_WARRANT_EVENT_SUMMARY {name} "
+                f"candidate_count={len(warrant_events)} "
+                f"event_types={sorted({event.event_type for event in warrant_events})} "
+                f"status=REVIEW_REQUIRED_NOT_ROLLFORWARD_INPUT"
+            )
             inline_fact_markers = primary_document.lower().count("<ix:nonfraction")
             from v36.inline_xbrl import parse_inline_xbrl
             inline_doc = parse_inline_xbrl(primary_document)
