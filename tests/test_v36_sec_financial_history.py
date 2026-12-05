@@ -60,3 +60,34 @@ def test_quality_checks_are_empty_for_minimal_noncontradictory_history():
     result=build_sec_financial_history((fact("CashAndCashEquivalentsAtCarryingValue","100","2026-09-30"),))
     # Missing metrics are already represented as coverage warnings, not contradictory-data flags.
     assert financial_history_quality_checks(result)==()
+
+
+def test_runway_requires_four_contiguous_quarters_and_marks_estimate_unverified():
+    from v36.sec_financial_history import estimate_sec_cash_runway
+    rows=(
+        fact("CashAndCashEquivalentsAtCarryingValue","120","2026-09-30",None,"cash"),
+        fact("NetCashProvidedByUsedInOperatingActivities","-30","2025-12-31","2025-10-01","q4-25"),
+        fact("NetCashProvidedByUsedInOperatingActivities","-30","2026-03-31","2026-01-01","q1-26"),
+        fact("NetCashProvidedByUsedInOperatingActivities","-30","2026-06-30","2026-04-01","q2-26"),
+        fact("NetCashProvidedByUsedInOperatingActivities","-30","2026-09-30","2026-07-01","q3-26"),
+    )
+    history=build_sec_financial_history(rows)
+    result=estimate_sec_cash_runway(history)
+    assert result.status=="ESTIMATED_UNVERIFIED"
+    assert result.months==Decimal("12.0")
+    assert result.quarters_used==4
+
+def test_runway_refuses_gapped_or_insufficient_quarter_history():
+    from v36.sec_financial_history import estimate_sec_cash_runway
+    rows=(fact("CashAndCashEquivalentsAtCarryingValue","120","2026-09-30",None,"cash"),
+          fact("NetCashProvidedByUsedInOperatingActivities","-30","2026-03-31","2026-01-01","q1"),
+          fact("NetCashProvidedByUsedInOperatingActivities","-30","2026-09-30","2026-07-01","q3"))
+    result=estimate_sec_cash_runway(build_sec_financial_history(rows))
+    assert result.status=="INSUFFICIENT_HISTORY"
+
+def test_runway_flags_cash_flow_after_cash_balance_date():
+    from v36.sec_financial_history import estimate_sec_cash_runway
+    rows=(fact("CashAndCashEquivalentsAtCarryingValue","120","2026-06-30",None,"cash"),
+          fact("NetCashProvidedByUsedInOperatingActivities","-30","2026-09-30","2026-07-01","q3"))
+    result=estimate_sec_cash_runway(build_sec_financial_history(rows))
+    assert result.status=="INCOMPARABLE"
