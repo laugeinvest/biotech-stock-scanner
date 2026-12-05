@@ -151,3 +151,48 @@ class ClinicalTrialsClient:
             seen_tokens.add(next_token)
             token=next_token
         return tuple(leads)
+
+
+def match_trial_to_issuer_names(issuer: Issuer,study: ClinicalStudyLead) -> SponsorMatch:
+    """Compare sponsor with legal name and declared aliases; always a review lead."""
+    names=tuple(dict.fromkeys((issuer.legal_name,*issuer.aliases)))
+    matches=[]
+    for name in names:
+        candidate=Issuer(issuer.issuer_id,name,issuer.domicile)
+        matches.append(match_trial_sponsor(candidate,study))
+    best=max(matches,key=lambda item:item.similarity)
+    tied=[item for item in matches if item.similarity==best.similarity]
+    if len(tied)>1 and best.similarity>0:
+        return SponsorMatch(issuer.issuer_id,study.nct_id,"AMBIGUOUS_ALIAS_REVIEW",
+            best.similarity,"Multiple issuer legal-name/alias candidates tie; verify entity relationship")
+    return best
+
+
+def match_trials_to_issuers(studies: tuple[ClinicalStudyLead,...],
+                            issuers: tuple[Issuer,...]) -> tuple[SponsorMatch,...]:
+    """Return review-only sponsor leads; never auto-confirm subsidiary relationships."""
+    results=[]
+    for study in studies:
+        for issuer in issuers:
+            match=match_trial_to_issuer_names(issuer,study)
+            if match.status!="NO_MATCH":
+                results.append(match)
+    return tuple(sorted(results,key=lambda item:(item.issuer_id,item.nct_id)))
+
+
+def deduplicate_clinical_studies(studies: tuple[ClinicalStudyLead,...]):
+    """Deduplicate identical NCT records and quarantine conflicting duplicates."""
+    by_id={}
+    conflicted=set()
+    warnings=[]
+    for study in studies:
+        if study.nct_id in conflicted:
+            continue
+        previous=by_id.get(study.nct_id)
+        if previous is not None and previous!=study:
+            by_id.pop(study.nct_id,None)
+            conflicted.add(study.nct_id)
+            warnings.append(f"Conflicting ClinicalTrials.gov records for {study.nct_id}; quarantined")
+        elif previous is None:
+            by_id[study.nct_id]=study
+    return tuple(by_id[key] for key in sorted(by_id)),tuple(warnings),tuple(sorted(conflicted))
