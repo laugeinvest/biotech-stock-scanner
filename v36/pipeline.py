@@ -14,6 +14,7 @@ from typing import Any
 
 from v36.classification import SectorSignal
 from v36.dilution import DilutionInstrument, calculate_dilution
+from v36.financials import CashRunwayInput, calculate_cash_runway
 from v36.profile import EvidenceItem, IssuerResearchProfile, build_issuer_profile
 from v36.trials import IssuerTrialProfile, TrialSponsorRecord, link_trial_sponsors
 
@@ -92,6 +93,7 @@ def run_universe_scan(payload: dict[str, Any], as_of: date) -> dict[str, Any]:
 
     profiles: list[IssuerResearchProfile] = []
     dilution_by_issuer: dict[str, dict[str, Any]] = {}
+    cash_runway_by_issuer: dict[str, dict[str, Any]] = {}
     for issuer in issuers:
         raw = by_id[issuer.issuer_id]
         sector_raw = raw.get("sector_signals", [])
@@ -117,6 +119,18 @@ def run_universe_scan(payload: dict[str, Any], as_of: date) -> dict[str, Any]:
             research_readiness=base.research_readiness,
             warnings=tuple(dict.fromkeys(warnings)),
         ))
+
+        if "cash_runway" in raw:
+            cash_raw = raw["cash_runway"]
+            if not isinstance(cash_raw, dict):
+                raise ValueError(f"cash_runway must be an object for {issuer.issuer_id}")
+            cash_values = dict(cash_raw)
+            cash_date = cash_values.get("cash_as_of")
+            if isinstance(cash_date, str):
+                cash_values["cash_as_of"] = date.fromisoformat(cash_date)
+            runway_input = CashRunwayInput(**cash_values)
+            runway = calculate_cash_runway(runway_input, as_of)
+            cash_runway_by_issuer[issuer.issuer_id] = asdict(runway)
 
         if "basic_shares" in raw:
             instruments_raw = raw.get("dilution_instruments", [])
@@ -156,6 +170,7 @@ def run_universe_scan(payload: dict[str, Any], as_of: date) -> dict[str, Any]:
         "trial_link_status_counts": dict(sorted(trial_counts.items())),
         "profiles": [_profile_dict(x) for x in profiles],
         "dilution": dilution_by_issuer,
+        "cash_runway": cash_runway_by_issuer,
         "unassigned_or_ambiguous_trials": [
             asdict(x) for x in global_trial_links if x.issuer_id is None
         ],
