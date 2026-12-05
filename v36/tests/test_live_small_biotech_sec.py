@@ -122,7 +122,7 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
                 print(
                     f"V36_WARRANT_EVENT_CANDIDATE {name} "
                     f"event={event.event_type} phrase={event.matched_phrase!r} "
-                    f"quantity={event.quantity_text!r} "
+                    f"quantity={event.quantity_text!r} polarity={event.polarity} "
                     f"status={event.status} source={event.source_url} "
                     f"excerpt={event.excerpt!r}"
                 )
@@ -130,6 +130,7 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
                 f"V36_WARRANT_EVENT_SUMMARY {name} "
                 f"candidate_count={len(warrant_events)} "
                 f"event_types={sorted({event.event_type for event in warrant_events})} "
+                f"polarities={sorted({event.polarity for event in warrant_events})} "
                 f"status=REVIEW_REQUIRED_NOT_ROLLFORWARD_INPUT"
             )
             inline_fact_markers = primary_document.lower().count("<ix:nonfraction")
