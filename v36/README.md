@@ -109,3 +109,8 @@ cash-flow concept candidates. This is intentionally a raw fact reader: it does
 not yet resolve all continuation chains, transformation formats, dimensions,
 complex units, or decide which issuer-specific concept is the authoritative
 cash or operating cash-flow value. No runway is calculated from these raw facts.
+
+
+## Warrant movement reconciliation
+
+The new `v36/warrant_rollforward.py` module reconciles a single warrant series from a source-backed opening balance through newly issued, exercised, expired and cancelled warrants to a reported closing balance. It reports the variance and only marks a series reconciled when the opening and closing balances are present, movements have valid HTTPS source references, event IDs are unique, and the arithmetic matches. This is a calculation control, not automatic extraction or legal verification of warrant terms. It does not infer that exercised warrants resulted in issued common shares or cash proceeds; those require separate confirmation from the filing and transaction documents.
