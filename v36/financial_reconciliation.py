@@ -9,7 +9,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from urllib.parse import urlsplit
 
 from .models import FinancialFact
 
@@ -19,6 +18,7 @@ class FinancialFactObservation:
     issuer_id: str
     concept: str
     fact: FinancialFact
+    independence_group: str | None = None
 
 
 @dataclass(frozen=True)
@@ -38,36 +38,18 @@ class FinancialFactResolution:
 
 
 def _independent_source_count(rows: tuple[FinancialFactObservation, ...]) -> int:
-    """Maximum one-to-one match between source labels and publisher hosts.
+    """Count only explicitly attested independent-source groups.
 
-    Requiring both dimensions to be distinct prevents duplicate URLs on one host,
-    or multiple hosts carrying the same source label, from inflating corroboration.
+    Different URLs, hostnames or display labels do not prove independence: an
+    issuer filing mirrored by a regulator or news service can be the same evidence.
+    Adapters/callers must supply a stable independence_group only when provenance
+    establishes that the underlying evidence is genuinely independent.
     """
-    hosts_by_source: dict[str, set[str]] = {}
-    for row in rows:
-        source = row.fact.source_name.strip().casefold()
-        host = urlsplit(row.fact.source_url).hostname
-        if host:
-            hosts_by_source.setdefault(source, set()).add(host.casefold())
-
-    matched_host_to_source: dict[str, str] = {}
-
-    def assign(source: str, visited_hosts: set[str]) -> bool:
-        for host in sorted(hosts_by_source.get(source, ())):
-            if host in visited_hosts:
-                continue
-            visited_hosts.add(host)
-            previous_source = matched_host_to_source.get(host)
-            if previous_source is None or assign(previous_source, visited_hosts):
-                matched_host_to_source[host] = source
-                return True
-        return False
-
-    count = 0
-    for source in sorted(hosts_by_source):
-        if assign(source, set()):
-            count += 1
-    return count
+    return len({
+        row.independence_group.strip().casefold()
+        for row in rows
+        if isinstance(row.independence_group, str) and row.independence_group.strip()
+    })
 
 
 def reconcile_financial_facts(
@@ -88,9 +70,12 @@ def reconcile_financial_facts(
         not isinstance(row.issuer_id, str) or not row.issuer_id.strip()
         or not isinstance(row.concept, str) or not row.concept.strip()
         or not isinstance(row.fact, FinancialFact)
+        or (row.independence_group is not None
+            and (not isinstance(row.independence_group, str)
+                 or not row.independence_group.strip()))
         for row in observations
     ):
-        raise ValueError("financial observations require issuer, concept and typed fact")
+        raise ValueError("financial observations require issuer, concept and typed fact; independence groups must be non-empty when supplied")
 
     rows = tuple(
         row for row in observations
@@ -136,9 +121,9 @@ def reconcile_financial_facts(
     value = next(iter(values))
     status = "CORROBORATED" if independent_source_count > 1 else "SINGLE_SOURCE"
     warning = (
-        "Matching values across sources are corroboration, not proof of accounting correctness"
+        "Matching values across explicitly independent evidence groups are corroboration, not proof of accounting correctness"
         if status == "CORROBORATED"
-        else "Only one distinct source identity is available; independent corroboration is absent"
+        else "Independent source provenance has not been established; matching URLs or publisher labels alone are insufficient"
     )
     if not verified:
         warning += "; at least one source observation remains unverified"
