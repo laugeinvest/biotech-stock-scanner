@@ -52,3 +52,16 @@ class StoreTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+
+    def test_latest_source_attempts_excludes_not_run_snapshots(self):
+        from datetime import datetime,timezone
+        from v36.coverage import SourceCoverage
+        with tempfile.TemporaryDirectory() as d:
+            s=V36Store(Path(d)/"v36.db")
+            stamp=datetime(2026,12,5,tzinfo=timezone.utc)
+            s.save_coverage(SourceCoverage("SEC EDGAR","US","SUCCESS",stamp,10,10,0))
+            s.save_coverage(SourceCoverage("SEC EDGAR","US","NOT_RUN",stamp,0,0,0))
+            latest=s.latest_source_attempts()
+            self.assertEqual(latest["SEC EDGAR"]["state"],"SUCCESS")
+            s.close()
