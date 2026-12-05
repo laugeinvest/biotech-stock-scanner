@@ -190,3 +190,10 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - The ECB XML normalizer enforces a 20 MB input limit and rejects DTD/entity declarations before parsing.
 - Malformed XML is rejected; malformed individual rate observations are omitted rather than guessed.
 - This parser is a normalization component only. A scheduled fetcher, source-integrity checks and explicit rate-verification policy remain separate work.
+
+
+## ECB reference-rate fetcher
+- `fetch_ecb_reference_rates` downloads the public ECB historical XML over a fixed HTTPS endpoint; no key or paid service is required.
+- The response is read with a strict size ceiling and parsed with the same XML safety checks as locally supplied payloads.
+- Timeout, retrieval date and response parsing are explicit; tests inject a fake opener so CI never depends on external network access.
+- Fetching is now available as a callable component, but it is not yet scheduled or wired into the daily production scanner.
