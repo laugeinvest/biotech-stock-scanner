@@ -19,6 +19,25 @@ class DartCorporationLead:
     modify_date: str | None
     source_url: str
 
+    def __post_init__(self):
+        if not isinstance(self.corp_code, str) or len(self.corp_code) != 8 or not self.corp_code.isdigit():
+            raise ValueError("DART corporation code must contain eight digits")
+        if not isinstance(self.corp_name, str) or not self.corp_name.strip():
+            raise ValueError("DART corporation name is required")
+        if self.stock_code is not None and (
+            not isinstance(self.stock_code, str) or len(self.stock_code) != 6
+            or not self.stock_code.isdigit()
+        ):
+            raise ValueError("DART stock code must contain six digits or None")
+        if self.modify_date is not None and (
+            not isinstance(self.modify_date, str)
+            or not __import__("re").fullmatch(r"\\d{8}", self.modify_date)
+        ):
+            raise ValueError("DART modify date must use YYYYMMDD or None")
+        if not isinstance(self.source_url, str) or not self.source_url.startswith("https://opendart.fss.or.kr/"):
+            raise ValueError("DART source URL must be an official HTTPS OpenDART URL")
+
+
 def normalize_dart_corporations(payload: dict) -> tuple[DartCorporationLead,...]:
     if not isinstance(payload,dict):
         raise ValueError("DART corporation payload must be an object")
@@ -46,9 +65,13 @@ def normalize_dart_corporations(payload: dict) -> tuple[DartCorporationLead,...]
     return tuple(leads)
 
 def build_dart_issuer_batch(leads: tuple[DartCorporationLead,...], retrieved_at: datetime | None = None) -> AdapterBatch:
+    if not isinstance(leads, (tuple, list)) or any(
+        not isinstance(lead, DartCorporationLead) for lead in leads
+    ):
+        raise TypeError("DART leads must be a tuple or list of DartCorporationLead records")
     retrieved_at=retrieved_at or datetime.now(timezone.utc)
-    if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
-        raise ValueError("retrieved_at must be timezone-aware")
+    if not isinstance(retrieved_at, datetime) or retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
+        raise ValueError("retrieved_at must be a timezone-aware datetime")
     unique={}
     conflicted=set()
     warnings=[]
@@ -64,12 +87,17 @@ def build_dart_issuer_batch(leads: tuple[DartCorporationLead,...], retrieved_at:
         unique[lead.corp_code]=lead
     issuers=tuple(Issuer(issuer_id=f"dart:{code}",legal_name=lead.corp_name,domicile="KR")
         for code,lead in sorted(unique.items()))
+    rejected_records=sum(1 for lead in leads if lead.corp_code in conflicted)
     warnings.extend([
         "DART corporation records include listed and unlisted entities",
         "Six-digit stock codes are retained as discovery metadata; exchange and listing status require verification",
         "Biotech classification requires separate business-description and clinical-evidence review"
     ])
-    return AdapterBatch("South Korea DART Open API","KR",retrieved_at,DART_CORPORATION_LIST_URL,issuers,tuple(warnings))
+    return AdapterBatch(
+        "South Korea DART Open API","KR",retrieved_at,DART_CORPORATION_LIST_URL,
+        issuers,tuple(warnings),discovered_records=len(leads),
+        rejected_records=rejected_records,
+    )
 
 
 
