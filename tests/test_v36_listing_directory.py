@@ -143,3 +143,18 @@ def test_listing_csv_rejects_duplicate_and_missing_mapped_headers():
             b"id,name,ticker,mic,country\\n",
             mapping,"https://example.org/directory.csv",
         )
+
+
+
+def test_listing_directory_counts_all_rows_for_already_quarantined_source_key():
+    rows=(
+        record(),
+        record(legal_name="Other Bio Ltd",ticker="OTH",is_primary=False),
+        record(ticker="EXB.B",is_primary=False),
+    )
+    batch=build_listing_directory_batch(
+        rows,"Example directory","AU","https://example.org/directory"
+    )
+    assert batch.discovered_records==3
+    assert batch.rejected_records==3
+    assert batch.issuers==()
