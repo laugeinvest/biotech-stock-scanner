@@ -75,3 +75,9 @@ and same-period pairing, and reports extraction coverage separately from gaps.
 It does not assume that a missing supported standard fact means zero cash or zero
 burn. Run with `V36_LIVE_SEC=1 python -m unittest v36.tests.test_live_small_biotech_sec -v`.
 This four-company cohort is exploratory and not a market-wide coverage estimate.
+
+The small-issuer live test also compares the extracted fact date with the latest
+10-Q/10-K/20-F/40-F filing in SEC Submissions. A snapshot can therefore be
+successfully parsed but still be labelled `STALE_SUPPORTED_FACTS` when a newer
+periodic filing exists. This is intentional: successful parsing is not the same
+as current coverage or a usable runway estimate.
