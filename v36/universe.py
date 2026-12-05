@@ -40,11 +40,13 @@ class GlobalUniverseSnapshot:
 
 
 def build_global_universe(batches: tuple[AdapterBatch,...]) -> GlobalUniverseSnapshot:
+    if not isinstance(batches, (tuple, list)):
+        raise TypeError("global universe batches must be a tuple or list")
     grouped={}
     warnings=[]
     for batch in batches:
         if not isinstance(batch,AdapterBatch):
-            raise ValueError("all universe inputs must be validated AdapterBatch objects")
+            raise TypeError("all universe inputs must be validated AdapterBatch objects")
         for issuer in batch.issuers:
             grouped.setdefault(issuer.issuer_id,[]).append((issuer,batch))
 
