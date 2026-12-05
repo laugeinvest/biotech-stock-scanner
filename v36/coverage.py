@@ -25,8 +25,8 @@ class SourceCoverage:
         for value in (self.discovered_records,self.accepted_issuers,self.rejected_records):
             if not isinstance(value,int) or isinstance(value,bool) or value<0:
                 raise ValueError("coverage counts must be non-negative integers")
-        if self.accepted_issuers>self.discovered_records:
-            raise ValueError("accepted issuers cannot exceed discovered records")
+        if self.accepted_issuers+self.rejected_records>self.discovered_records:
+            raise ValueError("accepted plus rejected records cannot exceed discovered records")
         if self.expected_universe is not None and (not isinstance(self.expected_universe,int) or isinstance(self.expected_universe,bool) or self.expected_universe<=0):
             raise ValueError("expected universe must be a positive integer when known")
         if self.retrieved_at is not None and (self.retrieved_at.tzinfo is None or self.retrieved_at.utcoffset() is None):
@@ -45,6 +45,12 @@ class MarketCoverage:
     market: str
     sources: tuple[SourceCoverage,...]
 
+    def __post_init__(self):
+        if not self.market.strip():
+            raise ValueError("market is required")
+        if any(source.market.upper()!=self.market.upper() for source in self.sources):
+            raise ValueError("market coverage cannot mix different markets")
+
     @property
     def configured_sources(self) -> int:
         return sum(1 for source in self.sources if source.state!="NOT_CONFIGURED")
@@ -59,5 +65,7 @@ class MarketCoverage:
 
     @property
     def coverage_ratio(self) -> float | None:
+        # Multiple sources often overlap or cover different universes. Averaging
+        # their percentages would imply a denominator that has not been measured.
         ratios=self.known_coverage_ratios
-        return sum(ratios)/len(ratios) if ratios else None
+        return ratios[0] if len(ratios)==1 else None
