@@ -16,7 +16,7 @@ def test_market_summary_only_averages_known_ratios():
     b=SourceCoverage("other","US","PARTIAL",None,20,10,10)
     result=MarketCoverage("US",(a,b))
     assert result.coverage_ratio==.8
-    assert result.successful_sources==1
+    assert result.successful_sources==0  # PARTIAL sources are not successful
 
 def test_non_success_source_cannot_claim_accepted_issuers():
     with pytest.raises(ValueError):
