@@ -74,3 +74,37 @@ class SecFinancialExtractionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class SecFreshnessTests(unittest.TestCase):
+    def test_detects_older_facts_when_newer_periodic_filing_exists(self):
+        from v36.sec_financials import assess_snapshot_freshness
+        data = SecFinancialExtractionTests().payload()
+        snapshot = extract_financial_snapshot(data)
+        submissions = {
+            "filings": {"recent": {
+                "form": ["10-Q", "8-K"],
+                "filingDate": ["2026-11-05", "2026-11-10"],
+                "accessionNumber": ["0000000000-26-000001", "0000000000-26-000002"],
+                "reportDate": ["2026-09-30", "2026-11-10"],
+            }}
+        }
+        result = assess_snapshot_freshness(snapshot, submissions)
+        self.assertEqual(result["status"], "STALE_SUPPORTED_FACTS")
+        self.assertEqual(result["latest_periodic_filing_date"], "2026-11-05")
+
+    def test_accepts_snapshot_from_latest_periodic_filing(self):
+        from v36.sec_financials import assess_snapshot_freshness
+        data = SecFinancialExtractionTests().payload()
+        snapshot = extract_financial_snapshot(data)
+        submissions = {
+            "filings": {"recent": {
+                "form": ["10-Q"],
+                "filingDate": ["2026-11-05"],
+                "accessionNumber": ["0000000000-26-000001"],
+                "reportDate": ["2026-09-30"],
+            }}
+        }
+        self.assertEqual(assess_snapshot_freshness(snapshot, submissions)["status"],
+                         "LATEST_PERIODIC_FILING")
