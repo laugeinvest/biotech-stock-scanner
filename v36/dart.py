@@ -120,7 +120,7 @@ class DartClient:
             raise ValueError("max_archive_bytes must be a positive integer")
         if opener is not None and not callable(opener):
             raise TypeError("DART opener must be callable")
-        if any(character in api_key for character in "\\r\\n"):
+        if any(character in api_key for character in "\r\n"):
             raise ValueError("DART API key must not contain line breaks")
         self.api_key=api_key.strip()
         self.timeout=timeout
