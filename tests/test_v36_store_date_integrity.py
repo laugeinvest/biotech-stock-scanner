@@ -59,3 +59,23 @@ def test_issuer_profile_persistence_accepts_canonical_date(tmp_path):
         assert rows[0]["as_of"] == "2026-02-05"
     finally:
         store.close()
+
+@pytest.mark.parametrize("as_of", ["2026-2-05", "2026-02-30", "2026-02-05T00:00:00", ""])
+def test_issuer_registry_snapshot_rejects_noncanonical_dates(tmp_path, as_of):
+    store = V36Store(tmp_path / "issuer.sqlite")
+    try:
+        with pytest.raises(ValueError):
+            store.save_issuer_snapshot(MinimalProfile("issuer-1", "2026-02-05"), as_of, ())
+    finally:
+        store.close()
+
+
+def test_issuer_registry_snapshot_accepts_canonical_date(tmp_path):
+    store = V36Store(tmp_path / "issuer.sqlite")
+    try:
+        record_id = store.save_issuer_snapshot(MinimalProfile("issuer-1", "2026-02-05"), "2026-02-05", ())
+        rows = store.issuer_record_rows("issuer-1")
+        assert rows[0]["record_id"] == record_id
+        assert rows[0]["as_of"] == "2026-02-05"
+    finally:
+        store.close()
