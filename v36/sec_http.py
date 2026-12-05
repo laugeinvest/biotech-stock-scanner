@@ -38,6 +38,8 @@ def sec_get_json(url: str, user_agent: str, opener=None, min_interval: float=0.1
     global _LAST_REQUEST
     if min_interval < 0.1:
         raise ValueError("SEC request interval must be at least 0.1 seconds")
+    if not isinstance(retries, int) or retries < 0:
+        raise ValueError("retries must be a non-negative integer")
     open_url=opener or urlopen
     last_error=None
     for attempt in range(retries+1):
