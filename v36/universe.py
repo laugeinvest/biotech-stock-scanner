@@ -63,20 +63,25 @@ def build_global_universe(batches: tuple[AdapterBatch,...]) -> GlobalUniverseSna
     coverage=[]
     for batch in batches:
         source_ids=[issuer.issuer_id for issuer in batch.issuers]
-        rejected=sum(1 for issuer_id in source_ids if issuer_id in quarantined)
-        accepted_count=len(source_ids)-rejected
+        quarantined_count=sum(1 for issuer_id in source_ids if issuer_id in quarantined)
+        accepted_count=len(source_ids)-quarantined_count
+        rejected_count=batch.rejected_records+quarantined_count
         source_warnings=list(batch.warnings)
-        if rejected:
-            source_warnings.append(f"{rejected} issuer record(s) quarantined due to cross-source identity conflicts")
-        state="PARTIAL" if source_warnings or rejected else "SUCCESS"
+        if batch.rejected_records:
+            source_warnings.append(
+                f"{batch.rejected_records} source record(s) rejected by adapter validation"
+            )
+        if quarantined_count:
+            source_warnings.append(f"{quarantined_count} issuer record(s) quarantined due to cross-source identity conflicts")
+        state="PARTIAL" if source_warnings or rejected_count else "SUCCESS"
         coverage.append(SourceCoverage(
             source_name=batch.source_name,
             market=batch.market,
             state=state,
             retrieved_at=batch.retrieved_at,
-            discovered_records=len(source_ids),
+            discovered_records=batch.discovered_records,
             accepted_issuers=accepted_count,
-            rejected_records=rejected,
+            rejected_records=rejected_count,
             expected_universe=None,
             warnings=tuple(source_warnings),
         ))
