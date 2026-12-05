@@ -162,3 +162,9 @@ quarter and unit match. Missing or sign-ambiguous capex is not guessed. A TTM FC
 requires contiguous non-overlapping quarters and eight quarters for a prior-period comparison.
 SEC-derived values remain unverified until the underlying filing and accounting treatment
 are reviewed. This is a calculation layer, not a released company-level financial profile.
+
+
+Financial selector safeguards were tightened: cash balances must be instant facts with a
+currency unit; debt candidates must be instant currency facts; share-count candidates must
+be instant facts measured in shares. The selector intentionally does not aggregate debt
+components or infer total shares from similarly named monetary concepts.
