@@ -152,3 +152,11 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Snapshots are content-addressed by issuer, as-of date and canonical payload; saving an identical snapshot is idempotent.
 - `issuer_profile_rows` supports retrieval by issuer ID and preserves Decimal/date/enum values as explicit JSON strings/values.
 - This is a persistence layer only: live source orchestration and profile construction still need to be wired into the scheduled scanner before daily global profiles are produced.
+
+
+## Persistent global issuer registry observations
+- Global discovery now persists each accepted issuer snapshot with the official adapter batch source name and URL.
+- Explicit LEI and listing ISIN values are stored as source-backed identifier observations with observation time and source provenance.
+- Identifier observations are deliberately marked unverified: syntactic presence in an issuer record is not equivalent to independent verification or ownership confirmation.
+- Repeated identical observations are idempotent. Conflicting identity ownership is not auto-merged.
+- This remains a development persistence layer; only configured adapters with real, tested source access contribute records.
