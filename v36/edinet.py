@@ -218,6 +218,13 @@ class EdinetClient:
             max_expanded_bytes=self.max_response_bytes,
             max_member_bytes=min(self.max_response_bytes,25_000_000))
 
+
+    def parse_xbrl_documents(self,document_id: str):
+        """Download and parse all XBRL/XML members from one EDINET filing."""
+        from .edinet_xbrl import parse_edinet_xbrl_members
+        members=self.download_xbrl_members(document_id)
+        return parse_edinet_xbrl_members(members,document_id)
+
     def fetch_batch(self,filing_date) -> AdapterBatch:
         payload=self.list_documents(filing_date)
         leads=normalize_edinet_documents(payload)
