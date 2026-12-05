@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS forecasts(forecast_id TEXT PRIMARY KEY,issuer_id TEXT
 CREATE TABLE IF NOT EXISTS outcomes(forecast_id TEXT PRIMARY KEY REFERENCES forecasts(forecast_id),measured_on TEXT NOT NULL,price_at_horizon REAL NOT NULL,total_return REAL NOT NULL,outcome_up INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS source_coverage(coverage_id TEXT PRIMARY KEY,source_name TEXT NOT NULL,market TEXT NOT NULL,state TEXT NOT NULL,retrieved_at TEXT,discovered_records INTEGER NOT NULL,accepted_issuers INTEGER NOT NULL,rejected_records INTEGER NOT NULL,expected_universe INTEGER,warnings_json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS issuer_profiles(profile_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,as_of TEXT NOT NULL,payload_json TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS issuer_records(record_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,as_of TEXT NOT NULL,payload_json TEXT NOT NULL,source_provenance_json TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS idx_issuer_records_id_date ON issuer_records(issuer_id,as_of);
 CREATE INDEX IF NOT EXISTS idx_profiles_issuer_date ON issuer_profiles(issuer_id,as_of);
 CREATE INDEX IF NOT EXISTS idx_cards_issuer_date ON intelligence_cards(issuer_id,as_of);
 CREATE INDEX IF NOT EXISTS idx_forecasts_created ON forecasts(created_on,methodology_version);
@@ -116,6 +118,42 @@ class V36Store:
         for row in cur.fetchall():
             item=dict(zip(names,row))
             item["payload"]=json.loads(item.pop("payload_json"))
+            rows.append(item)
+        return rows
+
+    def save_issuer_snapshot(self,issuer,as_of: str,source_provenance):
+        """Persist a deterministic issuer/listing snapshot with the exact source references."""
+        if not getattr(issuer,"issuer_id",None) or not as_of:
+            raise ValueError("issuer snapshot requires issuer_id and as_of")
+        payload_json=json.dumps(_json_value(issuer),sort_keys=True,separators=(",",":"),allow_nan=False)
+        provenance=[]
+        for item in source_provenance:
+            if not isinstance(item,dict) or not item.get("source_name") or not item.get("source_url"):
+                raise ValueError("source provenance requires source_name and source_url")
+            provenance.append({"source_name":str(item["source_name"]),"source_url":str(item["source_url"])})
+        provenance=sorted({(x["source_name"],x["source_url"]) for x in provenance})
+        provenance_json=json.dumps([{"source_name":n,"source_url":u} for n,u in provenance],sort_keys=True,separators=(",",":"))
+        record_id=hashlib.sha256(f"{issuer.issuer_id}|{as_of}|{payload_json}|{provenance_json}".encode()).hexdigest()
+        with self.db:
+            self.db.execute("""INSERT INTO issuer_records(record_id,issuer_id,as_of,payload_json,source_provenance_json)
+                VALUES (?,?,?,?,?) ON CONFLICT(record_id) DO NOTHING""",
+                (record_id,issuer.issuer_id,as_of,payload_json,provenance_json))
+        return record_id
+
+    def issuer_record_rows(self,issuer_id: str | None=None):
+        sql="SELECT record_id,issuer_id,as_of,payload_json,source_provenance_json,created_at FROM issuer_records"
+        args=()
+        if issuer_id is not None:
+            sql+=" WHERE issuer_id=?"
+            args=(issuer_id,)
+        sql+=" ORDER BY as_of,created_at,record_id"
+        cur=self.db.execute(sql,args)
+        names=[item[0] for item in cur.description]
+        rows=[]
+        for row in cur.fetchall():
+            item=dict(zip(names,row))
+            item["payload"]=json.loads(item.pop("payload_json"))
+            item["source_provenance"]=json.loads(item.pop("source_provenance_json"))
             rows.append(item)
         return rows
 
