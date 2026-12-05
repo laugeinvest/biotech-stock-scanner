@@ -68,3 +68,17 @@ def test_source_runner_rejects_non_datetime_now(now):
 def test_source_runner_rejects_naive_now():
     with pytest.raises(ValueError, match="timezone-aware"):
         run_source_registry(registry(batch()), datetime(2026, 12, 5))
+
+
+
+def test_source_runner_coverage_preserves_adapter_rejected_counts():
+    payload = AdapterBatch(
+        "Official Registry", "US", NOW, "https://registry.example",
+        (), rejected_records=3,
+    )
+    result = run_source_registry(registry(payload), NOW)
+    row = result.coverage[0]
+    assert row.discovered_records == 3
+    assert row.accepted_issuers == 0
+    assert row.rejected_records == 3
+    assert row.state == "PARTIAL"
