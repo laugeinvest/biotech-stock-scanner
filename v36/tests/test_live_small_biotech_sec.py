@@ -27,7 +27,7 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
                                     min_interval_seconds=0.2)
 
     def test_small_issuer_companyfacts_coverage(self):
-        from v36.sec_financials import extract_financial_snapshot
+        from v36.sec_financials import extract_financial_snapshot, assess_snapshot_freshness
 
         extracted = 0
         gaps = []
@@ -37,6 +37,7 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
                              f"CIK identity mismatch for {name}")
             facts = payload.get("facts")
             self.assertIsInstance(facts, dict, f"Missing Company Facts for {name}")
+            submissions = self.client.submissions(cik)
             try:
                 snapshot = extract_financial_snapshot(payload)
             except LookupError as exc:
@@ -50,10 +51,13 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
             self.assertEqual(snapshot.cash.accession, snapshot.operating_cash_flow.accession)
             self.assertEqual(snapshot.cash.period_end, snapshot.operating_cash_flow.period_end)
             extracted += 1
+            freshness = assess_snapshot_freshness(snapshot, submissions)
             print(
                 f"V36_SMALL_ISSUER_EXTRACTED {name} CIK={cik} "
-                f"filed={snapshot.cash.filing_date} form={snapshot.cash.form} "
-                f"period_end={snapshot.cash.period_end} "
+                f"freshness={freshness['status']} "
+                f"latest_periodic_filing={freshness.get('latest_periodic_filing_date')} "
+                f"extracted_filed={snapshot.cash.filing_date} "
+                f"form={snapshot.cash.form} period_end={snapshot.cash.period_end} "
                 f"cash={snapshot.cash.value} cash_concept={snapshot.cash.concept} "
                 f"ocf={snapshot.operating_cash_flow.value} "
                 f"ocf_concept={snapshot.operating_cash_flow.concept}"
