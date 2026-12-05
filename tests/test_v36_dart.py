@@ -171,3 +171,42 @@ def test_dart_download_filing_document_validates_receipt_and_zip():
     assert client.download_filing_document("20261205000001")==payload
     assert "rcept_no=20261205000001" in seen[0]
     with pytest.raises(ValueError): client.download_filing_document("../bad")
+
+
+
+def test_dart_batch_preserves_conflicted_corporation_rejection_counts():
+    leads=normalize_dart_corporations({
+        "list":[row(),row(corp_name="Conflicting Bio")]
+    })
+    batch=build_dart_issuer_batch(
+        leads,datetime(2026,12,5,tzinfo=timezone.utc)
+    )
+    assert batch.discovered_records==2
+    assert batch.rejected_records==2
+    assert batch.issuers==()
+
+
+def test_dart_batch_rejects_untyped_leads_and_naive_timestamp():
+    with pytest.raises(TypeError,match="DartCorporationLead"):
+        build_dart_issuer_batch((object(),))
+    with pytest.raises(ValueError,match="timezone-aware"):
+        build_dart_issuer_batch((),datetime(2026,12,5))
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"corp_code": None},
+    {"corp_name": None},
+    {"stock_code": "123"},
+    {"modify_date": "2026-12-01"},
+    {"source_url": "http://opendart.fss.or.kr/api/company.json"},
+])
+def test_dart_lead_rejects_malformed_core_fields(kwargs):
+    from v36.dart import DartCorporationLead
+    values=dict(
+        corp_code="00123456",corp_name="Example Bio",
+        stock_code="123456",modify_date="20261201",
+        source_url="https://opendart.fss.or.kr/api/company.json?corp_code=00123456",
+    )
+    values.update(kwargs)
+    with pytest.raises(ValueError):
+        DartCorporationLead(**values)
