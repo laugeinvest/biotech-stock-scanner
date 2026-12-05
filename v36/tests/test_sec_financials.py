@@ -85,14 +85,14 @@ class SecFreshnessTests(unittest.TestCase):
         submissions = {
             "filings": {"recent": {
                 "form": ["10-Q", "8-K"],
-                "filingDate": ["2026-11-05", "2026-11-10"],
+                "filingDate": ["2026-11-15", "2026-11-10"],
                 "accessionNumber": ["0000000000-26-000001", "0000000000-26-000002"],
                 "reportDate": ["2026-09-30", "2026-11-10"],
             }}
         }
         result = assess_snapshot_freshness(snapshot, submissions)
         self.assertEqual(result["status"], "STALE_SUPPORTED_FACTS")
-        self.assertEqual(result["latest_periodic_filing_date"], "2026-11-05")
+        self.assertEqual(result["latest_periodic_filing_date"], "2026-11-15")
 
     def test_accepts_snapshot_from_latest_periodic_filing(self):
         from v36.sec_financials import assess_snapshot_freshness
