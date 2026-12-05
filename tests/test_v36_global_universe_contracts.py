@@ -39,3 +39,12 @@ def test_global_universe_snapshot_rejects_untyped_coverage_and_warnings():
         GlobalUniverseSnapshot((issuer,), (object(),), (), ())
     with pytest.raises(TypeError, match="warnings"):
         GlobalUniverseSnapshot((issuer,), (coverage(),), (), ["bad"])
+
+
+
+def test_global_universe_builder_rejects_malformed_batch_collections():
+    from v36.universe import build_global_universe
+    with pytest.raises(TypeError, match="tuple or list"):
+        build_global_universe(iter(()))
+    with pytest.raises(TypeError, match="AdapterBatch"):
+        build_global_universe((object(),))
