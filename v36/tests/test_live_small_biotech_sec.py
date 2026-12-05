@@ -57,7 +57,34 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
                     f"warnings={shares.warnings}"
                 )
             except LookupError as exc:
+                shares = None
                 print(f"V36_INLINE_SHARES_GAP {name} filing_date={latest_filing['filing_date']}: {exc}")
+            # Compare the latest and previous periodic filing when both contain
+            # a valid basic-share fact. A delta is observed, never attributed.
+            if shares is not None:
+                from v36.share_history import compare_share_counts
+                filing_records = self.client.periodic_filing_records(submissions)
+                previous_filing = next(
+                    (item for item in filing_records if item["accession"] != latest_filing["accession"]),
+                    None,
+                )
+                if previous_filing:
+                    try:
+                        previous_html = self.client.filing_document(cik, previous_filing)
+                        previous_doc = parse_inline_xbrl(previous_html)
+                        previous_shares = select_shares_outstanding(
+                            previous_doc, previous_filing["filing_date"], expected_cik=cik
+                        )
+                        change = compare_share_counts(previous_shares, shares)
+                        print(
+                            f"V36_SHARE_COUNT_HISTORY {name} "
+                            f"previous={change.previous_shares} current={change.current_shares} "
+                            f"change={change.absolute_change} pct={change.percentage_change:.2f}% "
+                            f"dates={change.previous_fact_date}->{change.current_fact_date} "
+                            f"status={change.status}"
+                        )
+                    except (LookupError, ValueError) as exc:
+                        print(f"V36_SHARE_HISTORY_GAP {name}: {exc}")
             # The selector resolves same-context duplicate facts by reported precision.
             try:
                 selected = select_cash_and_operating_flow(inline_doc, latest_filing["report_date"])
