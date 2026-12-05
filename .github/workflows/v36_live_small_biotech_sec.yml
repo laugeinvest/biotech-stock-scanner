@@ -5,12 +5,15 @@ on:
     branches: [v36-global-engine]
     paths:
       - "v36/sec_client.py"
+      - "v36/share_history.py"
       - "v36/sec_financials.py"
       - "v36/inline_xbrl.py"
       - "v36/inline_financials.py"
       - "v36/inline_shares.py"
       - "v36/tests/test_inline_financials.py"
       - "v36/tests/test_inline_shares.py"
+      - "v36/tests/test_share_history.py"
+      - "v36/tests/test_sec_client.py"
       - "v36/tests/test_live_small_biotech_sec.py"
       - ".github/workflows/v36_live_small_biotech_sec.yml"
   workflow_dispatch:
