@@ -216,3 +216,8 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Tests also verify issuer and concept filtering and preservation of each observation's source, value and verification flag.
 - A conflicting observation is not automatically selected as the correct accounting value; reconciliation remains a separate evidence and accounting-policy step.
 
+### Financial runway and cross-market resolution tests
+- Runway regression tests cover missing and unverified inputs, currency/unit mismatches, future-dated cash-flow periods, duplicate periods, cash-generative flows and the average-burn calculation.
+- ESEF resolution tests ensure conflicting latest values, mixed units and different period contexts remain unresolved; matching candidates remain explicitly candidates, not verified accounting facts.
+- SEC instant-fact tests confirm that duration facts are excluded from balance metrics, latest reporting dates are selected, and share-count facts require share units.
+
