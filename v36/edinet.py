@@ -132,7 +132,7 @@ def edinet_identifiers(leads: tuple[EdinetDocumentLead,...]):
 
 class EdinetClient:
     """Read-only EDINET API v2 client; API key is supplied at runtime."""
-    def __init__(self,api_key: str,timeout: int=45,opener=None,min_interval_seconds: float=3.5):
+    def __init__(self,api_key: str,timeout: int=45,opener=None,min_interval_seconds: float=3.5,max_response_bytes: int=100_000_000):
         import threading
         if not isinstance(api_key,str) or not api_key.strip():
             raise ValueError("EDINET API key is required; provide it from a runtime secret")
@@ -140,10 +140,13 @@ class EdinetClient:
             raise ValueError("timeout must be a positive integer")
         if min_interval_seconds<3.5:
             raise ValueError("EDINET request interval must be at least 3.5 seconds")
+        if not isinstance(max_response_bytes,int) or max_response_bytes<=0:
+            raise ValueError("max_response_bytes must be positive")
         self.api_key=api_key.strip()
         self.timeout=timeout
         self.opener=opener
         self.min_interval_seconds=min_interval_seconds
+        self.max_response_bytes=max_response_bytes
         self._lock=threading.Lock()
         self._last_request=0.0
 
@@ -159,7 +162,9 @@ class EdinetClient:
             request=Request(f"{url}?{query}",headers={"User-Agent":"V36 biotech scanner"})
             response=(self.opener or urlopen)(request,timeout=self.timeout)
             try:
-                payload=response.read()
+                payload=response.read(self.max_response_bytes+1)
+                if len(payload)>self.max_response_bytes:
+                    raise ValueError("EDINET response exceeds configured size limit")
             finally:
                 close=getattr(response,"close",None)
                 if callable(close):
