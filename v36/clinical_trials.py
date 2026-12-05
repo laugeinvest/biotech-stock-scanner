@@ -102,6 +102,20 @@ def normalize_clinical_study(study: dict, retrieved_at: datetime | None = None) 
         raise ValueError("ClinicalTrials.gov sponsor organization must be an object")
     organization=organization or {}
     sponsor=organization.get("fullName") or organization.get("name")
+    if sponsor is not None and (not isinstance(sponsor, str) or not sponsor.strip()):
+        raise ValueError("ClinicalTrials.gov sponsor name must be a non-empty string when supplied")
+    for field in ("overallStatus", "studyLastUpdateSubmitDate"):
+        value = status.get(field)
+        if value is not None and not isinstance(value, str):
+            raise ValueError(f"ClinicalTrials.gov {field} must be a string")
+    for field in ("startDateStruct", "primaryCompletionDateStruct", "studyFirstSubmitDateStruct"):
+        value = status.get(field)
+        if value is not None and not isinstance(value, dict):
+            raise ValueError(f"ClinicalTrials.gov {field} must be an object")
+        if isinstance(value, dict):
+            date_value = value.get("date")
+            if date_value is not None and not isinstance(date_value, str):
+                raise ValueError(f"ClinicalTrials.gov {field}.date must be a string")
     nct=ident.get("nctId")
     if not isinstance(nct,str) or not re.fullmatch(r"NCT\d{8}",nct):
         raise ValueError("ClinicalTrials.gov record requires a valid NCT identifier")
