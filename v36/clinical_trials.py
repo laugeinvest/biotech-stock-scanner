@@ -212,7 +212,9 @@ class ClinicalTrialsClient:
             if not next_token:
                 break
             if _ + 1 >= max_pages:
-                break
+                raise RuntimeError(
+                    "ClinicalTrials.gov pagination page limit reached; results may be incomplete"
+                )
             if next_token in seen_tokens:
                 raise ValueError("ClinicalTrials.gov repeated a pagination token")
             seen_tokens.add(next_token)
