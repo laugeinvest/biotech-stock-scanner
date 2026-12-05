@@ -25,3 +25,16 @@ def run_due_sources(registry: SourceRegistry, last_attempts: dict[str,datetime],
             due.append(definition)
     result=run_source_registry(SourceRegistry(tuple(due)),now)
     return SourceRunResult(result.batches,tuple(skipped)+result.coverage,result.errors)
+
+
+def load_last_attempts(registry: SourceRegistry, store) -> dict[str,datetime]:
+    """Resolve persisted source-name timestamps back to configured source IDs."""
+    persisted=store.latest_source_attempts()
+    by_name={definition.source_name:definition for definition in registry.all()}
+    result={}
+    for source_name,row in persisted.items():
+        definition=by_name.get(source_name)
+        if definition is None:
+            continue
+        result[definition.source_id]=datetime.fromisoformat(row["retrieved_at"])
+    return result
