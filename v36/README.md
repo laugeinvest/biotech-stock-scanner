@@ -313,3 +313,4 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Profile assembly now queries FX storage only for the issuer's required source-currency/reporting-currency pairs and exact financial period-end dates. It no longer loads the entire global FX table for each issuer.
 - Financial facts are grouped once by canonical concept and period before reconciliation, avoiding repeated full-ledger scans as issuer histories grow.
 - Market adapter batches require timezone-aware retrieval timestamps, HTTPS provenance, canonical typed `Issuer` records and immutable warning tuples before they enter the global universe.
+- Global universe snapshots validate typed issuer and coverage collections, unique issuer IDs, unique quarantine IDs and the invariant that an issuer cannot be both accepted and quarantined.
