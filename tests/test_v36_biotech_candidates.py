@@ -51,3 +51,39 @@ def test_evidence_identity_and_detail_must_be_nonempty_strings():
     with pytest.raises(ValueError):
         BiotechEvidence("issuer-1", "PIPELINE_DISCLOSURE",
             "https://issuer.example/pipeline", "2026-12-01", True, "")
+
+
+
+def test_distinct_pages_on_same_host_are_not_independent_biotech_sources():
+    result=assess_biotech_candidate("issuer-1",(
+        ev("INDUSTRY_CLASSIFICATION",url="https://registry.example/classification"),
+        ev("PIPELINE_DISCLOSURE",url="https://registry.example/pipeline"),
+    ))
+    assert result.triage_status=="REVIEW"
+    assert result.independent_verified_sources==1
+
+
+def test_biotech_assessment_rejects_mutable_or_invalid_summary_fields():
+    from v36.biotech_candidates import BiotechCandidateAssessment
+    with pytest.raises(TypeError,match="tuple of supported"):
+        BiotechCandidateAssessment(
+            "issuer-1","REVIEW",["PIPELINE_DISCLOSURE"],0,1,
+            ("https://issuer.example/pipeline",),"Review",
+        )
+    with pytest.raises(ValueError,match="triage status"):
+        BiotechCandidateAssessment(
+            "issuer-1","CONFIRMED",(),0,0,(),"Invalid",
+        )
+
+
+def test_biotech_triage_rejects_untyped_evidence_collections():
+    with pytest.raises(TypeError,match="BiotechEvidence"):
+        assess_biotech_candidate("issuer-1",(object(),))
+
+
+def test_biotech_evidence_date_must_be_canonical():
+    with pytest.raises(ValueError,match="canonical"):
+        BiotechEvidence(
+            "issuer-1","PIPELINE_DISCLOSURE",
+            "https://issuer.example/pipeline","2026-1-2",True,"Pipeline",
+        )
