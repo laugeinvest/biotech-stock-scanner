@@ -17,6 +17,8 @@ DEBT_CONCEPTS = (
     "LongTermDebtNoncurrent",
     "LongTermDebtAndFinanceLeaseObligationsCurrent",
     "LongTermDebtAndFinanceLeaseObligationsNoncurrent",
+    "LongTermDebt",
+    "LongTermDebtAndFinanceLeaseObligations",
 )
 SHARE_COUNT_CONCEPTS = (
     "EntityCommonStockSharesOutstanding",
