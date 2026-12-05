@@ -10,6 +10,7 @@ from .sec_share_count import ShareCountPosition
 from .dilution import DilutionSummary
 from .models import FinancialFact
 from .fx import FxRate,FxConversion,convert_financial_facts
+from .financial_reconciliation import FinancialFactResolution
 
 @dataclass(frozen=True)
 class ClinicalTrialLink:
@@ -30,6 +31,7 @@ class IssuerProfile:
     warnings: tuple[str,...]
     reporting_currency: str | None = None
     financial_conversions: tuple[FxConversion,...] = ()
+    financial_reconciliations: tuple[FinancialFactResolution,...] = ()
 
 def build_issuer_profile(issuer_id: str, as_of: str,
                          biotech_assessment: BiotechCandidateAssessment,
@@ -42,7 +44,8 @@ def build_issuer_profile(issuer_id: str, as_of: str,
                          source_coverage: tuple[SourceCoverage,...]=(),
                          financial_facts: tuple[FinancialFact,...]=(),
                          fx_rates: tuple[FxRate,...]=(),
-                         reporting_currency: str | None=None) -> IssuerProfile:
+                         reporting_currency: str | None=None,
+                         financial_reconciliations: tuple[FinancialFactResolution,...]=()) -> IssuerProfile:
     if not issuer_id.strip() or not as_of.strip():
         raise ValueError("issuer ID and profile as-of date are required")
     if biotech_assessment.issuer_id!=issuer_id:
@@ -53,6 +56,9 @@ def build_issuer_profile(issuer_id: str, as_of: str,
         raise ValueError("reporting_currency is required when financial facts or FX rates are supplied")
     else:
         conversions=()
+    for resolution in financial_reconciliations:
+        if resolution.issuer_id != issuer_id:
+            raise ValueError("financial reconciliation belongs to a different issuer")
     studies_by_id={}
     conflicted_studies=set()
     warnings=[]
@@ -91,6 +97,11 @@ def build_issuer_profile(issuer_id: str, as_of: str,
     for link in links:
         warnings.append(f"Clinical trial {link.study.nct_id} sponsor attribution is {link.sponsor_match.status}; manual entity verification required")
 
+    for resolution in financial_reconciliations:
+        if resolution.status in {"CONFLICTING_VALUES", "INCOMPARABLE", "MULTIPLE_PERIODS", "MISSING"}:
+            warnings.append(
+                f"Financial fact {resolution.concept} reconciliation status: {resolution.status}"
+            )
     for conversion in conversions:
         if conversion.status not in {"UNCHANGED","CONVERTED_UNVERIFIED"}:
             warnings.append(f"Financial fact {conversion.original_fact.unit} conversion status: {conversion.status}")
@@ -108,4 +119,4 @@ def build_issuer_profile(issuer_id: str, as_of: str,
         warnings.append(f"Share-count position requires review: {share_count_position.status}")
     return IssuerProfile(issuer_id,as_of,biotech_assessment,links,runway,debt_position,
         share_count_position,dilution_summary,source_coverage,tuple(dict.fromkeys(warnings)),
-        reporting_currency,conversions)
+        reporting_currency,conversions,financial_reconciliations)
