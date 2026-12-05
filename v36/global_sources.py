@@ -8,7 +8,7 @@ from datetime import timedelta
 from .source_registry import SourceDefinition,SourceRegistry
 
 _SOURCE_CATALOG=(
-    ("sec-edgar","SEC EDGAR company and filing data","US","https://www.sec.gov/edgar"),
+    ("sec-edgar","SEC EDGAR company_tickers_exchange","US","https://www.sec.gov/edgar"),
     ("asx-directory","Australian Securities Exchange listed companies","AU","https://www.asx.com.au"),
     ("sedar-plus","Canadian SEDAR+ issuer filings","CA","https://www.sedarplus.ca"),
     ("uk-fca-rns","United Kingdom FCA and issuer announcements","GB","https://www.fca.org.uk/markets/primary-markets"),
