@@ -1,4 +1,5 @@
 name: V36 isolated engine tests
+# Includes SEC adapters, shared transport, XBRL parsing and registry regression tests.
 on:
   push:
     branches: [v36-super-intelligence, v36-global-engine]
