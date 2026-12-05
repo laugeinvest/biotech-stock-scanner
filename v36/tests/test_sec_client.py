@@ -62,9 +62,16 @@ class SecEdgarClientTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             client.submissions("PFE")
 
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_returns_periodic_filings_newest_first_and_excludes_8k(self):
+        submissions = {"filings": {"recent": {
+            "form": ["10-Q", "8-K", "10-Q"],
+            "filingDate": ["2026-08-10", "2026-11-15", "2026-11-12"],
+            "accessionNumber": ["0001831868-26-000010", "0001831868-26-000020", "0001831868-26-000030"],
+            "primaryDocument": ["older.htm", "event.htm", "latest.htm"],
+            "reportDate": ["2026-06-30", "2026-11-15", "2026-09-30"],
+        }}}
+        records = SecEdgarClient.periodic_filing_records(submissions)
+        self.assertEqual([x["primary_document"] for x in records], ["latest.htm", "older.htm"])
 
 
     def test_selects_latest_periodic_filing_and_primary_document(self):
@@ -99,3 +106,7 @@ if __name__ == "__main__":
         body = client.filing_document("1831868", filing)
         self.assertIn("Inline XBRL", body)
         self.assertIn("/000183186826000030/latest.htm", session.get.call_args.args[0])
+
+
+if __name__ == "__main__":
+    unittest.main()
