@@ -6,6 +6,7 @@ venue or biotech status from a stock code alone.
 from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import re
 from .adapters import AdapterBatch
 from .issuers import Issuer
 
@@ -31,7 +32,7 @@ class DartCorporationLead:
             raise ValueError("DART stock code must contain six digits or None")
         if self.modify_date is not None and (
             not isinstance(self.modify_date, str)
-            or not __import__("re").fullmatch(r"\d{8}", self.modify_date)
+            or not re.fullmatch(r"\d{8}", self.modify_date)
         ):
             raise ValueError("DART modify date must use YYYYMMDD or None")
         if not isinstance(self.source_url, str) or not self.source_url.startswith("https://opendart.fss.or.kr/"):
