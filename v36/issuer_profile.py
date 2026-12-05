@@ -191,7 +191,7 @@ def build_issuer_profile_from_store(
         )
         for concept, period_end in concept_periods
     )
-    fx_rates = store.load_fx_rates()
+    fx_rates = store.load_fx_rates() if financial_facts else ()
     if clinical_enrichment is not None and clinical_enrichment_run_id is not None:
         raise ValueError("supply clinical_enrichment or clinical_enrichment_run_id, not both")
     if clinical_enrichment_run_id is not None:
