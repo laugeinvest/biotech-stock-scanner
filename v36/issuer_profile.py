@@ -364,6 +364,7 @@ def build_and_store_issuer_profiles(
     source_coverage_by_issuer=None,
 ) -> tuple[IssuerProfile, ...]:
     """Build and persist one profile per issuer in a global universe snapshot."""
+    from .issuers import Issuer
     issuers = getattr(universe, "issuers", None)
     if issuers is None or isinstance(issuers, (str, bytes)):
         raise TypeError("universe must expose an issuers collection")
@@ -371,8 +372,9 @@ def build_and_store_issuer_profiles(
         issuer_rows = tuple(issuers)
     except TypeError as exc:
         raise TypeError("universe issuers must be iterable") from exc
-    if any(not isinstance(getattr(issuer, "issuer_id", None), str)
-           or not issuer.issuer_id.strip() for issuer in issuer_rows):
+    if any(not isinstance(issuer, Issuer) for issuer in issuer_rows):
+        raise TypeError("global universe issuers must be typed Issuer records")
+    if any(not issuer.issuer_id.strip() for issuer in issuer_rows):
         raise ValueError("every universe issuer must have a non-empty stable issuer_id")
     issuer_ids = tuple(issuer.issuer_id for issuer in issuer_rows)
     profiles = build_issuer_profiles_from_store(
