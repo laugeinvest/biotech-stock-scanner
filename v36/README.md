@@ -41,6 +41,10 @@ and [SEC developer resources](https://www.sec.gov/about/developer-resources).
 
 The Inline XBRL reader now has a separate selector for the DEI `EntityCommonStockSharesOutstanding` fact. It requires a non-dimensional shares-unit instant fact, can verify the filing CIK, and rejects future or stale share-count dates. The result is explicitly labelled as basic shares outstanding, not fully diluted shares. It does not infer warrants, convertibles, ATM capacity, or post-filing issuances; those require a separate instrument-level filing audit.
 
+## Filing-based financing language review
+
+The SEC primary-document workflow now flags language associated with ATM/equity distribution agreements, registered offerings/private placements, warrants, convertible securities, equity facilities and stock splits. Each hit retains a source filing URL and excerpt and is explicitly labelled as a review candidate, not a verified instrument. The detector does not extract share quantities, exercise prices, conversion ratios, remaining capacity or legal status. Those terms must be reconciled against the actual filing exhibits and subsequent filings before any fully diluted share count is published.
+
 ## Research readiness
 - `SCREENING_ONLY`: not classified as a biotech candidate.
 - `INCOMPLETE_REQUIRES_RESEARCH`: biotech candidate, but evidence coverage or verification is insufficient.
