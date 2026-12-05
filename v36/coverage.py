@@ -26,7 +26,7 @@ class SourceCoverage:
             not isinstance(item, str) for item in self.warnings
         ):
             raise TypeError("source coverage warnings must be a tuple of strings")
-        if self.state not in _STATES:
+        if not isinstance(self.state, str) or self.state not in _STATES:
             raise ValueError("invalid source coverage state")
         for value in (self.discovered_records,self.accepted_issuers,self.rejected_records):
             if not isinstance(value,int) or isinstance(value,bool) or value<0:
