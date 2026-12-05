@@ -71,12 +71,15 @@ def reconcile_financial_facts(
     currencies = {row.fact.currency for row in rows}
     units = {row.fact.unit for row in rows}
     source_urls = tuple(sorted({row.fact.source_url for row in rows}))
+    source_names = {row.fact.source_name.strip().casefold() for row in rows}
+    # Count corroboration conservatively: source labels and URLs must both differ.
+    independent_source_count = min(len(source_names), len(source_urls))
     verified = all(row.fact.verified for row in rows)
 
     if len(periods) != 1:
         return FinancialFactResolution(
             issuer_id, concept, "MULTIPLE_PERIODS", None, None, None, None,
-            len(rows), len(source_urls), source_urls, verified,
+            len(rows), independent_source_count, source_urls, verified,
             "Observations cover different period-end dates; reconcile each period separately",
         )
     period_end = next(iter(periods))
@@ -98,7 +101,7 @@ def reconcile_financial_facts(
         )
 
     value = next(iter(values))
-    status = "CORROBORATED" if len(source_urls) > 1 else "SINGLE_SOURCE"
+    status = "CORROBORATED" if independent_source_count > 1 else "SINGLE_SOURCE"
     warning = (
         "Matching values across sources are corroboration, not proof of accounting correctness"
         if status == "CORROBORATED"
