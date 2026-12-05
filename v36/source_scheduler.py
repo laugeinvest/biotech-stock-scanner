@@ -43,12 +43,30 @@ def run_due_sources(registry: SourceRegistry, last_attempts: dict[str,datetime],
 
 def load_last_attempts(registry: SourceRegistry, store) -> dict[str,datetime]:
     """Resolve persisted source-name timestamps back to configured source IDs."""
-    persisted=store.latest_source_attempts()
+    if not isinstance(registry, SourceRegistry):
+        raise TypeError("scheduler registry must be a SourceRegistry")
+    loader = getattr(store, "latest_source_attempts", None)
+    if not callable(loader):
+        raise TypeError("scheduler store must expose latest_source_attempts()")
+    persisted=loader()
+    if not isinstance(persisted, dict):
+        raise TypeError("persisted source attempts must be a dictionary")
     by_name={definition.source_name:definition for definition in registry.all()}
     result={}
     for source_name,row in persisted.items():
+        if not isinstance(source_name, str) or not isinstance(row, dict):
+            raise ValueError("persisted source attempt rows must be named dictionaries")
         definition=by_name.get(source_name)
         if definition is None:
             continue
-        result[definition.source_id]=datetime.fromisoformat(row["retrieved_at"])
+        timestamp=row.get("retrieved_at")
+        if not isinstance(timestamp, str) or not timestamp.strip():
+            raise ValueError(f"persisted source attempt for {source_name} has no timestamp")
+        try:
+            parsed=datetime.fromisoformat(timestamp)
+        except ValueError as exc:
+            raise ValueError(f"persisted source attempt for {source_name} has an invalid timestamp") from exc
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError(f"persisted source attempt for {source_name} must be timezone-aware")
+        result[definition.source_id]=parsed
     return result
