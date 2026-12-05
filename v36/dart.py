@@ -183,7 +183,8 @@ class DartClient:
                 xml_bytes=archive.read(names[0])
         except BadZipFile as exc:
             raise ValueError("DART corporation response is not a valid ZIP archive") from exc
-        if b"<!DOCTYPE" in xml_bytes.upper() or b"<!ENTITY" in xml_bytes.upper():
+        xml_markup = xml_bytes.replace(b"\x00", b"").upper()
+        if b"<!DOCTYPE" in xml_markup or b"<!ENTITY" in xml_markup:
             raise ValueError("DART corporation XML must not contain DTD or entity declarations")
         try:
             root=ET.fromstring(xml_bytes)
