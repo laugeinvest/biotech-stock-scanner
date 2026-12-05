@@ -37,14 +37,25 @@ python v35_test3_audit.py --input biotech_daily_scan_v34.csv --out results
 - Do not label dilution as cleared unless instruments are reconciled to source documents.
 - Keep V34 production workflow unchanged until V35 passes the regression suite.
 
-
 ## V36 isolated engine (in progress)
 
-V36 now has an isolated, provenance-aware Python package under `v36/`.
-The first implemented slice contains:
+V36 is developed in an isolated, provenance-aware Python package under `v36/`.
+Implemented slices:
 - typed evidence, signal and intelligence-card contracts;
 - source-backed financial facts and conservative cash-runway calculation;
-- an instrument-level dilution ledger that refuses to publish a fully diluted share count when quantities, verification, strike data or basic shares are missing;
+- runway safeguards for currency/unit mismatch, future cash-flow periods and duplicate periods;
+- canonical issuer/listing registry supporting multiple markets per issuer, exactly one primary listing,
+  and duplicate listing ownership protection;
+- instrument-level dilution ledger that refuses a fully diluted share count when key evidence is missing;
 - focused pytest coverage in `tests/test_v36_*.py` and an isolated GitHub Actions workflow.
 
-This is an engineering foundation, not a released global scanner. The existing V34 production workflow is intentionally unchanged. Run locally with `python -m pip install pytest && python -m pytest -q tests/test_v36_*.py`.
+The issuer registry is a foundation only: it does not yet ingest exchange universes or automatically
+resolve mergers, ADRs, subsidiaries, or corporate actions. V36 is not a released global scanner.
+The existing V34 production workflow is intentionally unchanged.
+
+Run locally with:
+```bash
+python -m pip install pytest
+python -m compileall -q v36 tests/test_v36_*.py
+python -m pytest -q tests/test_v36_*.py
+```
