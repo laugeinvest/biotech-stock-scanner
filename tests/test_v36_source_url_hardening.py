@@ -119,3 +119,69 @@ def test_dart_filing_pagination_fails_instead_of_silently_truncating_without_tot
         client.list_filings(
             "00123456", "2026-01-01", "2026-12-05", page_size=1, max_pages=2
         )
+
+
+def test_dart_filing_pagination_rejects_empty_page_before_declared_final_page():
+    import json
+    from v36.dart import DartClient
+
+    payloads = [
+        {
+            "status": "000",
+            "total_page": 2,
+            "list": [{
+                "rcept_no": "20261205000001",
+                "report_nm": "Annual Report",
+                "rcept_dt": "20261205",
+            }],
+        },
+        {"status": "000", "total_page": 2, "list": []},
+    ]
+
+    class Response:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def read(self, size=-1):
+            return json.dumps(self.payload).encode()
+
+        def close(self):
+            pass
+
+    def opener(request, timeout):
+        page = int(request.full_url.split("page_no=")[1].split("&")[0])
+        return Response(payloads[page - 1])
+
+    client = DartClient("secret", opener=opener)
+    with pytest.raises(RuntimeError, match="empty page"):
+        client.list_filings(
+            "00123456", "2026-01-01", "2026-12-05", page_size=1, max_pages=2
+        )
+
+
+def test_dart_filing_pagination_rejects_repeated_full_page():
+    import json
+    from v36.dart import DartClient
+
+    payload = {
+        "status": "000",
+        "total_page": 2,
+        "list": [{
+            "rcept_no": "20261205000001",
+            "report_nm": "Annual Report",
+            "rcept_dt": "20261205",
+        }],
+    }
+
+    class Response:
+        def read(self, size=-1):
+            return json.dumps(payload).encode()
+
+        def close(self):
+            pass
+
+    client = DartClient("secret", opener=lambda *args, **kwargs: Response())
+    with pytest.raises(RuntimeError, match="repeated a page"):
+        client.list_filings(
+            "00123456", "2026-01-01", "2026-12-05", page_size=1, max_pages=2
+        )
