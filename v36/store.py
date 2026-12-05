@@ -160,6 +160,23 @@ class V36Store:
                 (profile_id,profile.issuer_id,profile.as_of,payload_json))
         return profile_id
 
+    def save_issuer_profiles(self,profiles):
+        """Persist a batch of profile snapshots in one SQLite transaction."""
+        prepared=[]
+        for profile in profiles:
+            if not isinstance(getattr(profile,"issuer_id",None),str) or not profile.issuer_id.strip():
+                raise ValueError("issuer profile requires issuer_id")
+            _require_canonical_iso_date(getattr(profile,"as_of",None),"issuer profile as_of")
+            payload_json=json.dumps(_json_value(profile),sort_keys=True,separators=(",",":"),allow_nan=False)
+            profile_id=hashlib.sha256(
+                f"{profile.issuer_id}|{profile.as_of}|{payload_json}".encode("utf-8")
+            ).hexdigest()
+            prepared.append((profile_id,profile.issuer_id,profile.as_of,payload_json))
+        with self.db:
+            self.db.executemany("""INSERT INTO issuer_profiles(profile_id,issuer_id,as_of,payload_json)
+                VALUES (?,?,?,?) ON CONFLICT(profile_id) DO NOTHING""",prepared)
+        return tuple(row[0] for row in prepared)
+
     def issuer_profile_rows(self,issuer_id: str | None=None):
         sql="SELECT profile_id,issuer_id,as_of,payload_json,created_at FROM issuer_profiles"
         args=()
