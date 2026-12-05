@@ -73,6 +73,23 @@ def build_issuer_profile(issuer_id: str, as_of: str,
             raise TypeError(f"{name} must be a tuple or list")
         if any(not isinstance(item, expected_type) for item in rows):
             raise TypeError(f"{name} must contain {expected_type.__name__} records")
+    # Apply the same point-in-time boundary to direct and store-backed callers.
+    clinical_studies = tuple(
+        study for study in clinical_studies
+        if study.retrieved_at.date() <= parsed_as_of
+    )
+    financial_facts = tuple(
+        fact for fact in financial_facts
+        if fact.retrieved_at <= parsed_as_of
+    )
+    fx_rates = tuple(
+        rate for rate in fx_rates
+        if rate.retrieved_at <= parsed_as_of
+    )
+    source_coverage = tuple(
+        item for item in source_coverage
+        if item.retrieved_at is None or item.retrieved_at.date() <= parsed_as_of
+    )
     for name, value, expected_type in (
         ("runway", runway, SecRunwayEstimate),
         ("debt_position", debt_position, DebtPosition),
