@@ -27,6 +27,8 @@ def run_due_sources(registry: SourceRegistry, last_attempts: dict[str,datetime],
             raise TypeError(f"last attempt for {definition.source_id} must be a datetime")
         if previous is not None and (previous.tzinfo is None or previous.utcoffset() is None):
             raise ValueError(f"last attempt for {definition.source_id} must be timezone-aware")
+        if previous is not None and previous > now:
+            raise ValueError(f"last attempt for {definition.source_id} cannot be in the future")
         if not definition.enabled:
             skipped.append(SourceCoverage(definition.source_name,definition.market,"NOT_CONFIGURED",
                 None,0,0,0,definition.expected_universe,("Source disabled in registry",)))
