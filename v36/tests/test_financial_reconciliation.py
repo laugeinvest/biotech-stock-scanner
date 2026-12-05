@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -94,6 +95,29 @@ class FinancialReconciliationTests(unittest.TestCase):
         self.assertEqual(result.independent_source_count, 1)
         self.assertTrue(result.all_observations_verified)
 
+    def test_distinct_urls_on_same_publisher_host_are_not_independent(self):
+        first = observation("issuer-1", "cash", "100", "sec")
+        second = observation("issuer-1", "cash", "100", "issuer")
+        second_fact = replace(
+            second.fact,
+            source_url="https://sec.example/another-filing",
+        )
+        second = replace(second, fact=second_fact)
+        result = reconcile_financial_facts((first, second), "issuer-1", "cash")
+        self.assertEqual(result.status, "SINGLE_SOURCE")
+        self.assertEqual(result.independent_source_count, 1)
+
+    def test_distinct_hosts_with_same_source_label_are_not_independent(self):
+        first = observation("issuer-1", "cash", "100", "sec")
+        second = observation("issuer-1", "cash", "100", "sec")
+        second_fact = replace(
+            second.fact,
+            source_url="https://another.example/filing",
+        )
+        second = replace(second, fact=second_fact)
+        result = reconcile_financial_facts((first, second), "issuer-1", "cash")
+        self.assertEqual(result.status, "SINGLE_SOURCE")
+        self.assertEqual(result.independent_source_count, 1)
 
     def test_conflict_is_exposed_in_unified_issuer_profile(self):
         from v36.biotech_candidates import BiotechCandidateAssessment
