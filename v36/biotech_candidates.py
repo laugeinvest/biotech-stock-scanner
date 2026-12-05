@@ -19,7 +19,7 @@ class BiotechEvidence:
     def __post_init__(self):
         if not isinstance(self.issuer_id,str) or not self.issuer_id.strip():
             raise ValueError("issuer ID is required")
-        if self.evidence_type not in {
+        if not isinstance(self.evidence_type, str) or self.evidence_type not in {
             "INDUSTRY_CLASSIFICATION","OFFICIAL_COMPANY_DESCRIPTION","PIPELINE_DISCLOSURE",
             "CLINICAL_TRIAL","REGULATORY_PRODUCT"}:
             raise ValueError("supported biotech evidence type is required")
@@ -51,7 +51,7 @@ class BiotechCandidateAssessment:
     def __post_init__(self):
         if not isinstance(self.issuer_id, str) or not self.issuer_id.strip():
             raise ValueError("assessment issuer ID is required")
-        if self.triage_status not in {"HIGH_REVIEW_PRIORITY", "REVIEW", "UNVERIFIED_LEAD", "UNKNOWN"}:
+        if not isinstance(self.triage_status, str) or self.triage_status not in {"HIGH_REVIEW_PRIORITY", "REVIEW", "UNVERIFIED_LEAD", "UNKNOWN"}:
             raise ValueError("invalid biotech triage status")
         if not isinstance(self.verified_evidence_types, tuple) or any(
             item not in {"INDUSTRY_CLASSIFICATION", "OFFICIAL_COMPANY_DESCRIPTION",
@@ -67,6 +67,12 @@ class BiotechCandidateAssessment:
             for url in self.source_urls
         ):
             raise TypeError("assessment source URLs must be a tuple of HTTPS strings")
+        if len(self.verified_evidence_types) != len(set(self.verified_evidence_types)):
+            raise ValueError("verified evidence types must be unique")
+        if len(self.source_urls) != len(set(self.source_urls)):
+            raise ValueError("assessment source URLs must be unique")
+        if self.independent_verified_sources > len(self.source_urls):
+            raise ValueError("independent source count cannot exceed source URL count")
         if not isinstance(self.warning, str) or not self.warning.strip():
             raise ValueError("biotech assessment warning is required")
 
