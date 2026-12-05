@@ -93,3 +93,6 @@ Coverage snapshots are also persisted in SQLite alongside intelligence cards, si
 
 
 EDINET and DART now also have read-only API clients that accept runtime API keys, apply basic request/response safeguards, and return the shared `AdapterBatch` contract. The keys must be obtained by the user from the official services and supplied through runtime secrets; none are stored in the repository. Live credentials and real-world end-to-end access have not yet been validated.
+
+
+ClinicalTrials.gov now also has a bounded, read-only API v2 sponsor-search client. It follows pagination with a configurable page cap, rejects repeated page tokens and oversized responses, and returns normalized study leads. Sponsor-search results are not a complete global clinical-trial universe and still require issuer attribution review.
