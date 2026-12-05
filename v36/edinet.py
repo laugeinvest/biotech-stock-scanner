@@ -92,7 +92,7 @@ def build_edinet_issuer_batch(leads: tuple[EdinetDocumentLead,...], retrieved_at
     warnings.extend([
         "EDINET filers are not necessarily exchange-listed companies",
         "Security-code mapping and biotech classification require separate verification",
-        "EDINET code takes precedence; corporate-number-only records are not auto-merged with EDINET-coded filers"
+        "Japanese corporate number is the primary legal-entity key when available; EDINET code is retained as a secondary identifier"
     ])
     return AdapterBatch("Japan FSA EDINET API v2","JP",retrieved_at,EDINET_DOCUMENTS_URL,issuers,tuple(warnings))
 
