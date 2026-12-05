@@ -75,3 +75,38 @@ def test_listing_csv_rejects_invalid_primary_flag():
     with pytest.raises(ValueError):
         parse_listing_directory_csv(b"id,name,ticker,mic,country,currency,primary\\n1,Bio,BIO,XASX,AU,AUD,maybe\\n",
             mapping,"https://example.org/file.csv")
+
+
+
+def test_listing_directory_batch_reports_rejected_rows():
+    batch=build_listing_directory_batch(
+        (record(currency="BAD"),),
+        "Example directory","AU","https://example.org/directory",
+    )
+    assert batch.discovered_records==1
+    assert batch.rejected_records==1
+    assert batch.issuers==()
+
+
+def test_listing_directory_rejects_untyped_record_collections():
+    with pytest.raises(TypeError,match="ListingDirectoryRecord"):
+        build_listing_directory_batch(
+            (object(),),"Example directory","AU","https://example.org/directory"
+        )
+
+
+def test_listing_directory_rejects_naive_retrieval_timestamp():
+    with pytest.raises(ValueError,match="timezone-aware"):
+        build_listing_directory_batch(
+            (record(),),"Example directory","AU","https://example.org/directory",
+            datetime(2026,12,5),
+        )
+
+
+def test_listing_directory_reports_all_rows_for_conflicted_issuer_key():
+    batch=build_listing_directory_batch(
+        (record(),record(legal_name="Other Bio Ltd",ticker="OTH",is_primary=False)),
+        "Example directory","AU","https://example.org/directory",
+    )
+    assert batch.discovered_records==2
+    assert batch.rejected_records==2
