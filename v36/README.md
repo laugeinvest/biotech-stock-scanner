@@ -51,3 +51,15 @@ python -m unittest discover -s v35/tests -v
 
 ## Important limitations
 Sponsor-name matching does not prove that a trial belongs to a listed parent company. Subsidiary relationships, licensing, co-development and asset ownership require separate documentary evidence. The V36 modules are not yet a production global scanner or a complete issuer universe.
+
+
+## Live SEC validation sample
+
+An opt-in live test and GitHub Actions workflow now fetch official Company Facts
+for a small, fixed sample (Amgen, Gilead Sciences, Regeneron, Moderna and Vertex).
+It checks CIK identity and payload integrity, then reports how many issuers yield
+a same-filing standard-taxonomy USD cash/operating-cash-flow pair. Unsupported or
+ambiguous facts are reported as coverage gaps; they are never converted to zero.
+Run locally with `V36_LIVE_SEC=1 python -m unittest v36.tests.test_live_sec -v`.
+The workflow is also manually runnable from GitHub Actions. Its sample is a
+validation cohort, not a representative estimate of all listed biotech issuers.
