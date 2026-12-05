@@ -1,6 +1,7 @@
 """Canonical issuer/listing registry primitives; ambiguous identity is never auto-merged."""
 from __future__ import annotations
 from dataclasses import dataclass, field
+from datetime import date
 import re
 import unicodedata
 
@@ -37,7 +38,7 @@ class Listing:
             raise ValueError("ISIN must contain 12 uppercase alphanumeric characters")
         if self.underlying_listing_key and not self.depositary_ratio:
             raise ValueError("depositary receipt must state its underlying ratio")
-        if self.depositary_ratio and (len(self.depositary_ratio) != 2 or any(x <= 0 for x in self.depositary_ratio)):
+        if self.depositary_ratio and (len(self.depositary_ratio) != 2 or any(not isinstance(x,int) or isinstance(x,bool) or x <= 0 for x in self.depositary_ratio)):
             raise ValueError("depositary ratio must contain two positive integers")
 
     @property
@@ -82,6 +83,10 @@ class CorporateAction:
         if not all((self.action_id, self.action_type, self.effective_date,
                     self.predecessor_issuer_id, self.successor_issuer_id, self.source_url)):
             raise ValueError("corporate action requires IDs, type, date and source")
+        try:
+            date.fromisoformat(self.effective_date)
+        except (TypeError,ValueError) as exc:
+            raise ValueError("effective_date must be an ISO YYYY-MM-DD date") from exc
         if self.predecessor_issuer_id == self.successor_issuer_id:
             raise ValueError("predecessor and successor must differ")
 
