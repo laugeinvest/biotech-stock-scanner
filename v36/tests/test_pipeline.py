@@ -99,6 +99,54 @@ class UniversePipelineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             run_universe_scan({"issuers": [], "trials": []}, date(2026, 12, 4))
 
+    def test_cash_runway_is_integrated_in_issuer_report(self):
+        payload = {
+            "issuers": [{
+                "issuer_id": "LEI:CASH", "legal_name": "Cash Biotech Ltd",
+                "sector_signals": [sector()], "evidence": [],
+                "cash_runway": {
+                    "cash_balance": 12_000_000,
+                    "currency": "USD",
+                    "cash_as_of": "2026-09-30",
+                    "operating_cash_flow": -9_000_000,
+                    "operating_period_months": 9,
+                    "cash_source_url": "https://www.sec.gov/Archives/cash",
+                    "burn_source_url": "https://www.sec.gov/Archives/cashflow",
+                    "cash_verified": True,
+                    "burn_verified": True,
+                },
+            }],
+            "trials": [],
+        }
+        report = run_universe_scan(payload, date(2026, 12, 5))
+        runway = report["cash_runway"]["LEI:CASH"]
+        self.assertEqual(runway["status"], "CALCULATED")
+        self.assertEqual(runway["runway_months"], 12)
+
+    def test_unverified_cash_runway_remains_unknown_in_pipeline(self):
+        payload = {
+            "issuers": [{
+                "issuer_id": "LEI:UNKNOWN", "legal_name": "Unknown Biotech Ltd",
+                "sector_signals": [sector()], "evidence": [],
+                "cash_runway": {
+                    "cash_balance": 12_000_000,
+                    "currency": "USD",
+                    "cash_as_of": "2026-09-30",
+                    "operating_cash_flow": -9_000_000,
+                    "operating_period_months": 9,
+                    "cash_source_url": "https://www.sec.gov/Archives/cash",
+                    "burn_source_url": "https://www.sec.gov/Archives/cashflow",
+                    "cash_verified": False,
+                    "burn_verified": True,
+                },
+            }],
+            "trials": [],
+        }
+        report = run_universe_scan(payload, date(2026, 12, 5))
+        runway = report["cash_runway"]["LEI:UNKNOWN"]
+        self.assertEqual(runway["status"], "UNVERIFIED")
+        self.assertIsNone(runway["runway_months"])
+
 
 if __name__ == "__main__":
     unittest.main()
