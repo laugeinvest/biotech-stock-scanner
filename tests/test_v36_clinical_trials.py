@@ -167,3 +167,22 @@ def test_search_issuer_caps_alias_query_fanout_before_network_access():
     client=ClinicalTrialsClient(opener=lambda *a,**k:None)
     with pytest.raises(ValueError):
         client.search_issuer(issuer,max_queries=2)
+
+
+
+@pytest.mark.parametrize("payload", [
+    {"totalCount": 0},
+    {"studies": [], "nextPageToken": 123},
+    {"studies": [], "totalCount": -1},
+])
+def test_clinical_trials_client_rejects_malformed_api_response_metadata(payload):
+    import json
+    from v36.clinical_trials import ClinicalTrialsClient
+
+    class Response:
+        def read(self, size=-1): return json.dumps(payload).encode()
+        def close(self): pass
+
+    client = ClinicalTrialsClient(opener=lambda *a, **k: Response())
+    with pytest.raises(ValueError):
+        client.search_sponsor("Example")
