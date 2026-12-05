@@ -10,6 +10,18 @@ from datetime import datetime, timezone
 from .adapters import AdapterBatch
 from .issuers import Issuer, Listing
 
+# ISO 4217 codes used by current and historical exchange listings. This
+# deliberately rejects syntactically plausible but unknown three-letter codes.
+_ISO4217_CODES=set("""AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD
+BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE
+CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD
+HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW
+KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR
+MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN
+PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SLL SOS SRD SSP
+STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS
+VES VND VUV WST XAF XCD XOF XPF YER ZAR ZMW ZWL XDR""".split())
+
 @dataclass(frozen=True)
 class ListingDirectoryRecord:
     issuer_source_id: str
@@ -36,6 +48,8 @@ def build_listing_directory_batch(records: tuple[ListingDirectoryRecord,...], so
     warnings=[]
     for row in records:
         try:
+            if row.currency not in _ISO4217_CODES:
+                raise ValueError(f"unknown ISO 4217 currency code: {row.currency}")
             listing=Listing(row.ticker,row.exchange_mic,row.country,row.currency,
                 security_type=row.security_type,isin=row.isin,is_primary=row.is_primary)
             if not row.issuer_source_id.strip() or not row.legal_name.strip() or not row.source_url.startswith("https://"):
