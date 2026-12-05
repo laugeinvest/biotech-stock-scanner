@@ -195,3 +195,27 @@ def test_global_discovery_profile_generation_is_opt_in():
         assert result.issuer_profiles_saved==0
         assert store.issuer_profile_rows()==[]
         store.close()
+
+
+
+def test_global_discovery_rejects_naive_timestamp_before_running_sources():
+    from datetime import datetime
+    with TemporaryDirectory() as folder:
+        store=V36Store(Path(folder)/"naive-now.db")
+        try:
+            import pytest
+            with pytest.raises(ValueError,match="timezone-aware"):
+                run_global_discovery(registry(),store,datetime(2026,12,5,12))
+        finally:
+            store.close()
+
+
+def test_global_discovery_rejects_non_datetime_timestamp():
+    import pytest
+    with TemporaryDirectory() as folder:
+        store=V36Store(Path(folder)/"bad-now.db")
+        try:
+            with pytest.raises(TypeError,match="must be a datetime"):
+                run_global_discovery(registry(),store,"2026-12-05")
+        finally:
+            store.close()
