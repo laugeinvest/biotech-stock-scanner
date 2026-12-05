@@ -42,7 +42,7 @@ class DartCorporationLead:
         try:
             query = parse_qs(parsed_url.query, strict_parsing=True)
         except ValueError as exc:
-            raise ValueError("DART source URL query must identify this corporation") from exc
+            raise ValueError("DART source URL must use the official OpenDART HTTPS host and match its corp_code") from exc
         if (parsed_url.scheme.casefold() != "https"
                 or parsed_url.hostname != "opendart.fss.or.kr"
                 or parsed_url.port not in (None, 443)
