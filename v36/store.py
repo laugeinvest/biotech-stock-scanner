@@ -1,8 +1,9 @@
 """SQLite persistence for V36 cards, signals, forecasts and outcomes."""
-import json, sqlite3
+import json, sqlite3, hashlib
 from pathlib import Path
 from .models import IntelligenceCard, stable_signal_id
 from .learning import ForecastRecord, OutcomeRecord
+from .coverage import SourceCoverage
 
 SCHEMA="""
 PRAGMA foreign_keys=ON;
@@ -10,6 +11,7 @@ CREATE TABLE IF NOT EXISTS intelligence_cards(card_id TEXT PRIMARY KEY,issuer_id
 CREATE TABLE IF NOT EXISTS signals(signal_id TEXT PRIMARY KEY,card_id TEXT NOT NULL REFERENCES intelligence_cards(card_id),name TEXT NOT NULL,value REAL,direction TEXT NOT NULL,evidence_level TEXT NOT NULL,confidence REAL NOT NULL,rationale TEXT NOT NULL,as_of TEXT NOT NULL,evidence_json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS forecasts(forecast_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,ticker TEXT NOT NULL,created_on TEXT NOT NULL,horizon_days INTEGER NOT NULL,predicted_direction TEXT NOT NULL,predicted_probability_up REAL NOT NULL,methodology_version TEXT NOT NULL,price_at_creation REAL);
 CREATE TABLE IF NOT EXISTS outcomes(forecast_id TEXT PRIMARY KEY REFERENCES forecasts(forecast_id),measured_on TEXT NOT NULL,price_at_horizon REAL NOT NULL,total_return REAL NOT NULL,outcome_up INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS source_coverage(coverage_id TEXT PRIMARY KEY,source_name TEXT NOT NULL,market TEXT NOT NULL,state TEXT NOT NULL,retrieved_at TEXT,discovered_records INTEGER NOT NULL,accepted_issuers INTEGER NOT NULL,rejected_records INTEGER NOT NULL,expected_universe INTEGER,warnings_json TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_cards_issuer_date ON intelligence_cards(issuer_id,as_of);
 CREATE INDEX IF NOT EXISTS idx_forecasts_created ON forecasts(created_on,methodology_version);
 """
@@ -59,6 +61,32 @@ class V36Store:
                 price_at_horizon=excluded.price_at_horizon,total_return=excluded.total_return,
                 outcome_up=excluded.outcome_up""",
                 (o.forecast_id,o.measured_on.isoformat(),o.price_at_horizon,o.total_return,int(o.outcome_up)))
+
+
+    def save_coverage(self,coverage: SourceCoverage):
+        timestamp=coverage.retrieved_at.isoformat() if coverage.retrieved_at else None
+        identity=f"{coverage.source_name}|{coverage.market}|{timestamp or coverage.state}"
+        coverage_id=hashlib.sha256(identity.encode()).hexdigest()
+        with self.db:
+            self.db.execute("""INSERT INTO source_coverage VALUES (?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(coverage_id) DO UPDATE SET state=excluded.state,retrieved_at=excluded.retrieved_at,
+                discovered_records=excluded.discovered_records,accepted_issuers=excluded.accepted_issuers,
+                rejected_records=excluded.rejected_records,expected_universe=excluded.expected_universe,
+                warnings_json=excluded.warnings_json""",
+                (coverage_id,coverage.source_name,coverage.market,coverage.state,timestamp,
+                 coverage.discovered_records,coverage.accepted_issuers,coverage.rejected_records,
+                 coverage.expected_universe,json.dumps(coverage.warnings)))
+
+    def source_coverage_rows(self,market: str | None=None):
+        sql="SELECT * FROM source_coverage"
+        args=()
+        if market:
+            sql+=" WHERE market=?"
+            args=(market.upper(),)
+        sql+=" ORDER BY market,source_name,retrieved_at"
+        cur=self.db.execute(sql,args)
+        names=[x[0] for x in cur.description]
+        return [dict(zip(names,row)) for row in cur.fetchall()]
 
     def evaluation_rows(self,methodology_version: str | None=None):
         sql="SELECT f.*,o.measured_on,o.price_at_horizon,o.total_return,o.outcome_up FROM forecasts f JOIN outcomes o USING(forecast_id)"
