@@ -147,3 +147,18 @@ but only when four non-overlapping consecutive quarters are present. It compares
 the prior TTM window only when eight consecutive quarters are available; direction is
 based on the reported cash-flow amount (a less-negative value is labelled improving).
 Missing or gapped periods do not receive a trend label.
+
+
+### V36 normalized SEC financial history
+
+The SEC financial layer now selects instant cash-balance facts separately from duration
+cash-flow facts, with restricted-cash warnings. It also selects debt and share-count
+candidates as instant facts only; these candidates are not summed automatically because
+SEC tags can overlap or represent different share classes.
+
+Quarterly capex is derived only from comparable duration facts. Free cash flow is calculated
+as operating cash flow minus a positive reported capex outflow, and only when the exact
+quarter and unit match. Missing or sign-ambiguous capex is not guessed. A TTM FCF trend
+requires contiguous non-overlapping quarters and eight quarters for a prior-period comparison.
+SEC-derived values remain unverified until the underlying filing and accounting treatment
+are reviewed. This is a calculation layer, not a released company-level financial profile.
