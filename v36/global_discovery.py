@@ -13,6 +13,7 @@ class GlobalDiscoveryRun:
     coverage_saved: int
     errors: tuple[str,...]
     skipped_sources: tuple[str,...]
+    issuer_records_saved: int = 0
 
 def run_global_discovery(registry: SourceRegistry,store: V36Store,
                          now: datetime | None=None) -> GlobalDiscoveryRun:
@@ -23,5 +24,16 @@ def run_global_discovery(registry: SourceRegistry,store: V36Store,
     for coverage in result.coverage:
         store.save_coverage(coverage)
     universe=build_global_universe(result.batches)
+    provenance_by_issuer={}
+    for batch in result.batches:
+        for issuer in batch.issuers:
+            provenance_by_issuer.setdefault(issuer.issuer_id,[]).append({
+                "source_name":batch.source_name,"source_url":batch.source_url
+            })
+    saved=0
+    for issuer in universe.issuers:
+        store.save_issuer_snapshot(issuer,now.date().isoformat(),
+            provenance_by_issuer.get(issuer.issuer_id,[]))
+        saved+=1
     skipped=tuple(item.source_name for item in result.coverage if item.state in {"NOT_RUN","NOT_CONFIGURED"})
-    return GlobalDiscoveryRun(universe,len(result.coverage),result.errors,skipped)
+    return GlobalDiscoveryRun(universe,len(result.coverage),result.errors,skipped,saved)
