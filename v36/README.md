@@ -96,3 +96,6 @@ EDINET and DART now also have read-only API clients that accept runtime API keys
 
 
 ClinicalTrials.gov now also has a bounded, read-only API v2 sponsor-search client. It follows pagination with a configurable page cap, rejects repeated page tokens and oversized responses, and returns normalized study leads. Sponsor-search results are not a complete global clinical-trial universe and still require issuer attribution review.
+
+
+The provider-neutral listing-directory contract now includes a UTF-8 CSV parser with explicit per-provider column mappings. This allows official exchange files to be ingested without hardcoding one exchange's changing column names; a source-stable issuer key and exactly one primary listing remain mandatory for issuer creation.
