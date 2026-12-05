@@ -44,7 +44,7 @@ class WarrantEventCandidate:
 
 
 _EVENT_PATTERNS = {
-    "EXERCISED": r"warrants?\s+(?:were\s+)?exercised|exercise of (?:the )?warrants?|warrant exercise",
+    "EXERCISED": r"warrants?\s+(?:were\s+)?exercised|exercised.{0,100}?warrants?|exercise of (?:the )?warrants?|warrant exercise",
     "ISSUED": r"(?:issued|issuance of|granted)\s+(?:new )?(?:\d[\d,]*\s+)?(?:common stock )?warrants?|warrants?\s+(?:were\s+)?issued",
     "EXPIRED": r"warrants?\s+(?:have\s+)?expired|expiration of (?:the )?warrants?",
     "CANCELLED": r"warrants?\s+(?:were\s+)?(?:cancelled|canceled|terminated)|cancellation of (?:the )?warrants?",
