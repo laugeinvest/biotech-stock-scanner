@@ -44,3 +44,11 @@ def test_parsed_inline_xbrl_adapts_to_esef_metrics():
     candidates=select_esef_metric_candidates(esef,"cash")
     assert len(candidates)==1
     assert candidates[0].value==Decimal("-1250000")
+
+
+def test_parses_traditional_xbrl_instance_numeric_facts():
+    xml='''<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:us="https://example.com/us-gaap"><xbrli:context id="c"><xbrli:entity/><xbrli:period><xbrli:instant>2025-12-31</xbrli:instant></xbrli:period></xbrli:context><xbrli:unit id="u"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit><us:CashAndCashEquivalents contextRef="c" unitRef="u" decimals="-3">1234</us:CashAndCashEquivalents></xbrli:xbrl>'''
+    result=parse_xbrl_document(xml,"https://example.com/x",NOW)
+    assert len(result.facts)==1
+    assert result.facts[0].concept.endswith("#CashAndCashEquivalents")
+    assert result.facts[0].numeric_value==Decimal("1234")
