@@ -40,8 +40,21 @@ def reconcile_financial_facts(
     concept: str,
 ) -> FinancialFactResolution:
     """Compare observations for an issuer/concept; never pick a conflicting value."""
-    if not issuer_id.strip() or not concept.strip():
-        raise ValueError("issuer ID and canonical concept are required")
+    if not isinstance(issuer_id, str) or not issuer_id.strip():
+        raise ValueError("issuer ID is required")
+    if not isinstance(concept, str) or not concept.strip():
+        raise ValueError("canonical concept is required")
+    if not isinstance(observations, (tuple, list)):
+        raise TypeError("financial observations must be a tuple or list")
+    if any(not isinstance(row, FinancialFactObservation) for row in observations):
+        raise TypeError("every observation must be a FinancialFactObservation")
+    if any(
+        not isinstance(row.issuer_id, str) or not row.issuer_id.strip()
+        or not isinstance(row.concept, str) or not row.concept.strip()
+        or not isinstance(row.fact, FinancialFact)
+        for row in observations
+    ):
+        raise ValueError("financial observations require issuer, concept and typed fact")
 
     rows = tuple(
         row for row in observations
