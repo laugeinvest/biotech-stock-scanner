@@ -221,3 +221,9 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - ESEF resolution tests ensure conflicting latest values, mixed units and different period contexts remain unresolved; matching candidates remain explicitly candidates, not verified accounting facts.
 - SEC instant-fact tests confirm that duration facts are excluded from balance metrics, latest reporting dates are selected, and share-count facts require share units.
 
+### Cross-source financial fact reconciliation
+- `v36.financial_reconciliation` compares source observations only after issuer and canonical concept have been explicitly linked.
+- Different reporting dates and different currencies/units remain separate or incomparable; they are never averaged or implicitly converted.
+- Exact agreement across distinct source URLs is labeled `CORROBORATED`, not accounting verification. Conflicting values return no selected value and retain all source references.
+- The resolver does not infer that two taxonomy concepts are equivalent, nor does it decide consolidated scope or accounting correctness.
+
