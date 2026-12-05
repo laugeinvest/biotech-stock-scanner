@@ -36,6 +36,16 @@ def reconcile_debt_position(candidates: tuple[MetricCandidate,...]) -> DebtPosit
         return DebtPosition(None,None,next(iter(dates)),"NONE",(),(),(),"INCOMPARABLE","Debt facts use mixed currencies or units")
     if any(row.value<0 for row in rows):
         return DebtPosition(None,next(iter(units)),next(iter(dates)),"NONE",(),(),(),"INVALID","Negative debt fact requires source review")
+    concept_values={}
+    for row in rows:
+        concept_values.setdefault(row.concept,set()).add(row.value)
+    conflicts={concept for concept,values in concept_values.items() if len(values)>1}
+    if conflicts:
+        return DebtPosition(None,next(iter(units)),next(iter(dates)),"NONE",tuple(sorted(conflicts)),
+            tuple(dict.fromkeys(item.source_url for item in rows)),
+            tuple(dict.fromkeys(item.accession_number for item in rows if item.accession_number)),
+            "AMBIGUOUS","Conflicting latest-filed values exist for the same debt concept")
+    # Identical observations from multiple filings retain source provenance but count once.
     by_concept={row.concept:row for row in rows}
     complete_pairs=[]
     for current,noncurrent,method in _PAIRS:
