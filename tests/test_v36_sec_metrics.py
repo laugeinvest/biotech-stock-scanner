@@ -29,7 +29,7 @@ def test_unknown_metric_rejected():
 def test_instant_debt_and_share_candidates_exclude_duration_facts():
     from v36.sec_metrics import select_instant_candidates
     debt=fact("LongTermDebtNoncurrent")
-    shares=fact("EntityCommonStockSharesOutstanding")
+    shares=SecXbrlFact("0000000123","us-gaap","EntityCommonStockSharesOutstanding","Shares",Decimal("100"),"shares",None,"2026-09-30","10-Q","2026-11-01","0001-26-000001",None,"https://data.sec.gov/example",datetime(2026,12,5,tzinfo=timezone.utc))
     duration=SecXbrlFact("0000000123","us-gaap","LongTermDebtNoncurrent","Debt",Decimal("100"),
         "USD","2026-01-01","2026-09-30","10-Q","2026-11-01","acc",None,
         "https://data.sec.gov/example",datetime(2026,12,5,tzinfo=timezone.utc))
