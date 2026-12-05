@@ -48,3 +48,64 @@ def test_invalid_conditions_shape_is_rejected():
     data["protocolSection"]["conditionsModule"]["conditions"]="not-a-list"
     with pytest.raises(ValueError):
         normalize_clinical_study(data)
+
+
+def _study_payload(nct):
+    data=study()
+    data["protocolSection"]["identificationModule"]["nctId"]=nct
+    return data
+
+def test_clinical_trials_client_follows_bounded_pagination():
+    import json
+    from v36.clinical_trials import ClinicalTrialsClient
+    responses=[
+        {"studies":[_study_payload("NCT00000001")],"nextPageToken":"next"},
+        {"studies":[_study_payload("NCT00000002")]}
+    ]
+    seen=[]
+    class Response:
+        def __init__(self,payload): self.payload=payload
+        def read(self,size=-1): return json.dumps(self.payload).encode()
+        def close(self): pass
+    def opener(request,timeout):
+        seen.append(request.full_url)
+        return Response(responses.pop(0))
+    leads=ClinicalTrialsClient(opener=opener).search_sponsor("Example Bio",page_size=10)
+    assert [lead.nct_id for lead in leads]==["NCT00000001","NCT00000002"]
+    assert "pageToken=next" in seen[1]
+
+def test_clinical_trials_client_caps_pagination_pages():
+    import json
+    from v36.clinical_trials import ClinicalTrialsClient
+    calls=[]
+    class Response:
+        def read(self,size=-1): return json.dumps({"studies":[],"nextPageToken":"next"}).encode()
+        def close(self): pass
+    leads=ClinicalTrialsClient(opener=lambda *a,**k:(calls.append(1) or Response())).search_sponsor("Example",max_pages=2)
+    assert leads==()
+    assert len(calls)==2
+
+def test_clinical_trials_client_rejects_repeated_page_token():
+    import json
+    from v36.clinical_trials import ClinicalTrialsClient
+    class Response:
+        def read(self,size=-1): return json.dumps({"studies":[],"nextPageToken":"same"}).encode()
+        def close(self): pass
+    client=ClinicalTrialsClient(opener=lambda *a,**k:Response())
+    with pytest.raises(ValueError):
+        client.search_sponsor("Example",max_pages=3)
+
+def test_clinical_trials_client_rejects_oversized_response():
+    from v36.clinical_trials import ClinicalTrialsClient
+    class Response:
+        def read(self,size=-1): return b"x"*100
+        def close(self): pass
+    client=ClinicalTrialsClient(opener=lambda *a,**k:Response(),max_response_bytes=10)
+    with pytest.raises(ValueError):
+        client.search_sponsor("Example")
+
+def test_clinical_trials_client_validates_query_and_pagination():
+    from v36.clinical_trials import ClinicalTrialsClient
+    client=ClinicalTrialsClient(opener=lambda *a,**k:None)
+    with pytest.raises(ValueError): client.search_sponsor("")
+    with pytest.raises(ValueError): client.search_sponsor("Example",page_size=1001)
