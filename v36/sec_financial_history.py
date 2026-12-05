@@ -8,7 +8,7 @@ from .sec_financials import (
     derive_free_cash_flow, summarize_free_cash_flow_trend,
 )
 from .sec_periods import QuarterlyCashFlowFact, derive_quarterly_cash_flows, summarize_operating_cash_flow_trend
-from .sec_metrics import MetricCandidate, select_instant_candidates
+from .sec_metrics import MetricCandidate, select_latest_instant_candidates
 
 @dataclass(frozen=True)
 class SecFinancialHistory:
@@ -36,8 +36,8 @@ def build_sec_financial_history(facts: tuple[SecXbrlFact,...]) -> SecFinancialHi
     free=derive_free_cash_flow(operating,capex)
     operating_trend=summarize_operating_cash_flow_trend(facts)
     fcf_trend=summarize_free_cash_flow_trend(free)
-    debt=select_instant_candidates(facts,"debt")
-    shares=select_instant_candidates(facts,"shares")
+    debt=select_latest_instant_candidates(facts,"debt")
+    shares=select_latest_instant_candidates(facts,"shares")
     warnings=[]
     if cash is None: warnings.append("No eligible instant cash-balance fact found")
     else: warnings.append(cash.warning)
