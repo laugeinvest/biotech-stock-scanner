@@ -45,8 +45,8 @@ class WarrantHistoryTests(unittest.TestCase):
     def test_rejects_reversed_periods(self):
         with self.assertRaises(ValueError):
             compare_warrant_tables(
-                table("September 30, 2026", 100),
                 table("December 31, 2026", 100),
+                table("September 30, 2026", 100),
             )
 
     def test_reports_unmatched_series_labels(self):
