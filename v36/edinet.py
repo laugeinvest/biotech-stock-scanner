@@ -197,8 +197,17 @@ class EdinetClient:
         from urllib.parse import urlencode
         from urllib.request import Request,urlopen
         parsed=urlparse(url)
-        if parsed.scheme!="https" or parsed.hostname!="api.edinet-fsa.go.jp":
-            raise ValueError("EDINET transport accepts HTTPS api.edinet-fsa.go.jp URLs only")
+        if (parsed.scheme!="https"
+                or parsed.hostname!="api.edinet-fsa.go.jp"
+                or parsed.port not in (None, 443)
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.fragment
+                or parsed.path not in {
+                    "/api/v2/documents.json",
+                    *(f"/api/v2/documents/{document_id}" for document_id in ())
+                } and not re.fullmatch(r"/api/v2/documents/[A-Za-z0-9_-]+", parsed.path)):
+            raise ValueError("EDINET transport accepts canonical official HTTPS document endpoints only")
         if not isinstance(params,dict):
             raise TypeError("EDINET request parameters must be a dictionary")
         global _EDINET_LAST_REQUEST
