@@ -47,8 +47,6 @@ class SourceCoverage:
             self.discovered_records or self.rejected_records
         ):
             raise ValueError("unattempted sources cannot report discovered or rejected records")
-        if self.rejected_records and self.state != "PARTIAL":
-            raise ValueError("source coverage with rejected records must be PARTIAL")
 
     @property
     def coverage_ratio(self) -> float | None:
