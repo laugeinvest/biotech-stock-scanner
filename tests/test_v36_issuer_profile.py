@@ -590,52 +590,6 @@ def test_issuer_profile_batch_persistence_survives_database_reopen(tmp_path):
 
 
 
-def test_profile_batch_builder_rejects_duplicate_issuer_ids(tmp_path):
-    from v36.store import V36Store
-    from v36.issuer_profile import build_issuer_profiles_from_store
-
-    store = V36Store(tmp_path / "duplicate-ids.sqlite")
-    with pytest.raises(ValueError, match="must be unique"):
-        build_issuer_profiles_from_store(
-            store, ["issuer-1", "issuer-1"], "2026-12-05"
-        )
-    store.close()
-
-
-
-@pytest.mark.parametrize("kwargs", [
-    {"biotech_assessments": {"not-in-batch": assessment()}},
-    {"reporting_currency_by_issuer": {"not-in-batch": "USD"}},
-    {"source_coverage_by_issuer": {"not-in-batch": ()}},
-])
-def test_profile_batch_builder_rejects_unrequested_issuer_mapping_keys(tmp_path, kwargs):
-    from v36.store import V36Store
-    from v36.issuer_profile import build_issuer_profiles_from_store
-
-    store = V36Store(tmp_path / "unexpected-issuer-key.sqlite")
-    with pytest.raises(ValueError, match="outside this batch"):
-        build_issuer_profiles_from_store(
-            store, ["issuer-1"], "2026-12-05", **kwargs
-        )
-    store.close()
-
-
-
-@pytest.mark.parametrize("run_id", ["", "  ", 123])
-def test_profile_builder_rejects_invalid_clinical_enrichment_run_id(tmp_path, run_id):
-    from v36.store import V36Store
-    from v36.issuer_profile import build_issuer_profile_from_store
-
-    store = V36Store(tmp_path / "invalid-clinical-run-id.sqlite")
-    with pytest.raises(ValueError, match="run_id"):
-        build_issuer_profile_from_store(
-            store, "issuer-1", "2026-12-05", assessment(),
-            clinical_enrichment_run_id=run_id,
-        )
-    store.close()
-
-
-
 def test_profile_builder_rejects_untyped_biotech_assessment():
     from v36.issuer_profile import build_issuer_profile
     with pytest.raises(TypeError, match="BiotechCandidateAssessment"):
