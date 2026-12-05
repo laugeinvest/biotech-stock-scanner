@@ -44,11 +44,10 @@ class WarrantBalanceTable:
         else:
             section_subtotals = [r for r in self.rows if _is_total(r.label) and not _is_total(r.label, grand=True)]
             if section_subtotals:
-                for period_attr, qty_attr in (("current_period", "current_quantity"), ("prior_period", "prior_quantity")):
+                for qty_attr in ("current_quantity", "prior_quantity"):
                     values = [getattr(row, qty_attr) for row in section_subtotals]
                     if sum(values) != getattr(total, qty_attr):
                         issues.append(f"{qty_attr.upper()}_SUBTOTALS_DO_NOT_MATCH_GRAND_TOTAL")
-                        break
         return tuple(dict.fromkeys(issues))
 
 
