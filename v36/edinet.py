@@ -62,7 +62,8 @@ def normalize_edinet_documents(payload: dict, retrieved_at: datetime | None = No
         doc_type=str(row.get("docTypeCode") or "")
         if (
             not isinstance(doc_id, str)
-            or not re.fullmatch(r"[A-Za-z0-9_-]+", doc_id.strip())
+            or doc_id != doc_id.strip()
+            or not re.fullmatch(r"[A-Za-z0-9_-]+", doc_id)
             or not isinstance(filer, str)
             or not filer.strip()
         ):
