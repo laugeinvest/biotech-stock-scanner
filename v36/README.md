@@ -88,3 +88,16 @@ small-biotech live cohort checks that these latest documents can be downloaded
 and logs document size and Inline XBRL fact markers. This is a retrieval test;
 full parsing of issuer-specific Inline XBRL contexts and custom taxonomy facts is
 still under development and is not yet used to calculate runway.
+
+
+## Inline XBRL primary-document reader
+
+V36 now has a standard-library Inline XBRL reader in `v36/inline_xbrl.py`. It
+extracts numeric/text fact values, concept QNames (including issuer custom
+namespaces), context references, unit references, scale, sign, decimals and
+basic context/unit metadata. The live small-biotech test runs it against each
+latest SEC primary filing and reports parsed fact counts plus cash/operating
+cash-flow concept candidates. This is intentionally a raw fact reader: it does
+not yet resolve all continuation chains, transformation formats, dimensions,
+complex units, or decide which issuer-specific concept is the authoritative
+cash or operating cash-flow value. No runway is calculated from these raw facts.
