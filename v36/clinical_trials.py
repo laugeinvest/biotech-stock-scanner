@@ -27,7 +27,7 @@ class ClinicalStudyLead:
     study_first_submitted: str | None = None
 
     def __post_init__(self):
-        if not isinstance(self.nct_id, str) or not re.fullmatch(r"NCT\\d{8}", self.nct_id):
+        if not isinstance(self.nct_id, str) or not re.fullmatch(r"NCT\d{8}", self.nct_id):
             raise ValueError("clinical study requires a valid NCT identifier")
         if not isinstance(self.title, str) or not self.title.strip():
             raise ValueError("clinical study title is required")
@@ -52,7 +52,7 @@ class SponsorMatch:
     def __post_init__(self):
         if not isinstance(self.issuer_id, str) or not self.issuer_id.strip():
             raise ValueError("sponsor match requires issuer ID")
-        if not isinstance(self.nct_id, str) or not re.fullmatch(r"NCT\\d{8}", self.nct_id):
+        if not isinstance(self.nct_id, str) or not re.fullmatch(r"NCT\d{8}", self.nct_id):
             raise ValueError("sponsor match requires a valid NCT identifier")
         if self.status not in {"UNKNOWN", "NO_MATCH", "EXACT_NAME_REVIEW",
                                "STRONG_OVERLAP_REVIEW", "FUZZY_REVIEW"}:
