@@ -111,5 +111,5 @@ def reconcile_financial_facts(
         warning += "; at least one source observation remains unverified"
     return FinancialFactResolution(
         issuer_id, concept, status, period_end, currency, unit, value,
-        len(rows), len(source_urls), source_urls, verified, warning,
+        len(rows), independent_source_count, source_urls, verified, warning,
     )
