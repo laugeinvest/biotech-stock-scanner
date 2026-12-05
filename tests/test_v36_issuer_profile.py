@@ -102,3 +102,34 @@ def test_profile_rejects_non_iso_or_non_calendar_as_of_dates():
 def test_profile_rejects_non_string_as_of_date_cleanly():
     with pytest.raises(ValueError, match="as-of date"):
         build_issuer_profile("issuer-1", None, assessment())
+
+def test_single_source_financial_reconciliation_is_explicitly_unconfirmed():
+    from datetime import date
+    from decimal import Decimal
+    from v36.financial_reconciliation import FinancialFactResolution
+    resolution = FinancialFactResolution(
+        "issuer-1", "cash", "SINGLE_SOURCE", date(2025, 12, 31), "USD",
+        "cash", Decimal("100"), 1, 1, ("https://issuer.example/report",),
+        False, "Only one source is available",
+    )
+    profile = build_issuer_profile(
+        "issuer-1", "2026-12-05", assessment(), financial_reconciliations=(resolution,)
+    )
+    assert any("independent corroboration is absent" in item for item in profile.warnings)
+    assert any("unverified source observations" in item for item in profile.warnings)
+
+
+def test_corroborated_financial_reconciliation_is_not_called_accounting_verified():
+    from datetime import date
+    from decimal import Decimal
+    from v36.financial_reconciliation import FinancialFactResolution
+    resolution = FinancialFactResolution(
+        "issuer-1", "cash", "CORROBORATED", date(2025, 12, 31), "USD",
+        "cash", Decimal("100"), 2, 2,
+        ("https://issuer.example/report", "https://regulator.example/filing"),
+        True, "Matching values are corroboration",
+    )
+    profile = build_issuer_profile(
+        "issuer-1", "2026-12-05", assessment(), financial_reconciliations=(resolution,)
+    )
+    assert any("not accounting-verified" in item for item in profile.warnings)
