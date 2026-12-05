@@ -51,6 +51,10 @@ def normalize_clinical_study(study: dict, retrieved_at: datetime | None = None) 
         raise ValueError("retrieved_at must be timezone-aware")
     conditions=(protocol.get("conditionsModule") or {}).get("conditions") or []
     interventions=(protocol.get("armsInterventionsModule") or {}).get("interventions") or []
+    if not isinstance(conditions,list) or not isinstance(interventions,list):
+        raise ValueError("ClinicalTrials.gov conditions and interventions must be lists")
+    if not isinstance(design.get("phases") or [],list):
+        raise ValueError("ClinicalTrials.gov phases must be a list")
     return ClinicalStudyLead(
         nct_id=nct,
         title=ident["briefTitle"].strip(),
