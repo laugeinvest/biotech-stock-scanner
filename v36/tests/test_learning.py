@@ -11,3 +11,15 @@ class LearningTests(unittest.TestCase):
  def test_direction_accuracy(self): self.assertEqual(directional_accuracy(["UP","DOWN","NEUTRAL"],[True,True,False]),.5)
  def test_drawdown(self): self.assertAlmostEqual(max_drawdown([.1,-.2,.1]),.2)
 if __name__=="__main__": unittest.main()
+
+ def test_brier_rejects_mismatched_input_lengths():
+  with self.assertRaises(ValueError): brier_score([.5,.7],[True])
+ def test_direction_accuracy_rejects_mismatched_input_lengths():
+  with self.assertRaises(ValueError): directional_accuracy(["UP","DOWN"],[True])
+ def test_brier_rejects_nonfinite_probability():
+  with self.assertRaises(ValueError): brier_score([float("nan")],[True])
+ def test_forecast_rejects_nonfinite_probability():
+  with self.assertRaises(ValueError):
+   ForecastRecord("f","issuer","ABC",date(2026,1,1),30,"UP",float("nan"),"v36",10.)
+ def test_drawdown_rejects_returns_below_total_loss():
+  with self.assertRaises(ValueError): max_drawdown([-.2,-1.1])
