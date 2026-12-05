@@ -46,7 +46,7 @@ class EsefFact:
                             ("unit_definition", self.unit_definition), ("decimals", self.decimals)):
             if value is not None and not isinstance(value, str):
                 raise ValueError(f"ESEF {name} must be a string or None")
-        if self.sign not in {None, "+", "-"}:
+        if self.sign is not None and (not isinstance(self.sign, str) or self.sign not in {"+", "-"}):
             raise ValueError("ESEF sign must be +, - or None")
 
 
@@ -133,11 +133,11 @@ def normalize_esef_document(parsed: dict, source_url: str, retrieved_at: datetim
             warnings.append(f"Invalid ESEF hidden flag omitted: {row['concept']}")
             hidden=False
         sign=row.get("sign")
-        if sign not in {None,"+","-"}:
+        if sign is not None and (not isinstance(sign,str) or sign not in {"+","-"}):
             warnings.append(f"Invalid ESEF sign omitted: {row['concept']}")
             sign=None
         decimals=row.get("decimals")
-        if decimals is not None and not isinstance(decimals,(str,int)):
+        if decimals is not None and (not isinstance(decimals,(str,int)) or isinstance(decimals,bool)):
             warnings.append(f"Invalid ESEF decimals omitted: {row['concept']}")
             decimals=None
         facts.append(EsefFact(
