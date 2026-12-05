@@ -247,3 +247,6 @@ spend still require separate review.
 
 ### V36 global data-normalization work
 The isolated V36 branch now includes conservative payload normalizers for Japan EDINET filing metadata, Europe ESEF Inline XBRL facts, and ClinicalTrials.gov study records. These modules preserve source references and explicitly avoid treating filer/sponsor name similarity as confirmed identity. They are not yet full live crawlers or proof of complete international market coverage. See [V36 documentation](v36/README.md).
+
+
+V36 also now includes typed cross-market issuer identifiers, a provider-neutral exchange-directory import contract, conservative cross-source universe assembly with conflict quarantine, and explicit source-coverage reporting. Japan EDINET, South Korea DART, Europe ESEF and ClinicalTrials.gov have payload-normalization foundations; full scheduled discovery and verified global completeness remain future work.
