@@ -107,9 +107,11 @@ class V36Store:
         if not isinstance(as_of,str) or not as_of.strip():
             raise ValueError("clinical enrichment as_of date is required")
         try:
-            date.fromisoformat(as_of)
+            parsed_as_of = date.fromisoformat(as_of)
         except ValueError as exc:
-            raise ValueError("clinical enrichment as_of must be an ISO date") from exc
+            raise ValueError("clinical enrichment as_of must be an ISO calendar date") from exc
+        if parsed_as_of.isoformat() != as_of:
+            raise ValueError("clinical enrichment as_of must use canonical YYYY-MM-DD format")
         payload_json=json.dumps(
             _json_value(enrichment),sort_keys=True,separators=(",",":"),allow_nan=False
         )
