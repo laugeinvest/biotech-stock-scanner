@@ -4,6 +4,7 @@ from datetime import date,datetime,timezone
 from .adapters import AdapterBatch
 from .dart import DartClient
 from .edinet import EdinetClient
+from .dart import DartClient
 
 class EdinetDailyAdapter:
     source_name="Japan FSA EDINET API v2"
@@ -22,3 +23,16 @@ class DartDirectoryAdapter:
         self.client=client
     def fetch_issuers(self) -> AdapterBatch:
         return self.client.fetch_batch()
+
+
+def configured_regulator_factories(edinet_api_key: str | None=None,
+                                   dart_api_key: str | None=None,
+                                   edinet_filing_date: date | None=None) -> dict:
+    """Return zero-argument adapter factories only for credentials supplied at runtime."""
+    factories={}
+    if isinstance(edinet_api_key,str) and edinet_api_key.strip():
+        factories["edinet-jp"]=lambda: EdinetDailyAdapter(
+            EdinetClient(edinet_api_key),edinet_filing_date)
+    if isinstance(dart_api_key,str) and dart_api_key.strip():
+        factories["dart-kr"]=lambda: DartDirectoryAdapter(DartClient(dart_api_key))
+    return factories
