@@ -119,6 +119,21 @@ class FinancialReconciliationTests(unittest.TestCase):
         self.assertEqual(result.status, "SINGLE_SOURCE")
         self.assertEqual(result.independent_source_count, 1)
 
+    def test_ambiguous_source_host_mapping_uses_conservative_matching(self):
+        rows = []
+        for source, host in (
+            ("A", "host-x"), ("A", "host-y"), ("A", "host-z"),
+            ("B", "host-x"), ("C", "host-x"),
+        ):
+            row = observation("issuer-1", "cash", "100", source)
+            rows.append(replace(
+                row,
+                fact=replace(row.fact, source_url=f"https://{host}.example/filing"),
+            ))
+        result = reconcile_financial_facts(tuple(rows), "issuer-1", "cash")
+        self.assertEqual(result.status, "CORROBORATED")
+        self.assertEqual(result.independent_source_count, 2)
+
     def test_conflict_is_exposed_in_unified_issuer_profile(self):
         from v36.biotech_candidates import BiotechCandidateAssessment
         from v36.issuer_profile import build_issuer_profile
