@@ -65,3 +65,11 @@ def test_scheduler_skips_source_before_cadence_elapsed():
     result = run_due_sources(registry(), {"sec": NOW - timedelta(hours=23)}, NOW)
     assert result.batches == ()
     assert result.coverage[0].state == "NOT_RUN"
+
+
+
+def test_scheduler_rejects_future_previous_attempt():
+    with pytest.raises(ValueError, match="cannot be in the future"):
+        run_due_sources(
+            registry(), {"sec": NOW + timedelta(minutes=1)}, NOW
+        )
