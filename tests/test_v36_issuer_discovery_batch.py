@@ -87,3 +87,37 @@ def test_issuer_discovery_batch_requires_typed_issuer_records(tmp_path):
         assert store.issuer_record_rows() == []
     finally:
         store.close()
+
+
+
+@pytest.mark.parametrize("observed_at", [
+    "not-a-date",
+    "2026-12-05T12:00:00",
+])
+def test_issuer_discovery_batch_rejects_naive_or_invalid_identifier_times(tmp_path, observed_at):
+    store = V36Store(tmp_path / "identifier-time.sqlite")
+    issuer, provenance, _ = valid_record()
+    try:
+        with pytest.raises(ValueError, match="observation time"):
+            store.save_issuer_discovery_batch(
+                ((issuer, provenance, (("SEC EDGAR", "https://www.sec.gov", observed_at),)),),
+                "2026-12-05",
+            )
+        assert store.issuer_record_rows() == []
+    finally:
+        store.close()
+
+
+def test_issuer_discovery_batch_rejects_identifier_source_without_provenance(tmp_path):
+    store = V36Store(tmp_path / "identifier-provenance.sqlite")
+    issuer, provenance, _ = valid_record()
+    try:
+        with pytest.raises(ValueError, match="must exist in issuer provenance"):
+            store.save_issuer_discovery_batch(
+                ((issuer, provenance, (("Other Source", "https://other.example",
+                                        "2026-12-05T12:00:00+00:00"),)),),
+                "2026-12-05",
+            )
+        assert store.issuer_record_rows() == []
+    finally:
+        store.close()
