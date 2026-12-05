@@ -13,6 +13,10 @@ on:
       - ".github/workflows/v36_super_intelligence.yml"
   workflow_dispatch:
 
+concurrency:
+  group: v36-intelligence-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
