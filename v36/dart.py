@@ -139,3 +139,9 @@ class DartClient:
                 "modify_date":(node.findtext("modify_date") or "").strip(),
             })
         return normalize_dart_corporations({"status":"000","list":rows})
+
+
+    def fetch_batch(self) -> AdapterBatch:
+        """Fetch the current official DART corporation directory as one issuer batch."""
+        leads=self.fetch_corporations()
+        return build_dart_issuer_batch(leads)
