@@ -14,6 +14,7 @@ from .fx import FxRate
 
 ECB_DAILY_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml"
 ECB_SOURCE_NAME = "European Central Bank euro foreign exchange reference rates"
+MAX_ECB_XML_BYTES = 20_000_000
 
 
 def parse_ecb_reference_rates(xml_payload: bytes, retrieved_at: date) -> tuple[FxRate, ...]:
@@ -22,6 +23,11 @@ def parse_ecb_reference_rates(xml_payload: bytes, retrieved_at: date) -> tuple[F
         raise ValueError("ECB XML payload is required")
     if not isinstance(retrieved_at, date):
         raise ValueError("retrieved_at must be a date")
+    if len(xml_payload) > MAX_ECB_XML_BYTES:
+        raise ValueError("ECB XML payload exceeds configured size limit")
+    upper_payload = bytes(xml_payload[:4096]).upper()
+    if b"<!DOCTYPE" in upper_payload or b"<!ENTITY" in upper_payload:
+        raise ValueError("ECB XML declarations and entities are not permitted")
     try:
         root = ElementTree.fromstring(xml_payload)
     except ElementTree.ParseError as exc:
