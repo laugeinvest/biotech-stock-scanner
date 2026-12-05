@@ -61,7 +61,7 @@ def normalize_dart_corporations(payload: dict) -> tuple[DartCorporationLead,...]
         if stock_code and (len(stock_code)!=6 or not stock_code.isdigit()):
             stock_code=None
         modify_date=str(row.get("modify_date") or "").strip() or None
-        if modify_date and not re.fullmatch(r"\\d{8}",modify_date):
+        if modify_date and not re.fullmatch(r"\d{8}",modify_date):
             modify_date=None
         leads.append(DartCorporationLead(corp_code,corp_name,stock_code,
             modify_date,
