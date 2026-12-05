@@ -40,6 +40,8 @@ def normalize_edinet_documents(payload: dict, retrieved_at: datetime | None = No
     if not isinstance(payload,dict):
         raise ValueError("EDINET payload must be an object")
     metadata=payload.get("metadata") or {}
+    if not isinstance(metadata, dict):
+        raise ValueError("EDINET metadata must be an object")
     status=str(metadata.get("status","200"))
     if status!="200":
         raise ValueError(f"EDINET API returned status {status}: {metadata.get('message','')}")
