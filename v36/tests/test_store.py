@@ -126,6 +126,11 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(loaded[0].rate,Decimal("1.10"))
             self.assertEqual(loaded[0].effective_date,date(2025,12,31))
             self.assertTrue(loaded[0].verified)
+            fact=FinancialFact(Decimal("100"),"EUR",date(2025,12,31),
+                "https://issuer.example/annual-report","Issuer filing",date(2026,1,2),verified=True)
+            converted=convert_financial_fact(fact,loaded[0],"USD")
+            self.assertEqual(converted.status,"CONVERTED_UNVERIFIED")
+            self.assertEqual(converted.converted_value,Decimal("110.00"))
             store.close()
 
 if __name__=="__main__":
