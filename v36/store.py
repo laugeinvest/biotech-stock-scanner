@@ -9,6 +9,7 @@ from .models import IntelligenceCard, stable_signal_id
 from .learning import ForecastRecord, OutcomeRecord
 from .coverage import SourceCoverage
 from .fx import FxRate
+from .models import FinancialFact
 
 SCHEMA="""
 PRAGMA foreign_keys=ON;
@@ -22,6 +23,8 @@ CREATE TABLE IF NOT EXISTS issuer_records(record_id TEXT PRIMARY KEY,issuer_id T
 CREATE INDEX IF NOT EXISTS idx_issuer_records_id_date ON issuer_records(issuer_id,as_of);
 CREATE TABLE IF NOT EXISTS issuer_identifier_observations(observation_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,namespace TEXT NOT NULL,value TEXT NOT NULL,source_name TEXT NOT NULL,source_url TEXT NOT NULL,observed_at TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS fx_rate_observations(rate_id TEXT PRIMARY KEY,base_currency TEXT NOT NULL,quote_currency TEXT NOT NULL,rate TEXT NOT NULL,effective_date TEXT NOT NULL,source_name TEXT NOT NULL,source_url TEXT NOT NULL,retrieved_at TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS financial_fact_observations(fact_id TEXT PRIMARY KEY,issuer_id TEXT NOT NULL,concept TEXT NOT NULL,value TEXT NOT NULL,currency TEXT NOT NULL,period_end TEXT NOT NULL,unit TEXT NOT NULL,source_name TEXT NOT NULL,source_url TEXT NOT NULL,retrieved_at TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS idx_financial_fact_issuer_period ON financial_fact_observations(issuer_id,period_end,concept);
 CREATE INDEX IF NOT EXISTS idx_fx_pair_date ON fx_rate_observations(base_currency,quote_currency,effective_date);
 CREATE INDEX IF NOT EXISTS idx_identifier_lookup ON issuer_identifier_observations(namespace,value);
 CREATE INDEX IF NOT EXISTS idx_profiles_issuer_date ON issuer_profiles(issuer_id,as_of);
@@ -195,6 +198,48 @@ class V36Store:
             item["source_provenance"]=json.loads(item.pop("source_provenance_json"))
             rows.append(item)
         return rows
+
+    def save_financial_fact(self,issuer_id: str,concept: str,fact: FinancialFact):
+        """Persist one issuer-linked accounting observation with immutable source provenance."""
+        if not issuer_id.strip() or not concept.strip():
+            raise ValueError("issuer ID and financial concept are required")
+        if not isinstance(fact,FinancialFact):
+            raise TypeError("fact must be a FinancialFact")
+        fact_id=hashlib.sha256(
+            f"{issuer_id}|{concept}|{fact.value}|{fact.currency}|{fact.period_end.isoformat()}|{fact.unit}|{fact.source_name}|{fact.source_url}|{fact.retrieved_at.isoformat()}|{int(fact.verified)}".encode()
+        ).hexdigest()
+        with self.db:
+            self.db.execute("""INSERT INTO financial_fact_observations
+                (fact_id,issuer_id,concept,value,currency,period_end,unit,source_name,source_url,retrieved_at,verified)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(fact_id) DO NOTHING""",
+                (fact_id,issuer_id,concept,str(fact.value),fact.currency,fact.period_end.isoformat(),
+                 fact.unit,fact.source_name,fact.source_url,fact.retrieved_at.isoformat(),int(fact.verified)))
+        return fact_id
+
+    def financial_fact_rows(self,issuer_id: str | None=None,concept: str | None=None):
+        sql="SELECT fact_id,issuer_id,concept,value,currency,period_end,unit,source_name,source_url,retrieved_at,verified FROM financial_fact_observations WHERE 1=1"
+        args=[]
+        if issuer_id is not None:
+            sql+=" AND issuer_id=?"
+            args.append(issuer_id)
+        if concept is not None:
+            sql+=" AND concept=?"
+            args.append(concept)
+        sql+=" ORDER BY issuer_id,concept,period_end,source_name,fact_id"
+        cur=self.db.execute(sql,tuple(args))
+        names=[item[0] for item in cur.description]
+        return [dict(zip(names,row)) for row in cur.fetchall()]
+
+    def load_financial_facts(self,issuer_id: str,concept: str | None=None):
+        """Rehydrate source facts without converting currencies or changing verification."""
+        from datetime import date
+        from decimal import Decimal
+        return tuple((row["concept"],FinancialFact(
+            value=Decimal(row["value"]),currency=row["currency"],
+            period_end=date.fromisoformat(row["period_end"]),unit=row["unit"],
+            source_name=row["source_name"],source_url=row["source_url"],
+            retrieved_at=date.fromisoformat(row["retrieved_at"]),verified=bool(row["verified"])
+        )) for row in self.financial_fact_rows(issuer_id,concept))
 
     def save_fx_rate(self,rate: FxRate):
         """Persist one dated FX observation; never overwrite another source observation."""
