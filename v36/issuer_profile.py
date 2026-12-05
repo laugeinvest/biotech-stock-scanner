@@ -255,7 +255,12 @@ def build_issuer_profiles_from_store(
     """
     from .biotech_candidates import assess_biotech_candidate
 
-    supplied_ids = tuple(issuer_ids)
+    if isinstance(issuer_ids, (str, bytes)):
+        raise TypeError("issuer_ids must be a collection of issuer ID strings, not one string")
+    try:
+        supplied_ids = tuple(issuer_ids)
+    except TypeError as exc:
+        raise TypeError("issuer_ids must be an iterable of issuer ID strings") from exc
     if any(not isinstance(item, str) or not item.strip() for item in supplied_ids):
         raise ValueError("issuer_ids must contain non-empty strings")
     ids = tuple(sorted(set(supplied_ids)))
