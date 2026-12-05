@@ -59,6 +59,8 @@ def build_issuer_profile(issuer_id: str, as_of: str,
     for match in sponsor_matches:
         if match.issuer_id!=issuer_id:
             continue
+        if match.status in {"NO_MATCH","UNKNOWN"}:
+            continue
         if match.nct_id not in studies_by_id or match.nct_id in conflicted_studies:
             warnings.append(f"Sponsor match references missing or conflicting study {match.nct_id}; ignored")
             continue
@@ -73,6 +75,9 @@ def build_issuer_profile(issuer_id: str, as_of: str,
         matches_by_id[match.nct_id]=match
     links=tuple(ClinicalTrialLink(studies_by_id[nct],match)
         for nct,match in sorted(matches_by_id.items()) if nct not in conflicted_studies and nct not in conflicted_matches)
+    for link in links:
+        warnings.append(f"Clinical trial {link.study.nct_id} sponsor attribution is {link.sponsor_match.status}; manual entity verification required")
+
     for source in source_coverage:
         if source.state in {"FAILED","NOT_CONFIGURED","NOT_RUN"}:
             warnings.append(f"Source {source.source_name} status is {source.state} for {source.market}")
