@@ -490,3 +490,21 @@ def test_profile_batch_builder_rejects_non_collection_issuer_ids(tmp_path, issue
     with pytest.raises(TypeError, match="issuer_ids"):
         build_issuer_profiles_from_store(store, issuer_ids, "2026-12-05")
     store.close()
+
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"biotech_assessments": []},
+    {"reporting_currency_by_issuer": []},
+    {"source_coverage_by_issuer": "issuer-1"},
+])
+def test_profile_batch_builder_requires_mapping_inputs(tmp_path, kwargs):
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profiles_from_store
+
+    store = V36Store(tmp_path / "bad-mappings.sqlite")
+    with pytest.raises(TypeError, match="must be a mapping"):
+        build_issuer_profiles_from_store(
+            store, ["issuer-1"], "2026-12-05", **kwargs
+        )
+    store.close()
