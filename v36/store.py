@@ -65,7 +65,7 @@ class V36Store:
 
     def save_coverage(self,coverage: SourceCoverage):
         timestamp=coverage.retrieved_at.isoformat() if coverage.retrieved_at else None
-        identity=f"{coverage.source_name}|{coverage.market}|{timestamp or coverage.state}"
+        identity=f"{coverage.source_name}|{coverage.market}|{coverage.state}|{timestamp or 'no-timestamp'}"
         coverage_id=hashlib.sha256(identity.encode()).hexdigest()
         with self.db:
             self.db.execute("""INSERT INTO source_coverage VALUES (?,?,?,?,?,?,?,?,?,?)
@@ -87,6 +87,18 @@ class V36Store:
         cur=self.db.execute(sql,args)
         names=[x[0] for x in cur.description]
         return [dict(zip(names,row)) for row in cur.fetchall()]
+
+
+    def latest_source_attempts(self):
+        """Return the latest actual attempt per source; NOT_RUN snapshots do not reset cadence."""
+        cur=self.db.execute("""SELECT source_name,market,retrieved_at,state FROM source_coverage
+            WHERE state IN ('SUCCESS','PARTIAL','FAILED') AND retrieved_at IS NOT NULL
+            ORDER BY retrieved_at""")
+        latest={}
+        for source_name,market,retrieved_at,state in cur.fetchall():
+            # Registry IDs are supplied by orchestration; this method exposes source names.
+            latest[source_name]={"market":market,"retrieved_at":retrieved_at,"state":state}
+        return latest
 
     def evaluation_rows(self,methodology_version: str | None=None):
         sql="SELECT f.*,o.measured_on,o.price_at_horizon,o.total_return,o.outcome_up FROM forecasts f JOIN outcomes o USING(forecast_id)"
