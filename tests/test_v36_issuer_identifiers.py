@@ -46,3 +46,16 @@ def test_sec_cik_is_canonicalized_to_ten_digits():
 def test_invalid_isin_is_rejected():
     with pytest.raises(ValueError):
         identifier(namespace="ISIN",value="123")
+
+
+def test_register_many_is_atomic_when_later_identifier_conflicts():
+    registry=IssuerIdentifierRegistry()
+    registry.register(identifier(issuer="issuer-a",namespace="SEC_CIK",value="123"))
+    before=len(registry)
+    with pytest.raises(ValueError):
+        registry.register_many((
+            identifier(issuer="issuer-b",namespace="EDINET",value="E12345"),
+            identifier(issuer="issuer-c",namespace="SEC_CIK",value="123"),
+        ))
+    assert len(registry)==before
+    assert registry.owner("EDINET","E12345") is None
