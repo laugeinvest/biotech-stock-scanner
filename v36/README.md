@@ -168,3 +168,11 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Missing, stale-date, reversed-pair or unverified FX evidence produces no converted value.
 - A conversion retains the original source fact and FX evidence separately. A converted value is explicitly `CONVERTED_UNVERIFIED`; it is not accounting verification and does not replace the original currency amount.
 - No live FX feed is configured by this module; rates must come from a separately validated source adapter.
+
+
+## FX integration in unified issuer profiles
+- `v36.issuer_profile` can now accept source financial facts, dated FX observations and an explicit reporting currency.
+- The profile stores a separate conversion result for each source fact; it never replaces the original currency amount or source provenance.
+- Duplicate rates for the same currency pair and period-end date are quarantined as `AMBIGUOUS_RATE`.
+- Missing rates, unverified rates and mismatched dates remain visible in profile warnings; no synthetic zero or guessed conversion is created.
+- Converted values remain explicitly unverified and are not yet used to calculate runway, debt or valuation metrics. Those downstream metrics require their own period, scope and accounting reconciliation.
