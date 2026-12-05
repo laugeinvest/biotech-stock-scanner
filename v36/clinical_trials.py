@@ -214,4 +214,12 @@ def deduplicate_clinical_studies(studies: tuple[ClinicalStudyLead,...]):
             warnings.append(f"Conflicting ClinicalTrials.gov records for {study.nct_id}; quarantined")
         elif previous is None:
             by_id[study.nct_id]=study
+        else:
+            # Retrieval timestamps differ across alias searches; compare the
+            # actual registry content, not when each query fetched it.
+            from dataclasses import replace
+            if replace(study,retrieved_at=previous.retrieved_at)!=previous:
+                by_id.pop(study.nct_id,None)
+                conflicted.add(study.nct_id)
+                warnings.append(f"Conflicting ClinicalTrials.gov records for {study.nct_id}; quarantined")
     return tuple(by_id[key] for key in sorted(by_id)),tuple(warnings),tuple(sorted(conflicted))
