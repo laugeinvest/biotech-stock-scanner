@@ -73,3 +73,46 @@ def test_scheduler_rejects_future_previous_attempt():
         run_due_sources(
             registry(), {"sec": NOW + timedelta(minutes=1)}, NOW
         )
+
+
+
+class AttemptStore:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def latest_source_attempts(self):
+        return self.rows
+
+
+@pytest.mark.parametrize("rows", [
+    None,
+    ["not-a-dictionary"],
+    {"SEC EDGAR": None},
+    {"SEC EDGAR": {}},
+    {"SEC EDGAR": {"retrieved_at": "bad-date"}},
+    {"SEC EDGAR": {"retrieved_at": "2026-12-05T12:00:00"}},
+])
+def test_load_last_attempts_rejects_malformed_persisted_rows(rows):
+    from v36.source_scheduler import load_last_attempts
+    with pytest.raises((TypeError, ValueError)):
+        load_last_attempts(registry(), AttemptStore(rows))
+
+
+def test_load_last_attempts_maps_persisted_source_name_to_stable_id():
+    from v36.source_scheduler import load_last_attempts
+    rows = {
+        "SEC EDGAR": {
+            "market": "US",
+            "retrieved_at": "2026-12-05T11:00:00+00:00",
+            "state": "SUCCESS",
+        }
+    }
+    assert load_last_attempts(registry(), AttemptStore(rows)) == {
+        "sec": datetime(2026, 12, 5, 11, tzinfo=timezone.utc)
+    }
+
+
+def test_load_last_attempts_requires_store_loader():
+    from v36.source_scheduler import load_last_attempts
+    with pytest.raises(TypeError, match="latest_source_attempts"):
+        load_last_attempts(registry(), object())
