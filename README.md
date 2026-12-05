@@ -250,3 +250,6 @@ The isolated V36 branch now includes conservative payload normalizers for Japan 
 
 
 V36 also now includes typed cross-market issuer identifiers, a provider-neutral exchange-directory import contract, conservative cross-source universe assembly with conflict quarantine, and explicit source-coverage reporting. Japan EDINET, South Korea DART, Europe ESEF and ClinicalTrials.gov have payload-normalization foundations; full scheduled discovery and verified global completeness remain future work.
+
+
+V36 now has an evidence-first issuer profile assembler and atomic identity ingestion. Japan EDINET and South Korea DART can be normalized, assigned typed legal-entity identifiers, and combined into a global snapshot without merging same-name companies across countries. See [V36 documentation](v36/README.md) for implemented scope and remaining live-validation requirements.
