@@ -101,3 +101,10 @@ def test_runway_rejects_negative_cash_balance():
           fact("NetCashProvidedByUsedInOperatingActivities","-30","2026-09-30","2026-07-01","q3-26"))
     result=estimate_sec_cash_runway(build_sec_financial_history(rows))
     assert result.status=="INVALID_CASH_BALANCE"
+
+def test_issuer_profile_reconciles_debt_only_when_components_match():
+    rows=(fact("LongTermDebtCurrent","10","2026-09-30",None,"current"),
+          fact("LongTermDebtNoncurrent","90","2026-09-30",None,"noncurrent"))
+    result=build_sec_financial_history(rows)
+    assert result.debt_position.total==Decimal("100")
+    assert result.debt_position.status=="RECONCILED"
