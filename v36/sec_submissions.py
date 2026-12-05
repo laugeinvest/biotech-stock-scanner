@@ -100,7 +100,7 @@ class SecSubmissionsClient:
         if not digits.isdigit() or not 1<=int(digits)<=9999999999:
             raise ValueError("CIK must be a positive integer with at most 10 digits")
         normalized=f"{int(digits):010d}"
-        expected=re.fullmatch(rf"CIK{normalized}-submissions-\\d{{3}}\\.json",history_file.name)
+        expected=re.fullmatch(rf"CIK{normalized}-submissions-\d{{3}}\.json",history_file.name)
         if not expected or history_file.source_url != f"https://data.sec.gov/submissions/{history_file.name}":
             raise ValueError("History shard does not belong to this CIK or has an invalid source URL")
         payload=sec_get_json(history_file.source_url,self.user_agent,self.opener,self.min_interval)
