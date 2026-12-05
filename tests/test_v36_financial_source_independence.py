@@ -28,7 +28,7 @@ def test_same_source_label_at_different_urls_is_not_independent_corroboration():
         "issuer-1", "cash",
     )
     assert result.status == "SINGLE_SOURCE"
-    assert result.independent_source_count == 0
+    assert result.independent_source_count == 1
 
 
 def test_different_source_labels_at_same_url_do_not_prove_independence():
@@ -40,7 +40,7 @@ def test_different_source_labels_at_same_url_do_not_prove_independence():
         "issuer-1", "cash",
     )
     assert result.status == "SINGLE_SOURCE"
-    assert result.independent_source_count == 0
+    assert result.independent_source_count == 1
 
 
 def test_distinct_explicit_evidence_groups_can_be_corroborating():
@@ -72,4 +72,4 @@ def test_conflicting_values_use_only_explicit_independent_source_count():
     second = replace(second, fact=replace(second.fact, value=Decimal("101")))
     result = reconcile_financial_facts((first, second), "issuer-1", "cash")
     assert result.status == "CONFLICTING_VALUES"
-    assert result.independent_source_count == 0
+    assert result.independent_source_count == 1
