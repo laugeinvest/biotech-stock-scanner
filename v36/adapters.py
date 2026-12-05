@@ -16,10 +16,24 @@ class AdapterBatch:
     warnings: tuple[str, ...] = ()
 
     def __post_init__(self):
-        if not self.source_name.strip() or not self.market.strip() or not self.source_url.strip():
-            raise ValueError("adapter batch requires source, market and source URL")
-        if self.retrieved_at.tzinfo is None or self.retrieved_at.utcoffset() is None:
-            raise ValueError("retrieved_at must be timezone-aware")
+        if not isinstance(self.source_name, str) or not self.source_name.strip():
+            raise ValueError("adapter batch requires a source name")
+        if not isinstance(self.market, str) or not self.market.strip():
+            raise ValueError("adapter batch requires a market")
+        if not isinstance(self.source_url, str) or not self.source_url.startswith("https://"):
+            raise ValueError("adapter batch source URL must use HTTPS")
+        if (not isinstance(self.retrieved_at, datetime)
+                or self.retrieved_at.tzinfo is None
+                or self.retrieved_at.utcoffset() is None):
+            raise ValueError("retrieved_at must be a timezone-aware datetime")
+        if not isinstance(self.issuers, tuple) or any(
+            not isinstance(issuer, Issuer) for issuer in self.issuers
+        ):
+            raise TypeError("adapter batch issuers must be a tuple of Issuer records")
+        if not isinstance(self.warnings, tuple) or any(
+            not isinstance(warning, str) for warning in self.warnings
+        ):
+            raise TypeError("adapter batch warnings must be a tuple of strings")
         ids=[issuer.issuer_id for issuer in self.issuers]
         if len(ids) != len(set(ids)):
             raise ValueError("adapter batch contains duplicate issuer IDs")
