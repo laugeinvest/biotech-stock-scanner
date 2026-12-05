@@ -12,7 +12,7 @@ on:
     branches: [v36-super-intelligence, v36-global-engine]
   workflow_dispatch:
 concurrency:
-  group: v36-isolated-${{ github.ref }}
+  group: v36-isolated-regression-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
