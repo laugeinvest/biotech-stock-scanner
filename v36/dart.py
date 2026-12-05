@@ -70,3 +70,11 @@ def build_dart_issuer_batch(leads: tuple[DartCorporationLead,...], retrieved_at:
         "Biotech classification requires separate business-description and clinical-evidence review"
     ])
     return AdapterBatch("South Korea DART Open API","KR",retrieved_at,DART_CORPORATION_LIST_URL,issuers,tuple(warnings))
+
+
+
+def dart_identifiers(leads: tuple[DartCorporationLead,...]):
+    """Return official DART corporation-code identifiers with source provenance."""
+    from .issuer_identifiers import IssuerIdentifier
+    return tuple(IssuerIdentifier(f"dart:{lead.corp_code}","DART_CORP",lead.corp_code,
+        lead.source_url,True) for lead in leads)
