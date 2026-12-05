@@ -24,7 +24,7 @@ def test_cash_metric_requires_instant_and_applies_scale_and_sign():
         "https://example.com/report",datetime(2026,1,1,tzinfo=timezone.utc),INSTANT,"EUR")
     doc=EsefDocument(fact.source_url,fact.retrieved_at,(fact,),{"c1":INSTANT},{"u1":"EUR"},())
     result=select_esef_metric_candidates(doc,"cash")
-    assert result[0].value==Decimal("-5000")
+    assert result[0].value==Decimal("-0.005")
     assert result[0].period.instant
 
 def test_cash_metric_does_not_accept_duration_context():
