@@ -314,3 +314,4 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Financial facts are grouped once by canonical concept and period before reconciliation, avoiding repeated full-ledger scans as issuer histories grow.
 - Market adapter batches require timezone-aware retrieval timestamps, HTTPS provenance, canonical typed `Issuer` records and immutable warning tuples before they enter the global universe.
 - Global universe snapshots validate typed issuer and coverage collections, unique issuer IDs, unique quarantine IDs and the invariant that an issuer cannot be both accepted and quarantined.
+- Global universe construction accepts only a tuple/list of already validated adapter batches; malformed input collections fail before cross-source identity reconciliation.
