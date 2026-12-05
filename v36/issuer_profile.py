@@ -231,7 +231,7 @@ def build_issuer_profile_from_store(
         source_coverage=source_coverage,
         financial_facts=financial_facts,
         fx_rates=fx_rates,
-        reporting_currency=reporting_currency or (financial_facts[0].currency if financial_facts and len({fact.currency for fact in financial_facts}) == 1 else None),
+        reporting_currency=(reporting_currency if reporting_currency is not None else (financial_facts[0].currency if financial_facts and len({fact.currency for fact in financial_facts}) == 1 else None)),
         financial_reconciliations=reconciliations,
     )
 
