@@ -127,3 +127,16 @@ def test_global_discovery_clinical_enrichment_limit_is_explicit():
         assert result.clinical_enrichment is not None
         assert result.clinical_enrichment.coverage[0].state=="SUCCESS"
         store.close()
+
+def test_clinical_limit_requires_client_and_positive_integer():
+    with TemporaryDirectory() as folder:
+        store=V36Store(Path(folder)/"v36-clinical-validation.db")
+        try:
+            import pytest
+            with pytest.raises(ValueError,match="requires a ClinicalTrials.gov client"):
+                run_global_discovery(registry(),store,NOW,max_clinical_issuers=1)
+            with pytest.raises(ValueError,match="positive integer"):
+                run_global_discovery(registry(),store,NOW,
+                    clinical_trials_client=object(),max_clinical_issuers=0)
+        finally:
+            store.close()
