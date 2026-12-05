@@ -1,6 +1,7 @@
 """Unified, evidence-first issuer profile assembly; does not create missing facts."""
 from __future__ import annotations
 from dataclasses import dataclass, replace
+from datetime import date
 from .biotech_candidates import BiotechCandidateAssessment
 from .clinical_trials import ClinicalStudyLead,SponsorMatch
 from .coverage import SourceCoverage
@@ -46,8 +47,16 @@ def build_issuer_profile(issuer_id: str, as_of: str,
                          fx_rates: tuple[FxRate,...]=(),
                          reporting_currency: str | None=None,
                          financial_reconciliations: tuple[FinancialFactResolution,...]=()) -> IssuerProfile:
-    if not issuer_id.strip() or not as_of.strip():
-        raise ValueError("issuer ID and profile as-of date are required")
+    if not isinstance(issuer_id, str) or not issuer_id.strip():
+        raise ValueError("issuer ID is required")
+    if not isinstance(as_of, str) or not as_of.strip():
+        raise ValueError("profile as-of date is required")
+    try:
+        parsed_as_of = date.fromisoformat(as_of)
+    except ValueError as exc:
+        raise ValueError("profile as-of date must be an ISO calendar date") from exc
+    if parsed_as_of.isoformat() != as_of:
+        raise ValueError("profile as-of date must use canonical YYYY-MM-DD format")
     if biotech_assessment.issuer_id!=issuer_id:
         raise ValueError("biotech assessment belongs to a different issuer")
     if reporting_currency is not None:
