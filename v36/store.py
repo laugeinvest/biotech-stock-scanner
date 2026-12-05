@@ -153,36 +153,57 @@ class V36Store:
         )
         from .clinical_trials import ClinicalStudyLead, SponsorMatch
 
+        if not isinstance(run_id, str) or not run_id.strip():
+            raise ValueError("clinical enrichment run_id must be a non-empty string")
         row=self.db.execute(
             "SELECT payload_json FROM clinical_enrichment_runs WHERE run_id=?",
             (run_id,),
         ).fetchone()
         if row is None:
             raise KeyError(f"clinical enrichment run not found: {run_id}")
-        payload=json.loads(row[0])
-        studies=tuple(ClinicalStudyLead(
-            **{
-                **item,
-                "phase":tuple(item.get("phase",())),
-                "conditions":tuple(item.get("conditions",())),
-                "interventions":tuple(item.get("interventions",())),
-                "retrieved_at":datetime.fromisoformat(item["retrieved_at"]),
-            }
-        ) for item in payload.get("studies",()))
-        matches=tuple(SponsorMatch(**item) for item in payload.get("sponsor_matches",()))
-        coverage=tuple(ClinicalIssuerCoverage(
-            **{
-                **item,
-                "warnings":tuple(item.get("warnings",())),
-            }
-        ) for item in payload.get("coverage",()))
-        return ClinicalTrialsEnrichment(
-            studies=studies,
-            sponsor_matches=matches,
-            coverage=coverage,
-            conflicted_study_ids=tuple(payload.get("conflicted_study_ids",())),
-            errors=tuple(payload.get("errors",())),
-        )
+        try:
+            payload=json.loads(row[0])
+            if not isinstance(payload, dict):
+                raise ValueError("snapshot payload must be an object")
+            for key in ("studies", "sponsor_matches", "coverage",
+                        "conflicted_study_ids", "errors"):
+                if not isinstance(payload.get(key), list):
+                    raise ValueError(f"snapshot field {key} must be a list")
+            if any(not isinstance(item, dict) for item in payload["studies"]):
+                raise ValueError("snapshot studies must contain objects")
+            if any(not isinstance(item, dict) for item in payload["sponsor_matches"]):
+                raise ValueError("snapshot sponsor matches must contain objects")
+            if any(not isinstance(item, dict) for item in payload["coverage"]):
+                raise ValueError("snapshot coverage must contain objects")
+            if any(not isinstance(item, str) for item in payload["conflicted_study_ids"]):
+                raise ValueError("snapshot conflicted study IDs must be strings")
+            if any(not isinstance(item, str) for item in payload["errors"]):
+                raise ValueError("snapshot errors must be strings")
+            studies=tuple(ClinicalStudyLead(
+                **{
+                    **item,
+                    "phase":tuple(item.get("phase",())),
+                    "conditions":tuple(item.get("conditions",())),
+                    "interventions":tuple(item.get("interventions",())),
+                    "retrieved_at":datetime.fromisoformat(item["retrieved_at"]),
+                }
+            ) for item in payload["studies"])
+            matches=tuple(SponsorMatch(**item) for item in payload["sponsor_matches"])
+            coverage=tuple(ClinicalIssuerCoverage(
+                **{
+                    **item,
+                    "warnings":tuple(item.get("warnings",())),
+                }
+            ) for item in payload["coverage"])
+            return ClinicalTrialsEnrichment(
+                studies=studies,
+                sponsor_matches=matches,
+                coverage=coverage,
+                conflicted_study_ids=tuple(payload["conflicted_study_ids"]),
+                errors=tuple(payload["errors"]),
+            )
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"clinical enrichment snapshot is malformed: {exc}") from exc
 
     def save_issuer_profile(self,profile):
         """Persist a complete issuer-profile snapshot without dropping evidence fields."""
