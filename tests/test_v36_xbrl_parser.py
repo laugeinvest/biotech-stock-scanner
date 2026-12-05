@@ -74,3 +74,21 @@ def test_inline_fraction_is_not_misclassified_as_numeric_fact():
     result=parse_xbrl_document(xml,"https://example.com/x",NOW)
     assert result.facts==()
     assert any("fraction" in warning.lower() for warning in result.warnings)
+
+def test_rejects_utf16_doctype_entity_declarations():
+    payload='''<?xml version="1.0" encoding="UTF-16"?>
+    <!DOCTYPE x [<!ENTITY expansion "unsafe">]>
+    <x>&expansion;</x>'''.encode("utf-16")
+    with pytest.raises(ValueError, match="DTD and entity"):
+        parse_xbrl_document(payload, "https://example.com/x")
+
+
+def test_max_bytes_must_be_a_positive_integer():
+    for limit in (0, -1, 1.5, True):
+        with pytest.raises(ValueError, match="max_bytes"):
+            parse_xbrl_document("<x/>", "https://example.com/x", max_bytes=limit)
+
+
+def test_rejects_non_text_non_bytes_payload():
+    with pytest.raises(ValueError, match="bytes or text"):
+        parse_xbrl_document(123, "https://example.com/x")
