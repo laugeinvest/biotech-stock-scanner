@@ -29,3 +29,20 @@ def test_invalid_source_cadence_rejected():
 def test_credential_configuration_stores_env_var_name_not_secret():
     item=source(credential_env_var="DART_API_KEY")
     assert item.credential_env_var=="DART_API_KEY"
+
+@pytest.mark.parametrize("url", [
+    "http://www.sec.gov/edgar",
+    "https:///missing-host",
+    "https://user:secret@www.sec.gov/edgar",
+])
+def test_registry_rejects_unsafe_official_source_urls(url):
+    with pytest.raises(ValueError, match="absolute HTTPS URL"):
+        source(official_source_url=url)
+
+@pytest.mark.parametrize("env_name", ["dart-key", "1DART_KEY", "DART.KEY", "DART KEY", "éKEY"])
+def test_registry_rejects_invalid_credential_environment_names(env_name):
+    with pytest.raises(ValueError, match="uppercase environment variable"):
+        source(credential_env_var=env_name)
+
+def test_registry_accepts_uppercase_credential_environment_name():
+    assert source(credential_env_var="DART_API_KEY").credential_env_var == "DART_API_KEY"
