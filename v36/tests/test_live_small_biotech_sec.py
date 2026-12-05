@@ -46,7 +46,16 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
             inline_doc = parse_inline_xbrl(primary_document)
             self.assertGreater(len(inline_doc.facts), 0, f"No Inline XBRL facts parsed for {name}")
             from v36.dilution_events import find_financing_language_candidates
+            from v36.financing_terms import extract_financing_term_clues
             candidates = find_financing_language_candidates(primary_document)
+            term_clues = extract_financing_term_clues(primary_document)
+            for clue in term_clues:
+                print(
+                    f"V36_FINANCING_TERM_CLUE {name} filing_date={latest_filing['filing_date']} "
+                    f"category={clue.category} anchor={clue.anchor!r} "
+                    f"amount={clue.amount_text!r} lifecycle={clue.lifecycle_clues} "
+                    f"status={clue.status}"
+                )
             event_url = self.client.filing_document_url(
                 cik, latest_filing["accession"], latest_filing["primary_document"]
             )
