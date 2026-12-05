@@ -40,6 +40,11 @@ class SecXbrlFact:
                 date.fromisoformat(self.filed)
         except (TypeError, ValueError) as exc:
             raise ValueError("SEC XBRL fact dates must be ISO calendar dates") from exc
+        for name, value in (("form", self.form), ("filed", self.filed),
+                            ("accession_number", self.accession_number), ("frame", self.frame),
+                            ("start", self.start)):
+            if value is not None and not isinstance(value, str):
+                raise ValueError(f"SEC XBRL {name} must be a string or None")
         if not isinstance(self.source_url, str) or not self.source_url.startswith("https://data.sec.gov/"):
             raise ValueError("SEC XBRL source URL must be an official data.sec.gov URL")
         if not isinstance(self.retrieved_at, datetime) or self.retrieved_at.tzinfo is None or self.retrieved_at.utcoffset() is None:
@@ -62,18 +67,29 @@ class SecCompanyFactsClient:
         if not isinstance(payload, dict) or not isinstance(payload.get("facts"), dict):
             raise ValueError("SEC companyfacts response must contain a facts object")
         retrieved=datetime.now(timezone.utc); facts=[]
-        for taxonomy,concepts in (payload.get("facts") or {}).items():
-            if not isinstance(concepts,dict): continue
+        for taxonomy,concepts in payload["facts"].items():
+            if not isinstance(taxonomy,str) or not taxonomy.strip() or not isinstance(concepts,dict):
+                raise ValueError("SEC companyfacts taxonomy entries must be named objects")
             for concept,details in concepts.items():
-                if not isinstance(details,dict): continue
-                label=str(details.get("label") or concept)
-                for unit,entries in (details.get("units") or {}).items():
-                    for entry in entries or []:
+                if not isinstance(concept,str) or not concept.strip() or not isinstance(details,dict):
+                    raise ValueError("SEC companyfacts concepts must be named objects")
+                label=details.get("label") or concept
+                if not isinstance(label,str) or not label.strip():
+                    raise ValueError("SEC companyfacts concept label must be a non-empty string")
+                units=details.get("units") or {}
+                if not isinstance(units,dict):
+                    raise ValueError(f"SEC companyfacts units for {concept} must be an object")
+                for unit,entries in units.items():
+                    if not isinstance(unit,str) or not unit.strip() or not isinstance(entries,list):
+                        raise ValueError(f"SEC companyfacts observations for {concept} must be lists")
+                    for entry in entries:
+                        if not isinstance(entry,dict):
+                            raise ValueError(f"SEC companyfacts observation for {concept} must be an object")
                         try:
                             value=Decimal(str(entry["val"]))
                             end=str(entry["end"]); start=entry.get("start")
                             if not value.is_finite() or len(end)!=10: continue
-                            facts.append(SecXbrlFact(normalized,str(taxonomy),str(concept),label,value,str(unit),
+                            facts.append(SecXbrlFact(normalized,taxonomy,concept,label,value,unit,
                                 str(start) if start else None,end,entry.get("form"),entry.get("filed"),
                                 entry.get("accn"),entry.get("frame"),url,retrieved))
                         except (KeyError,InvalidOperation,TypeError,ValueError):
