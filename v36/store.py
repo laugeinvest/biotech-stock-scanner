@@ -594,6 +594,46 @@ class V36Store:
         return [dict(zip(names,row)) for row in cur.fetchall()]
 
 
+    def load_source_coverage(self, markets, as_of: str):
+        """Load typed source-coverage observations for markets as known on a date."""
+        if not isinstance(markets, (tuple, list, set)):
+            raise TypeError("markets must be a tuple, list or set")
+        normalized = set()
+        for market in markets:
+            if not isinstance(market, str) or not market.strip():
+                raise ValueError("market codes must be non-empty strings")
+            normalized.add(market.upper())
+        try:
+            cutoff = date.fromisoformat(as_of)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("coverage as_of must be a canonical ISO date") from exc
+        if cutoff.isoformat() != as_of:
+            raise ValueError("coverage as_of must be a canonical ISO date")
+        rows = self.source_coverage_rows()
+        result = []
+        for row in rows:
+            if row["market"].upper() not in normalized:
+                continue
+            retrieved_at = (
+                datetime.fromisoformat(row["retrieved_at"])
+                if row["retrieved_at"] else None
+            )
+            if retrieved_at is not None and retrieved_at.date() > cutoff:
+                continue
+            warnings = json.loads(row["warnings_json"])
+            result.append(SourceCoverage(
+                source_name=row["source_name"],
+                market=row["market"],
+                state=row["state"],
+                retrieved_at=retrieved_at,
+                discovered_records=row["discovered_records"],
+                accepted_issuers=row["accepted_issuers"],
+                rejected_records=row["rejected_records"],
+                expected_universe=row["expected_universe"],
+                warnings=tuple(warnings),
+            ))
+        return tuple(result)
+
     def latest_source_attempts(self):
         """Return the latest actual attempt per source; NOT_RUN snapshots do not reset cadence."""
         cur=self.db.execute("""SELECT source_name,market,retrieved_at,state FROM source_coverage
