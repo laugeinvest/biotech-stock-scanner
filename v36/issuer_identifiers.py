@@ -52,17 +52,26 @@ class IssuerIdentifierRegistry:
     _records: dict[tuple[str,str],IssuerIdentifier]=field(default_factory=dict)
 
     def register(self,identifier: IssuerIdentifier):
-        owner=self._owners.get(identifier.key)
-        if owner is not None and owner!=identifier.issuer_id:
-            raise ValueError(f"identifier already assigned to issuer {owner}")
-        previous=self._records.get(identifier.key)
-        if previous and previous.issuer_id==identifier.issuer_id:
-            if previous.source_url!=identifier.source_url and previous.verified!=identifier.verified:
-                raise ValueError("conflicting verification state for same issuer identifier")
-            if previous.verified and not identifier.verified:
-                return
-        self._owners[identifier.key]=identifier.issuer_id
-        self._records[identifier.key]=identifier
+        self.register_many((identifier,))
+
+    def register_many(self,identifiers):
+        """Atomically register a batch; one conflict leaves the registry unchanged."""
+        staged_owners=dict(self._owners)
+        staged_records=dict(self._records)
+        for identifier in identifiers:
+            owner=staged_owners.get(identifier.key)
+            if owner is not None and owner!=identifier.issuer_id:
+                raise ValueError(f"identifier already assigned to issuer {owner}")
+            previous=staged_records.get(identifier.key)
+            if previous and previous.issuer_id==identifier.issuer_id:
+                if previous.source_url!=identifier.source_url and previous.verified!=identifier.verified:
+                    raise ValueError("conflicting verification state for same issuer identifier")
+                if previous.verified and not identifier.verified:
+                    continue
+            staged_owners[identifier.key]=identifier.issuer_id
+            staged_records[identifier.key]=identifier
+        self._owners=staged_owners
+        self._records=staged_records
 
     def owner(self,namespace: str,value: str) -> str | None:
         return self._owners.get((namespace,value))
