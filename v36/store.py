@@ -416,6 +416,36 @@ class V36Store:
                  fact.unit,fact.source_name,fact.source_url,fact.retrieved_at.isoformat(),int(fact.verified)))
         return fact_id
 
+    def save_financial_facts(self, issuer_id: str, observations):
+        """Atomically persist a batch of (canonical_concept, FinancialFact) pairs."""
+        if not isinstance(issuer_id, str) or not issuer_id.strip():
+            raise ValueError("issuer ID is required")
+        if not isinstance(observations, (tuple, list)):
+            raise TypeError("financial observations must be a tuple or list")
+        prepared = []
+        seen = set()
+        for concept, fact in observations:
+            if not isinstance(concept, str) or not concept.strip():
+                raise ValueError("financial concept is required")
+            if not isinstance(fact, FinancialFact):
+                raise TypeError("every financial observation must contain a FinancialFact")
+            fact_id = hashlib.sha256(
+                f"{issuer_id}|{concept}|{fact.value}|{fact.currency}|{fact.period_end.isoformat()}|{fact.unit}|{fact.source_name}|{fact.source_url}|{fact.retrieved_at.isoformat()}|{int(fact.verified)}".encode()
+            ).hexdigest()
+            if fact_id in seen:
+                raise ValueError("financial batch contains duplicate observations")
+            seen.add(fact_id)
+            prepared.append((
+                fact_id, issuer_id, concept, str(fact.value), fact.currency,
+                fact.period_end.isoformat(), fact.unit, fact.source_name,
+                fact.source_url, fact.retrieved_at.isoformat(), int(fact.verified),
+            ))
+        with self.db:
+            cursor = self.db.executemany("""INSERT INTO financial_fact_observations
+                (fact_id,issuer_id,concept,value,currency,period_end,unit,source_name,source_url,retrieved_at,verified)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(fact_id) DO NOTHING""", prepared)
+        return max(cursor.rowcount, 0)
+
     def financial_fact_rows(self,issuer_id: str | None=None,concept: str | None=None):
         sql="SELECT fact_id,issuer_id,concept,value,currency,period_end,unit,source_name,source_url,retrieved_at,verified FROM financial_fact_observations WHERE 1=1"
         args=[]
