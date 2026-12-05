@@ -36,3 +36,16 @@ def test_invalid_xml_is_rejected():
 def test_empty_payload_is_rejected():
     with pytest.raises(ValueError, match="required"):
         parse_ecb_reference_rates(b"", date(2026, 1, 2))
+
+
+def test_rejects_doctype_and_entity_declarations():
+    unsafe = b'<!DOCTYPE x [<!ENTITY e "expanded">]><x>&e;</x>'
+    with pytest.raises(ValueError, match="entities"):
+        parse_ecb_reference_rates(unsafe, date(2026, 1, 2))
+
+
+def test_rejects_oversized_xml_payload(monkeypatch):
+    import v36.ecb_fx as module
+    monkeypatch.setattr(module, "MAX_ECB_XML_BYTES", 8)
+    with pytest.raises(ValueError, match="size limit"):
+        parse_ecb_reference_rates(XML, date(2026, 1, 2))
