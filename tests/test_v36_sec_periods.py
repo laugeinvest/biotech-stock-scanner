@@ -60,3 +60,11 @@ def test_ttm_is_not_reported_for_gapped_quarter_history():
           fact("-30","2026-10-01","2026-12-31","c"),
           fact("-40","2027-01-01","2027-03-31","d"))
     assert summarize_operating_cash_flow_trend(rows) is None
+
+def test_identical_duplicate_quarters_merge_provenance_instead_of_disappearing():
+    a=fact("-10","2026-01-01","2026-03-31","0001-26-000001")
+    b=fact("-10","2026-01-01","2026-03-31","0001-26-000002")
+    result=derive_quarterly_cash_flows((a,b))
+    assert len(result)==1
+    assert result[0].value==Decimal("-10")
+    assert set(result[0].accession_numbers)=={"0001-26-000001","0001-26-000002"}
