@@ -332,7 +332,7 @@ def test_store_validates_entire_profile_batch_before_writing(tmp_path):
     for field in fields(profiles[1]):
         object.__setattr__(invalid, field.name, getattr(profiles[1], field.name))
     object.__setattr__(invalid, "as_of", "2026-2-5")
-    with pytest.raises(ValueError, match="canonical"):
+    with pytest.raises(ValueError, match="date"):
         store.save_issuer_profiles((profiles[0], invalid))
     assert store.issuer_profile_rows() == []
     store.close()
