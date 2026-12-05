@@ -292,11 +292,11 @@ class V36Store:
             self.db.executemany("""INSERT INTO issuer_records
                 (record_id,issuer_id,as_of,payload_json,source_provenance_json)
                 VALUES (?,?,?,?,?) ON CONFLICT(record_id) DO NOTHING""", prepared_records)
-            self.db.executemany("""INSERT INTO issuer_identifier_observations
+            identifier_cursor = self.db.executemany("""INSERT INTO issuer_identifier_observations
                 (observation_id,issuer_id,namespace,value,source_name,source_url,observed_at,verified)
                 VALUES (?,?,?,?,?,?,?,0) ON CONFLICT(observation_id) DO NOTHING""",
                 prepared_identifiers)
-        return len(prepared_records), len(prepared_identifiers)
+        return len(prepared_records), max(identifier_cursor.rowcount, 0)
 
     def save_issuer_snapshot(self,issuer,as_of: str,source_provenance):
         """Persist a deterministic issuer/listing snapshot with the exact source references."""
