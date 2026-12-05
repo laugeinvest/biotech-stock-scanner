@@ -1,0 +1,131 @@
+"""Bounded global ClinicalTrials.gov enrichment for a discovered issuer universe.
+
+Sponsor-name matches are review leads only. This stage never confirms legal ownership,
+subsidiary relationships, trial sponsorship, or biotech classification.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from .clinical_trials import (
+    ClinicalStudyLead,
+    SponsorMatch,
+    deduplicate_clinical_studies,
+    match_trial_to_issuer_names,
+)
+from .issuers import Issuer
+
+
+@dataclass(frozen=True)
+class ClinicalIssuerCoverage:
+    issuer_id: str
+    state: str
+    studies_found: int
+    sponsor_match_leads: int
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ClinicalTrialsEnrichment:
+    studies: tuple[ClinicalStudyLead, ...]
+    sponsor_matches: tuple[SponsorMatch, ...]
+    coverage: tuple[ClinicalIssuerCoverage, ...]
+    conflicted_study_ids: tuple[str, ...]
+    errors: tuple[str, ...]
+
+
+def enrich_issuers_with_clinical_trials(
+    issuers: tuple[Issuer, ...],
+    client,
+    max_issuers: int | None = None,
+    page_size: int = 1000,
+    max_pages_per_query: int = 20,
+    max_queries_per_issuer: int = 10,
+) -> ClinicalTrialsEnrichment:
+    """Search issuer legal names/aliases with deterministic bounds and fault isolation."""
+    if max_issuers is not None and (
+        not isinstance(max_issuers, int) or isinstance(max_issuers, bool) or max_issuers <= 0
+    ):
+        raise ValueError("max_issuers must be a positive integer when supplied")
+    if not isinstance(page_size, int) or isinstance(page_size, bool) or not 1 <= page_size <= 1000:
+        raise ValueError("page_size must be between 1 and 1000")
+    if not isinstance(max_pages_per_query, int) or isinstance(max_pages_per_query, bool) or max_pages_per_query <= 0:
+        raise ValueError("max_pages_per_query must be a positive integer")
+    if not isinstance(max_queries_per_issuer, int) or isinstance(max_queries_per_issuer, bool) or not 1 <= max_queries_per_issuer <= 50:
+        raise ValueError("max_queries_per_issuer must be between 1 and 50")
+    if len({issuer.issuer_id for issuer in issuers}) != len(issuers):
+        raise ValueError("issuer IDs must be unique within a clinical enrichment batch")
+    if not callable(getattr(client, "search_issuer", None)):
+        raise ValueError("client must provide search_issuer")
+
+    ordered = tuple(sorted(issuers, key=lambda item: item.issuer_id))
+    selected = ordered if max_issuers is None else ordered[:max_issuers]
+    skipped = ordered[len(selected):]
+    all_studies: list[ClinicalStudyLead] = []
+    raw_matches: list[SponsorMatch] = []
+    coverage: list[ClinicalIssuerCoverage] = []
+    errors: list[str] = []
+
+    for issuer in selected:
+        try:
+            studies, warnings, conflicted = client.search_issuer(
+                issuer,
+                page_size=page_size,
+                max_pages_per_query=max_pages_per_query,
+                max_queries=max_queries_per_issuer,
+            )
+            conflicted_ids = set(conflicted)
+            eligible = tuple(study for study in studies if study.nct_id not in conflicted_ids)
+            matches = tuple(
+                match_trial_to_issuer_names(issuer, study)
+                for study in eligible
+            )
+            matches = tuple(match for match in matches if match.status != "NO_MATCH")
+            all_studies.extend(eligible)
+            raw_matches.extend(matches)
+            issuer_warnings = tuple(warnings)
+            if conflicted_ids:
+                issuer_warnings += (
+                    f"{len(conflicted_ids)} conflicting study record(s) were quarantined",
+                )
+            coverage.append(ClinicalIssuerCoverage(
+                issuer.issuer_id,
+                "PARTIAL" if issuer_warnings else "SUCCESS",
+                len(eligible),
+                len(matches),
+                issuer_warnings,
+            ))
+        except Exception as exc:
+            message = f"{issuer.issuer_id}: {type(exc).__name__}: {exc}"
+            errors.append(message)
+            coverage.append(ClinicalIssuerCoverage(
+                issuer.issuer_id, "FAILED", 0, 0, (message,)
+            ))
+
+    studies, global_warnings, conflicted = deduplicate_clinical_studies(tuple(all_studies))
+    conflicted_set = set(conflicted)
+    matches_by_key = {}
+    for match in raw_matches:
+        if match.nct_id in conflicted_set:
+            continue
+        key = (match.issuer_id, match.nct_id)
+        previous = matches_by_key.get(key)
+        if previous is not None and previous != match:
+            matches_by_key.pop(key, None)
+            # Conflicting issuer attribution is deliberately omitted from output.
+            continue
+        matches_by_key[key] = match
+
+    for issuer in skipped:
+        coverage.append(ClinicalIssuerCoverage(
+            issuer.issuer_id, "NOT_RUN", 0, 0,
+            ("Issuer was outside the configured max_issuers batch limit",),
+        ))
+
+    errors.extend(global_warnings)
+    return ClinicalTrialsEnrichment(
+        tuple(studies),
+        tuple(matches_by_key[key] for key in sorted(matches_by_key)),
+        tuple(sorted(coverage, key=lambda item: item.issuer_id)),
+        tuple(sorted(conflicted)),
+        tuple(errors),
+    )
