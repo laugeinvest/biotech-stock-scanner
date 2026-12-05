@@ -52,14 +52,29 @@ def _context_is_consolidated(document: InlineXbrlDocument, fact: InlineXbrlFact)
     return context is not None and not context.dimensions, context
 
 
+def _precision_rank(fact: InlineXbrlFact) -> float:
+    raw = (fact.decimals or "").upper()
+    if raw == "INF":
+        return float("inf")
+    try:
+        return float(raw)
+    except (TypeError, ValueError):
+        return float("-inf")
+
+
 def _select_unique(candidates: list[InlineXbrlFact], label: str):
     if not candidates:
         raise LookupError(f"no eligible {label} fact")
-    values = {(fact.value, fact.unit_ref, fact.context_ref) for fact in candidates}
+    # SEC filings can repeat the same concept/context in a narrative with
+    # coarser rounding and in a table with greater precision. Prefer the
+    # most precise reported fact, but never break a precision tie by guessing.
+    best_precision = max(_precision_rank(fact) for fact in candidates)
+    best = [fact for fact in candidates if _precision_rank(fact) == best_precision]
+    values = {(fact.value, fact.unit_ref, fact.context_ref) for fact in best}
     if len(values) != 1:
-        details = [(fact.name, fact.value, fact.unit_ref, fact.context_ref, fact.decimals, fact.scale, fact.format) for fact in candidates]
-        raise LookupError(f"ambiguous {label} facts: {details}")
-    return candidates[0]
+        details = [(fact.name, fact.value, fact.unit_ref, fact.context_ref, fact.decimals, fact.scale, fact.format) for fact in best]
+        raise LookupError(f"ambiguous {label} facts at best precision: {details}")
+    return best[0]
 
 
 def select_cash_and_operating_flow(
