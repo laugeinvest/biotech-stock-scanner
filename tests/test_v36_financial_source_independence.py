@@ -22,8 +22,8 @@ def observation(source_name, source_url, independence_group=None):
 def test_same_source_label_at_different_urls_is_not_independent_corroboration():
     result = reconcile_financial_facts(
         (
-            observation("Same regulator", "https://source.example/a"),
-            observation("Same regulator", "https://source.example/b"),
+            observation("Same regulator", "https://source.example/a", "same-underlying-source"),
+            observation("Same regulator", "https://source.example/b", "same-underlying-source"),
         ),
         "issuer-1", "cash",
     )
@@ -34,8 +34,8 @@ def test_same_source_label_at_different_urls_is_not_independent_corroboration():
 def test_different_source_labels_at_same_url_do_not_prove_independence():
     result = reconcile_financial_facts(
         (
-            observation("Publisher A", "https://source.example/report"),
-            observation("Publisher B", "https://source.example/report"),
+            observation("Publisher A", "https://source.example/report", "same-underlying-source"),
+            observation("Publisher B", "https://source.example/report", "same-underlying-source"),
         ),
         "issuer-1", "cash",
     )
@@ -67,8 +67,8 @@ def test_corroborating_source_count_does_not_promote_unverified_observations():
 
 
 def test_conflicting_values_use_only_explicit_independent_source_count():
-    first = observation("Same regulator", "https://source.example/a")
-    second = observation("Same regulator", "https://source.example/b")
+    first = observation("Same regulator", "https://source.example/a", "same-underlying-source")
+    second = observation("Same regulator", "https://source.example/b", "same-underlying-source")
     second = replace(second, fact=replace(second.fact, value=Decimal("101")))
     result = reconcile_financial_facts((first, second), "issuer-1", "cash")
     assert result.status == "CONFLICTING_VALUES"
