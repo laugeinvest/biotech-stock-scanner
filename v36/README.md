@@ -63,3 +63,15 @@ ambiguous facts are reported as coverage gaps; they are never converted to zero.
 Run locally with `V36_LIVE_SEC=1 python -m unittest v36.tests.test_live_sec -v`.
 The workflow is also manually runnable from GitHub Actions. Its sample is a
 validation cohort, not a representative estimate of all listed biotech issuers.
+
+
+## Live small-biotech SEC coverage cohort
+
+A second opt-in live cohort covers SeaStar Medical (CIK 1831868), Black Diamond
+Therapeutics (1701541), Candel Therapeutics (1841387) and Disc Medicine (1816736).
+This deliberately stresses smaller issuers and a device-led company. The test
+checks issuer CIK identity, official Company Facts availability, same-accession
+and same-period pairing, and reports extraction coverage separately from gaps.
+It does not assume that a missing supported standard fact means zero cash or zero
+burn. Run with `V36_LIVE_SEC=1 python -m unittest v36.tests.test_live_small_biotech_sec -v`.
+This four-company cohort is exploratory and not a market-wide coverage estimate.
