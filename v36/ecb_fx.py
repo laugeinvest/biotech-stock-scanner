@@ -6,8 +6,9 @@ policy explicitly promotes them; no implicit triangulation is performed.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
 from .fx import FxRate
@@ -21,11 +22,11 @@ def parse_ecb_reference_rates(xml_payload: bytes, retrieved_at: date) -> tuple[F
     """Parse dated EUR-to-foreign-currency observations from ECB history XML."""
     if not isinstance(xml_payload, (bytes, bytearray)) or not xml_payload:
         raise ValueError("ECB XML payload is required")
-    if not isinstance(retrieved_at, date):
-        raise ValueError("retrieved_at must be a date")
+    if not isinstance(retrieved_at, date) or isinstance(retrieved_at, datetime):
+        raise ValueError("retrieved_at must be a date, not a datetime")
     if len(xml_payload) > MAX_ECB_XML_BYTES:
         raise ValueError("ECB XML payload exceeds configured size limit")
-    upper_payload = bytes(xml_payload[:4096]).upper()
+    upper_payload = bytes(xml_payload).upper()
     if b"<!DOCTYPE" in upper_payload or b"<!ENTITY" in upper_payload:
         raise ValueError("ECB XML declarations and entities are not permitted")
     try:
@@ -66,3 +67,24 @@ def parse_ecb_reference_rates(xml_payload: bytes, retrieved_at: date) -> tuple[F
     # Duplicate pair/date observations are intentionally retained. The batch converter
     # quarantines ambiguity rather than selecting one arbitrarily.
     return tuple(sorted(rates, key=lambda item: (item.effective_date, item.quote_currency)))
+
+
+def fetch_ecb_reference_rates(opener=None, retrieved_at: date | None=None,
+                              timeout: int=20) -> tuple[FxRate,...]:
+    """Fetch ECB history over fixed HTTPS with a strict response-size ceiling."""
+    if not isinstance(timeout,int) or isinstance(timeout,bool) or timeout<=0:
+        raise ValueError("timeout must be a positive integer")
+    if retrieved_at is None:
+        retrieved_at=date.today()
+    if not isinstance(retrieved_at,date) or isinstance(retrieved_at,datetime):
+        raise ValueError("retrieved_at must be a date, not a datetime")
+    request=Request(ECB_DAILY_URL,headers={
+        "User-Agent":"V36-Biotech-Scanner/36.0 (public-data research)",
+        "Accept":"application/xml,text/xml;q=0.9,*/*;q=0.1",
+    })
+    open_url=opener or urlopen
+    with open_url(request,timeout=timeout) as response:
+        payload=response.read(MAX_ECB_XML_BYTES+1)
+    if len(payload)>MAX_ECB_XML_BYTES:
+        raise ValueError("ECB XML payload exceeds configured size limit")
+    return parse_ecb_reference_rates(payload,retrieved_at)
