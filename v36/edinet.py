@@ -158,12 +158,15 @@ class EdinetClient:
         global _EDINET_LAST_REQUEST
         with _EDINET_LOCK:
             interval=max(3.5,self.min_interval_seconds)
-            wait=interval-(time.monotonic()-_EDINET_LAST_REQUEST)
+            request_started=time.monotonic()
+            wait=interval-(request_started-_EDINET_LAST_REQUEST)
             if wait>0:
                 time.sleep(wait)
+            # Reserve the next shared request slot from the intended start time;
+            # this avoids an extra clock read and remains deterministic under tests.
+            _EDINET_LAST_REQUEST=request_started+max(0.0,wait)
             query=urlencode({**params,"Subscription-Key":self.api_key})
             request=Request(f"{url}?{query}",headers={"User-Agent":"V36 biotech scanner"})
-            _EDINET_LAST_REQUEST=time.monotonic()
             response=(self.opener or urlopen)(request,timeout=self.timeout)
             try:
                 payload=response.read(self.max_response_bytes+1)
