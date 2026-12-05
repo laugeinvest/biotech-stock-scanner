@@ -82,28 +82,39 @@ def parse_xbrl_document(data: bytes | str,source_url: str,
             key=node.attrib["id"]
             measures=[(item.text or "").strip() for item in node.iter() if _local(item.tag)=="measure"]
             units[key]="*".join(measures)
+    infrastructure={"context","unit","entity","period","identifier","segment","scenario","measure","divide"}
     for node in root.iter():
         kind=_local(node.tag)
-        if kind in {"context","unit","entity","period","identifier","segment","scenario","measure","divide"}:
+        if kind in infrastructure:
             continue
         context_ref=node.attrib.get("contextRef")
-        if not context_ref or (kind not in {"nonFraction","nonNumeric"} and len(list(node))>0):
-            warnings.append("Skipped inline XBRL fact without contextRef")
+        inline_fact=kind in {"nonFraction","nonNumeric"}
+        traditional_fact=bool(context_ref) and len(list(node))==0
+        if not inline_fact and not traditional_fact:
+            # Ignore document structure, footnotes and presentation metadata.
             continue
-        raw="".join(node.itertext()).strip()
+        if not context_ref:
+            warnings.append("Skipped XBRL fact without contextRef")
+            continue
+        if kind=="fraction":
+            warnings.append("Inline XBRL fraction requires specialized parsing and was skipped")
+            continue
+        # ix:exclude content is not part of an Inline XBRL fact's value.
+        excluded={id(child) for child in node.iter() if _local(child.tag)=="exclude"}
+        raw="".join(child.text or "" for child in node.iter() if id(child) not in excluded).strip()
         numeric=None
         scale=None
         scale_raw=node.attrib.get("scale")
         if scale_raw is not None:
             try: scale=int(scale_raw)
             except ValueError: warnings.append("Invalid inline XBRL scale omitted")
-        if kind=="nonFraction" or (kind not in {"nonNumeric"} and node.attrib.get("unitRef")):
+        if kind=="nonFraction" or (not inline_fact and node.attrib.get("unitRef")):
             normalized=raw.replace(",","").replace("−","-").replace(" ","")
             try:
                 numeric=Decimal(normalized)
                 if not numeric.is_finite(): numeric=None
             except InvalidOperation:
-                warnings.append("Unparseable inline numeric fact omitted from numeric values")
+                warnings.append("Unparseable XBRL numeric fact omitted from numeric values")
             # Keep the lexical numeric value unscaled; consumers apply sign and scale once.
         facts.append(ParsedXbrlFact(
             concept=_concept(node,namespaces),context_ref=context_ref,
