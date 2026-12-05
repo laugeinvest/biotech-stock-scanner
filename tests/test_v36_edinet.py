@@ -35,7 +35,7 @@ def test_builds_japan_issuer_candidates_without_claiming_listed_status():
     assert any("not necessarily" in warning for warning in batch.warnings)
 
 def test_corporate_number_is_fallback_but_does_not_merge_with_edinet_code():
-    leads=normalize_edinet_documents({"results":[row(),row(edinetCode=None,docID="S100OTHER",filerName="Other Bio")]})
+    leads=normalize_edinet_documents({"results":[row(),row(edinetCode=None,docID="S100OTHER",filerName="Example Bio KK")]})
     batch=build_edinet_issuer_batch(leads)
     assert {issuer.issuer_id for issuer in batch.issuers}=={"jcn:1234567890123"}
 
