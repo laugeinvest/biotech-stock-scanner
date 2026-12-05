@@ -7,12 +7,24 @@ from .source_runner import SourceRunResult,run_source_registry
 
 def run_due_sources(registry: SourceRegistry, last_attempts: dict[str,datetime],
                    now: datetime) -> SourceRunResult:
+    if not isinstance(registry, SourceRegistry):
+        raise TypeError("scheduler registry must be a SourceRegistry")
+    if not isinstance(now, datetime):
+        raise TypeError("scheduler timestamp must be a datetime")
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError("scheduler timestamp must be timezone-aware")
+    if not isinstance(last_attempts, dict):
+        raise TypeError("last_attempts must be a dictionary keyed by source ID")
+    configured_ids = {definition.source_id for definition in registry.all()}
+    unknown_ids = set(last_attempts) - configured_ids
+    if unknown_ids:
+        raise ValueError(f"last_attempts contains unknown source IDs: {sorted(unknown_ids)}")
     due=[]
     skipped=[]
     for definition in registry.all():
         previous=last_attempts.get(definition.source_id)
+        if previous is not None and not isinstance(previous, datetime):
+            raise TypeError(f"last attempt for {definition.source_id} must be a datetime")
         if previous is not None and (previous.tzinfo is None or previous.utcoffset() is None):
             raise ValueError(f"last attempt for {definition.source_id} must be timezone-aware")
         if not definition.enabled:
