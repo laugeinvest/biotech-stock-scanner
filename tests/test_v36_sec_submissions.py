@@ -45,3 +45,28 @@ def test_empty_recent_filings_is_valid():
     assert client.fetch(123).recent_filings==()
 def test_submissions_client_rejects_too_fast_interval():
     with pytest.raises(ValueError): SecSubmissionsClient("V36 test test@example.org",min_interval=0.01)
+
+def test_fetch_history_shard_parses_filing_rows_and_builds_urls():
+    payload={"accessionNumber":["0001234567-20-000099"],"form":["10-K"],"filingDate":["2020-03-01"],"primaryDocument":["annual.htm"]}
+    calls=[]
+    def opener(request,timeout=0):
+        calls.append(request.full_url)
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self,*args): return False
+            def read(self): return json.dumps(payload).encode()
+        return Response()
+    client=SecSubmissionsClient("V36 test contact test@example.org",opener=opener)
+    from v36.sec_submissions import SecHistoryFile
+    shard=SecHistoryFile("CIK0001234567-submissions-001.json",1,"2020-01-01","2020-12-31","https://data.sec.gov/submissions/CIK0001234567-submissions-001.json")
+    filings=client.fetch_history_file(1234567,shard)
+    assert len(filings)==1 and filings[0].form=="10-K"
+    assert filings[0].primary_doc_url.endswith("/1234567/000123456720000099/annual.htm")
+    assert calls==[shard.source_url]
+
+def test_fetch_history_shard_rejects_foreign_cik_and_forged_url():
+    from v36.sec_submissions import SecHistoryFile
+    client=SecSubmissionsClient("V36 test contact test@example.org",opener=lambda *a,**k:None)
+    shard=SecHistoryFile("CIK0001234567-submissions-001.json",1,"","", "https://attacker.example/file.json")
+    with pytest.raises(ValueError):
+        client.fetch_history_file(1234567,shard)
