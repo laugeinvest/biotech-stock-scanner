@@ -201,17 +201,17 @@ def build_issuer_profile_from_store(
         FinancialFactObservation(issuer_id, concept, fact)
         for concept, fact in stored_facts
     )
-    concept_periods = sorted({
-        (concept, fact.period_end) for concept, fact in stored_facts
-    })
+    observations_by_concept_period = {}
+    for observation in observations:
+        key = (observation.concept, observation.fact.period_end)
+        observations_by_concept_period.setdefault(key, []).append(observation)
     reconciliations = tuple(
         reconcile_financial_facts(
-            tuple(row for row in observations
-                  if row.concept == concept and row.fact.period_end == period_end),
+            tuple(observations_by_concept_period[(concept, period_end)]),
             issuer_id,
             concept,
         )
-        for concept, period_end in concept_periods
+        for concept, period_end in sorted(observations_by_concept_period)
     )
     target_currency = reporting_currency
     if target_currency is None and financial_facts:
