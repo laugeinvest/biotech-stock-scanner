@@ -31,6 +31,16 @@ class ClinicalStudyLead:
             raise ValueError("clinical study requires a valid NCT identifier")
         if not isinstance(self.title, str) or not self.title.strip():
             raise ValueError("clinical study title is required")
+        for name, value in (
+            ("sponsor_name", self.sponsor_name),
+            ("overall_status", self.overall_status),
+            ("start_date", self.start_date),
+            ("primary_completion_date", self.primary_completion_date),
+            ("last_update_submitted", self.last_update_submitted),
+            ("study_first_submitted", self.study_first_submitted),
+        ):
+            if value is not None and not isinstance(value, str):
+                raise ValueError(f"clinical study {name} must be a string or None")
         if not isinstance(self.source_url, str) or self.source_url != f"https://clinicaltrials.gov/study/{self.nct_id}":
             raise ValueError("clinical study source URL must match its NCT identifier")
         if not isinstance(self.retrieved_at, datetime) or self.retrieved_at.tzinfo is None or self.retrieved_at.utcoffset() is None:
