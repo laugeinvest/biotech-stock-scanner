@@ -197,3 +197,10 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - The response is read with a strict size ceiling and parsed with the same XML safety checks as locally supplied payloads.
 - Timeout, retrieval date and response parsing are explicit; tests inject a fake opener so CI never depends on external network access.
 - Fetching is now available as a callable component, but it is not yet scheduled or wired into the daily production scanner.
+
+
+## Persistent FX evidence store
+- SQLite now stores dated FX observations with pair, exact decimal rate, effective/retrieval dates, source name/URL and verification flag.
+- Observations from different sources or with different values are retained separately; the store never overwrites a conflicting rate with the latest arrival.
+- Re-inserting the exact same observation is idempotent.
+- The batch conversion layer remains responsible for quarantining ambiguous same-day rates.
