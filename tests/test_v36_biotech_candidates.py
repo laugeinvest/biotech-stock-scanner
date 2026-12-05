@@ -85,7 +85,7 @@ def test_biotech_evidence_date_must_be_canonical():
     with pytest.raises(ValueError,match="canonical"):
         BiotechEvidence(
             "issuer-1","PIPELINE_DISCLOSURE",
-            "https://issuer.example/pipeline","2026-1-2",True,"Pipeline",
+            "https://issuer.example/pipeline","20261201",True,"Pipeline",
         )
 
 
