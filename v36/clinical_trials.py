@@ -65,8 +65,7 @@ def normalize_clinical_study(study: dict, retrieved_at: datetime | None = None) 
         overall_status=status.get("overallStatus"),
         start_date=((status.get("startDateStruct") or {}).get("date")),
         primary_completion_date=((status.get("primaryCompletionDateStruct") or {}).get("date")),
-        last_update_submitted=status.get("studyFirstPostDateStruct",{}).get("date") if False else
-            ((status.get("studyFirstPostDateStruct") or {}).get("date")),
+        last_update_submitted=status.get("studyLastUpdateSubmitDate"),
         study_first_submitted=((status.get("studyFirstSubmitDateStruct") or {}).get("date")),
         conditions=tuple(str(x) for x in conditions if x),
         interventions=tuple(str((x or {}).get("name") or "") for x in interventions if (x or {}).get("name")),
