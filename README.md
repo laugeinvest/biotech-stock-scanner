@@ -112,3 +112,16 @@ biotech solely by SIC in this release.
 
 Official SEC documentation: submissions and XBRL APIs are public JSON services; automated
 clients must declare a User-Agent and keep total requests at or below 10 per second.
+
+
+### SEC history completeness and transport regression (V36)
+
+The submissions reader now preserves SEC older-history shard metadata (filename, filing
+count and date span) from the issuer's submissions response. These are references only:
+the shard JSON files are not downloaded or merged into the recent filing list yet.
+Filing archive URL construction validates accession-number shape and restricts primary
+document names to safe filename characters before creating an SEC archive URL.
+
+The shared SEC transport has focused mocked regression tests for transient HTTP 429,
+Retry-After handling, network retry/backoff, non-retryable HTTP errors and invalid retry
+configuration. These tests validate client behavior, not live SEC service availability.
