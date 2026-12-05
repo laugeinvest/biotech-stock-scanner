@@ -262,3 +262,7 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Sponsor-name trial attribution remains review-only; only studies with a sponsor-match lead for the requested issuer are attached.
 - Reporting currency must be supplied when persisted financial facts or FX observations are to be converted. Original facts, currency, period and provenance remain available.
 - These builders assemble already-ingested evidence; they do not themselves discover filings, verify corporate ownership, or create missing financial/clinical facts.
+
+
+
+The global profile batch builder can also persist a complete set of assembled profiles from a `GlobalUniverseSnapshot`. It assembles all profiles before saving them, deduplicates issuer IDs deterministically, and retains `UNKNOWN` when biotech evidence has not yet been ingested. It is a post-discovery assembly step, not an automatic classification source.
