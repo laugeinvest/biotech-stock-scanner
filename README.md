@@ -125,3 +125,6 @@ document names to safe filename characters before creating an SEC archive URL.
 The shared SEC transport has focused mocked regression tests for transient HTTP 429,
 Retry-After handling, network retry/backoff, non-retryable HTTP errors and invalid retry
 configuration. These tests validate client behavior, not live SEC service availability.
+
+
+SEC regression checkpoint: accession and older-history filename validators were corrected after CI exposed over-escaped patterns. The next full V36 run is the release gate for this change.
