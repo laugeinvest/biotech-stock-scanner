@@ -21,6 +21,8 @@ class IssuerIdentifier:
             raise ValueError("issuer, supported identifier namespace and value are required")
         if not self.source_url.startswith("https://"):
             raise ValueError("identifier source URL must be HTTPS")
+        if not isinstance(self.verified,bool):
+            raise ValueError("identifier verified flag must be a boolean")
         if self.namespace=="LEI" and not re.fullmatch(r"[A-Z0-9]{20}",self.value):
             raise ValueError("LEI must contain 20 uppercase alphanumeric characters")
         if self.namespace=="SEC_CIK":
@@ -36,7 +38,9 @@ class IssuerIdentifier:
         if self.namespace=="DART_CORP" and not re.fullmatch(r"\d{8}",self.value):
             raise ValueError("DART corporation code must contain eight digits")
         for value in (self.valid_from,self.valid_to):
-            if value:
+            if value is not None:
+                if not isinstance(value,str):
+                    raise ValueError("identifier validity dates must be ISO date strings")
                 try: date.fromisoformat(value)
                 except ValueError as exc: raise ValueError("identifier validity dates must be ISO dates") from exc
         if self.valid_from and self.valid_to and self.valid_to<self.valid_from:
