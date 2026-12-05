@@ -723,3 +723,35 @@ def test_profile_builder_loads_only_relevant_dated_fx_pairs(tmp_path):
     assert calls == [("EUR", "USD", "2025-12-31")]
     assert profile.financial_conversions[0].converted_value == Decimal("110.0")
     store.close()
+
+
+
+def test_direct_profile_builder_excludes_evidence_retrieved_after_as_of():
+    from datetime import date, datetime, timezone
+    from decimal import Decimal
+    from v36.models import FinancialFact
+    from v36.fx import FxRate
+
+    future_study = study().__class__(**{
+        **study().__dict__,
+        "retrieved_at": datetime(2026, 12, 6, tzinfo=timezone.utc),
+    })
+    future_fact = FinancialFact(
+        Decimal("100"), "USD", date(2026, 12, 5),
+        "https://issuer.example/report", "Issuer",
+        date(2026, 12, 6), "cash", True,
+    )
+    future_rate = FxRate(
+        "EUR", "USD", Decimal("1.1"), date(2026, 12, 5),
+        "ECB", "https://ecb.example/rates", date(2026, 12, 6), True,
+    )
+    profile = build_issuer_profile(
+        "issuer-1", "2026-12-05", assessment(),
+        clinical_studies=(future_study,),
+        sponsor_matches=(match(),),
+        financial_facts=(future_fact,),
+        fx_rates=(future_rate,),
+        reporting_currency="USD",
+    )
+    assert profile.clinical_trial_links == ()
+    assert profile.financial_conversions == ()
