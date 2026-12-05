@@ -208,6 +208,7 @@ class DartClient:
             raise ValueError("DART max_pages must be between 1 and 100")
         results=[]
         seen=set()
+        total_pages=None
         opener=self.opener or urlopen
         for page in range(1,max_pages+1):
             params={"crtfc_key":self.api_key,"corp_code":corp_code,
@@ -257,7 +258,7 @@ class DartClient:
                 if isinstance(total_pages, bool) or not str(total_pages).isdigit():
                     raise ValueError("DART total_page is invalid")
                 total_pages=int(total_pages)
-                if total_pages < 0:
+                if total_pages < 1:
                     raise ValueError("DART total_page is invalid")
                 if page>=total_pages: break
             elif len(rows)<page_size:
