@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from .adapters import AdapterBatch
 from .issuers import Issuer
 import threading
+import math
+from urllib.parse import urlparse
 
 _EDINET_LOCK=threading.Lock()
 _EDINET_LAST_REQUEST=0.0
@@ -159,12 +161,19 @@ class EdinetClient:
     def __init__(self,api_key: str,timeout: int=45,opener=None,min_interval_seconds: float=3.5,max_response_bytes: int=100_000_000):
         if not isinstance(api_key,str) or not api_key.strip():
             raise ValueError("EDINET API key is required; provide it from a runtime secret")
-        if not isinstance(timeout,int) or timeout<=0:
+        if not isinstance(timeout,int) or isinstance(timeout,bool) or timeout<=0:
             raise ValueError("timeout must be a positive integer")
-        if min_interval_seconds<3.5:
-            raise ValueError("EDINET request interval must be at least 3.5 seconds")
-        if not isinstance(max_response_bytes,int) or max_response_bytes<=0:
-            raise ValueError("max_response_bytes must be positive")
+        if (not isinstance(min_interval_seconds,(int,float))
+                or isinstance(min_interval_seconds,bool)
+                or not math.isfinite(min_interval_seconds)
+                or min_interval_seconds<3.5):
+            raise ValueError("EDINET request interval must be finite and at least 3.5 seconds")
+        if not isinstance(max_response_bytes,int) or isinstance(max_response_bytes,bool) or max_response_bytes<=0:
+            raise ValueError("max_response_bytes must be a positive integer")
+        if opener is not None and not callable(opener):
+            raise TypeError("EDINET opener must be callable")
+        if any(character in api_key for character in "\\r\\n"):
+            raise ValueError("EDINET API key must not contain line breaks")
         self.api_key=api_key.strip()
         self.timeout=timeout
         self.opener=opener
@@ -175,6 +184,11 @@ class EdinetClient:
         import time
         from urllib.parse import urlencode
         from urllib.request import Request,urlopen
+        parsed=urlparse(url)
+        if parsed.scheme!="https" or parsed.hostname!="api.edinet-fsa.go.jp":
+            raise ValueError("EDINET transport accepts HTTPS api.edinet-fsa.go.jp URLs only")
+        if not isinstance(params,dict):
+            raise TypeError("EDINET request parameters must be a dictionary")
         global _EDINET_LAST_REQUEST
         with _EDINET_LOCK:
             interval=max(3.5,self.min_interval_seconds)
@@ -204,8 +218,10 @@ class EdinetClient:
         if isinstance(filing_date,str):
             try: filing_date=date.fromisoformat(filing_date)
             except ValueError as exc: raise ValueError("filing_date must be YYYY-MM-DD") from exc
-        if not isinstance(filing_date,date):
-            raise ValueError("filing_date must be a date or ISO date string")
+            if filing_date.isoformat() != filing_date:
+                raise ValueError("filing_date must be canonical YYYY-MM-DD")
+        if not isinstance(filing_date,date) or isinstance(filing_date,datetime):
+            raise ValueError("filing_date must be a calendar date or ISO date string")
         payload=json.loads(self._get(EDINET_DOCUMENTS_URL,{"date":filing_date.isoformat(),"type":2}))
         if not isinstance(payload,dict):
             raise ValueError("EDINET response must be a JSON object")
@@ -219,7 +235,7 @@ class EdinetClient:
         import re
         if not isinstance(document_id,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",document_id):
             raise ValueError("invalid EDINET document ID")
-        if document_type not in {1,2,3,4,5}:
+        if not isinstance(document_type,int) or isinstance(document_type,bool) or document_type not in {1,2,3,4,5}:
             raise ValueError("EDINET document type must be 1, 2, 3, 4 or 5")
         payload=self._get(f"https://api.edinet-fsa.go.jp/api/v2/documents/{document_id}",{"type":document_type})
         try:
