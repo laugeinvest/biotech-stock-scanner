@@ -91,3 +91,14 @@ def test_profile_requires_reporting_currency_when_financial_facts_are_supplied()
         "https://issuer.example/annual-report","ESEF",date(2026,1,3),"cash",False)
     with pytest.raises(ValueError,match="reporting_currency"):
         build_issuer_profile("issuer-1","2026-12-05",assessment(),financial_facts=(source,))
+
+
+def test_profile_rejects_non_iso_or_non_calendar_as_of_dates():
+    for invalid in ("2026-2-5", "2026-02-30", "2026-12-05T00:00:00Z", ""):
+        with pytest.raises(ValueError, match="as-of date"):
+            build_issuer_profile("issuer-1", invalid, assessment())
+
+
+def test_profile_rejects_non_string_as_of_date_cleanly():
+    with pytest.raises(ValueError, match="as-of date"):
+        build_issuer_profile("issuer-1", None, assessment())
