@@ -15,6 +15,9 @@ def run_due_sources(registry: SourceRegistry, last_attempts: dict[str,datetime],
         raise ValueError("scheduler timestamp must be timezone-aware")
     if not isinstance(last_attempts, dict):
         raise TypeError("last_attempts must be a dictionary keyed by source ID")
+    if any(not isinstance(source_id, str) or not source_id.strip()
+           for source_id in last_attempts):
+        raise ValueError("last_attempts keys must be non-empty source ID strings")
     configured_ids = {definition.source_id for definition in registry.all()}
     unknown_ids = set(last_attempts) - configured_ids
     if unknown_ids:
@@ -59,6 +62,9 @@ def load_last_attempts(registry: SourceRegistry, store) -> dict[str,datetime]:
         definition=by_name.get(source_name)
         if definition is None:
             continue
+        persisted_market=row.get("market")
+        if not isinstance(persisted_market, str) or persisted_market.upper() != definition.market.upper():
+            raise ValueError(f"persisted source attempt for {source_name} has a market mismatch")
         timestamp=row.get("retrieved_at")
         if not isinstance(timestamp, str) or not timestamp.strip():
             raise ValueError(f"persisted source attempt for {source_name} has no timestamp")
