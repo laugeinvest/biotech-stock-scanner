@@ -41,3 +41,10 @@ def test_invalid_nct_id_is_rejected():
     data["protocolSection"]["identificationModule"]["nctId"]="bad"
     with pytest.raises(ValueError):
         normalize_clinical_study(data)
+
+
+def test_invalid_conditions_shape_is_rejected():
+    data=study()
+    data["protocolSection"]["conditionsModule"]["conditions"]="not-a-list"
+    with pytest.raises(ValueError):
+        normalize_clinical_study(data)
