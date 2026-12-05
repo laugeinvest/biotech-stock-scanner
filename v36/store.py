@@ -229,6 +229,22 @@ class V36Store:
         names=[item[0] for item in cur.description]
         return [dict(zip(names,row)) for row in cur.fetchall()]
 
+    def load_fx_rates(self,base_currency: str | None=None,quote_currency: str | None=None,
+                      effective_date: str | None=None):
+        """Rehydrate persisted observations as typed FxRate values for conversion."""
+        from datetime import date
+        from decimal import Decimal
+        return tuple(FxRate(
+            base_currency=row["base_currency"],
+            quote_currency=row["quote_currency"],
+            rate=Decimal(row["rate"]),
+            effective_date=date.fromisoformat(row["effective_date"]),
+            source_name=row["source_name"],
+            source_url=row["source_url"],
+            retrieved_at=date.fromisoformat(row["retrieved_at"]),
+            verified=bool(row["verified"]),
+        ) for row in self.fx_rate_rows(base_currency,quote_currency,effective_date))
+
     def save_coverage(self,coverage: SourceCoverage):
         timestamp=coverage.retrieved_at.isoformat() if coverage.retrieved_at else None
         identity=f"{coverage.source_name}|{coverage.market}|{coverage.state}|{timestamp or 'no-timestamp'}"
