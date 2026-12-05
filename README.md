@@ -222,3 +222,10 @@ prospectus supplements, current reports, quarterly/annual reports and proxy fili
 review leads. Form type alone is never treated as proof that an offering closed, a warrant
 was issued, or dilution occurred. The next step is document-level extraction and
 reconciliation against share-count and instrument disclosures.
+
+
+Debt analysis now has a conservative reconciliation layer. It can sum same-date, same-currency
+current and noncurrent components when exactly one supported pair is present. If a standalone
+total tag overlaps those components, if both debt structures appear, or if currencies differ,
+the profile refuses to calculate a total. A single reported total is retained as a candidate
+with a warning about its definition and lease inclusion.
