@@ -55,7 +55,8 @@ class SponsorMatch:
         if not isinstance(self.nct_id, str) or not re.fullmatch(r"NCT\d{8}", self.nct_id):
             raise ValueError("sponsor match requires a valid NCT identifier")
         if self.status not in {"UNKNOWN", "NO_MATCH", "EXACT_NAME_REVIEW",
-                               "STRONG_OVERLAP_REVIEW", "FUZZY_REVIEW"}:
+                               "STRONG_OVERLAP_REVIEW", "FUZZY_REVIEW",
+                               "AMBIGUOUS_ALIAS_REVIEW"}:
             raise ValueError("invalid sponsor match status")
         if (not isinstance(self.similarity, (int, float)) or isinstance(self.similarity, bool)
                 or not 0 <= self.similarity <= 1):
