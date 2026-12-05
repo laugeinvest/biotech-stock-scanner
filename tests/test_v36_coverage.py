@@ -25,3 +25,19 @@ def test_non_success_source_cannot_claim_accepted_issuers():
 def test_rejects_naive_retrieval_timestamp():
     with pytest.raises(ValueError):
         SourceCoverage("SEC","US","SUCCESS",datetime(2026,12,5),10,10,0)
+
+
+def test_overlapping_known_source_ratios_are_not_averaged():
+    a=SourceCoverage("exchange-directory","AU","SUCCESS",None,100,80,20,100)
+    b=SourceCoverage("regulator","AU","SUCCESS",None,100,90,10,100)
+    assert MarketCoverage("AU",(a,b)).coverage_ratio is None
+
+def test_market_coverage_rejects_mixed_market_sources():
+    a=SourceCoverage("SEC","US","SUCCESS",None,10,10,0)
+    b=SourceCoverage("EDINET","JP","SUCCESS",None,10,10,0)
+    with pytest.raises(ValueError):
+        MarketCoverage("US",(a,b))
+
+def test_accepted_and_rejected_counts_cannot_exceed_discovered():
+    with pytest.raises(ValueError):
+        SourceCoverage("SEC","US","SUCCESS",None,10,8,3)
