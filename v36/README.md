@@ -328,3 +328,4 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - ClinicalTrials.gov normalization validates nested protocol modules and API response metadata. Pagination reaching its configured page cap is now an explicit incomplete-result error rather than a silent truncated success.
 - Sponsor alias ties have a dedicated `AMBIGUOUS_ALIAS_REVIEW` state; it remains a manual-review lead, never a confirmed ownership link.
 - Market adapters can report the raw number of discovered records and the number rejected during source validation separately from accepted canonical issuers. Global coverage preserves these counts, including cross-source quarantine, so coverage is not overstated by pre-filtered adapter output.
+- Coverage records enforce state/count consistency: unattempted sources cannot claim discoveries, and any source-level rejected records must be represented as `PARTIAL` rather than a misleading `SUCCESS`.
