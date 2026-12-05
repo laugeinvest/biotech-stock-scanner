@@ -35,7 +35,7 @@ class InlineFinancialSelectionTests(unittest.TestCase):
             select_cash_and_operating_flow(doc, "2026-09-30")
 
     def test_rejects_non_usd_cash_unit(self):
-        doc = self._document(extra_cash='<ix:nonFraction name="us-gaap:CashAndCashEquivalentsAtCarryingValue" contextRef="cash" unitRef="eur" scale="0">9000000</ix:nonFraction>')
+        doc = self._document(cash_unit="eur")
         with self.assertRaises(LookupError):
             select_cash_and_operating_flow(doc, "2026-09-30")
 
