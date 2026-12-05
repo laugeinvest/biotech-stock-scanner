@@ -35,3 +35,36 @@ def test_runtime_registry_can_enable_sec_with_identifying_user_agent():
     registry=build_runtime_global_registry(sec_user_agent="BiotechScanner contact ops@example.org")
     assert [item.source_id for item in registry.enabled()]==["sec-edgar"]
     assert registry.get("sec-edgar").credential_env_var is None
+
+def test_sec_registry_name_matches_concrete_adapter_contract():
+    from v36.sec_edgar import SecEdgarAdapter
+    registry = build_default_global_registry({"sec-edgar": lambda: None})
+    assert registry.get("sec-edgar").source_name == SecEdgarAdapter.source_name
+
+
+def test_sec_adapter_is_accepted_by_global_source_runner():
+    from datetime import datetime, timezone
+    from v36.adapters import AdapterBatch
+    from v36.global_sources import build_default_global_registry
+    from v36.issuers import Issuer
+    from v36.source_runner import run_source_registry
+    from v36.sec_edgar import SecEdgarAdapter
+
+    class FakeSecAdapter:
+        source_name = SecEdgarAdapter.source_name
+        market = "US"
+        def fetch_issuers(self):
+            return AdapterBatch(
+                source_name=self.source_name,
+                market="US",
+                retrieved_at=datetime(2026, 12, 5, tzinfo=timezone.utc),
+                source_url="https://www.sec.gov/files/company_tickers_exchange.json",
+                issuers=(Issuer("sec-cik-0000000001", "Example Bio", "US"),),
+                warnings=(),
+            )
+
+    registry = build_default_global_registry({"sec-edgar": FakeSecAdapter})
+    result = run_source_registry(registry, datetime(2026, 12, 5, tzinfo=timezone.utc))
+    assert result.errors == ()
+    assert len(result.batches) == 1
+    assert result.coverage[0].state == "SUCCESS"
