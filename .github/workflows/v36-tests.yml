@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: v36-isolated-regression-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
