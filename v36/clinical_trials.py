@@ -164,10 +164,12 @@ class ClinicalTrialsClient:
     API_URL="https://clinicaltrials.gov/api/v2/studies"
 
     def __init__(self,timeout: int=30,opener=None,max_response_bytes: int=25_000_000):
-        if not isinstance(timeout,int) or timeout<=0:
+        if not isinstance(timeout,int) or isinstance(timeout,bool) or timeout<=0:
             raise ValueError("timeout must be a positive integer")
-        if not isinstance(max_response_bytes,int) or max_response_bytes<=0:
-            raise ValueError("max_response_bytes must be positive")
+        if not isinstance(max_response_bytes,int) or isinstance(max_response_bytes,bool) or max_response_bytes<=0:
+            raise ValueError("max_response_bytes must be a positive integer")
+        if opener is not None and not callable(opener):
+            raise TypeError("ClinicalTrials.gov opener must be callable")
         self.timeout=timeout
         self.opener=opener
         self.max_response_bytes=max_response_bytes
