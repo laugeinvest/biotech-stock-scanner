@@ -210,3 +210,61 @@ def test_dart_lead_rejects_malformed_core_fields(kwargs):
     values.update(kwargs)
     with pytest.raises(ValueError):
         DartCorporationLead(**values)
+
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"timeout": True},
+    {"max_archive_bytes": True},
+    {"opener": "not-callable"},
+])
+def test_dart_client_rejects_invalid_runtime_configuration(kwargs):
+    from v36.dart import DartClient
+    with pytest.raises((TypeError, ValueError)):
+        DartClient("runtime-secret", **kwargs)
+
+
+def test_dart_client_rejects_line_breaks_in_api_key():
+    from v36.dart import DartClient
+    with pytest.raises(ValueError, match="line breaks"):
+        DartClient("runtime-secret\\nsecond-line")
+
+
+def test_dart_filing_list_rejects_non_object_and_invalid_page_metadata():
+    import json
+    from v36.dart import DartClient
+
+    class Response:
+        def __init__(self, payload): self.payload=payload
+        def read(self, size=-1): return json.dumps(self.payload).encode()
+        def close(self): pass
+
+    for payload in ([], {"status":"000","total_page":"bad","list":[]}):
+        client=DartClient("secret",opener=lambda *a,**k:Response(payload))
+        with pytest.raises(ValueError):
+            client.list_filings("00123456","2026-01-01","2026-01-31")
+
+
+def test_dart_filing_list_fails_when_page_limit_would_truncate_results():
+    import json
+    from v36.dart import DartClient
+
+    payload={"status":"000","total_page":2,"list":[{
+        "rcept_no":"20261205000001","report_nm":"Annual Report","rcept_dt":"20261205"
+    }]}
+    class Response:
+        def read(self,size=-1): return json.dumps(payload).encode()
+        def close(self): pass
+
+    client=DartClient("secret",opener=lambda *a,**k:Response())
+    with pytest.raises(RuntimeError,match="page limit reached"):
+        client.list_filings(
+            "00123456","2026-01-01","2026-12-05",max_pages=1
+        )
+
+
+def test_dart_filing_dates_must_be_canonical():
+    from v36.dart import DartClient
+    client=DartClient("secret",opener=lambda *a,**k:None)
+    with pytest.raises(ValueError,match="canonical"):
+        client.list_filings("00123456","2026-1-1","2026-01-31")
