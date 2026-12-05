@@ -218,3 +218,46 @@ def build_issuer_profile_from_store(
         reporting_currency=reporting_currency,
         financial_reconciliations=reconciliations,
     )
+
+
+
+def build_issuer_profiles_from_store(
+    store,
+    issuer_ids,
+    as_of: str,
+    *,
+    biotech_assessments=None,
+    clinical_enrichment=None,
+    reporting_currency_by_issuer=None,
+    source_coverage_by_issuer=None,
+) -> tuple[IssuerProfile, ...]:
+    """Build deterministic profiles for a discovered issuer batch.
+
+    Issuers without biotech evidence receive UNKNOWN triage, never a negative
+    classification. Per-issuer optional inputs are keyed by stable issuer ID.
+    """
+    from .biotech_candidates import assess_biotech_candidate
+
+    ids = tuple(sorted(set(issuer_ids)))
+    if any(not isinstance(item, str) or not item.strip() for item in ids):
+        raise ValueError("issuer_ids must contain non-empty strings")
+    assessments = biotech_assessments or {}
+    currencies = reporting_currency_by_issuer or {}
+    coverage_map = source_coverage_by_issuer or {}
+    profiles = []
+    for issuer_id in ids:
+        assessment = assessments.get(issuer_id)
+        if assessment is None:
+            assessment = assess_biotech_candidate(issuer_id, ())
+        elif assessment.issuer_id != issuer_id:
+            raise ValueError(f"biotech assessment issuer mismatch for {issuer_id}")
+        profiles.append(build_issuer_profile_from_store(
+            store,
+            issuer_id,
+            as_of,
+            assessment,
+            clinical_enrichment=clinical_enrichment,
+            reporting_currency=currencies.get(issuer_id),
+            source_coverage=tuple(coverage_map.get(issuer_id, ())),
+        ))
+    return tuple(profiles)
