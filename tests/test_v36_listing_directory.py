@@ -110,3 +110,19 @@ def test_listing_directory_reports_all_rows_for_conflicted_issuer_key():
     )
     assert batch.discovered_records==2
     assert batch.rejected_records==2
+
+
+
+def test_listing_csv_rejects_non_string_column_mapping_and_default_type():
+    from v36.listing_directory import parse_listing_directory_csv
+    mapping={"issuer_source_id":None,"legal_name":"name","ticker":"ticker",
+        "exchange_mic":"mic","country":"country","currency":"currency"}
+    with pytest.raises(ValueError,match="column names"):
+        parse_listing_directory_csv(b"",mapping,"https://example.org/file.csv")
+    valid={"issuer_source_id":"id","legal_name":"name","ticker":"ticker",
+        "exchange_mic":"mic","country":"country","currency":"currency"}
+    with pytest.raises(ValueError,match="default security type"):
+        parse_listing_directory_csv(
+            b"id,name,ticker,mic,country,currency\n",
+            valid,"https://example.org/file.csv",default_security_type=None,
+        )
