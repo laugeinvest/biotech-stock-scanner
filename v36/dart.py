@@ -107,6 +107,10 @@ def build_dart_issuer_batch(leads: tuple[DartCorporationLead,...], retrieved_at:
 
 def dart_identifiers(leads: tuple[DartCorporationLead,...]):
     """Return official DART corporation-code identifiers with source provenance."""
+    if not isinstance(leads, (tuple, list)) or any(
+        not isinstance(lead, DartCorporationLead) for lead in leads
+    ):
+        raise TypeError("DART identifiers require typed DartCorporationLead records")
     from .issuer_identifiers import IssuerIdentifier
     return tuple(IssuerIdentifier(f"dart:{lead.corp_code}","DART_CORP",lead.corp_code,
         lead.source_url,True) for lead in leads)
