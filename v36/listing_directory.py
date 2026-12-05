@@ -66,5 +66,6 @@ def build_listing_directory_batch(records: tuple[ListingDirectoryRecord,...], so
             continue
         # The source identifier is namespaced to prevent collisions between directories.
         issuer_id=f"directory:{market.upper()}:{source_id}"
-        issuers.append(Issuer(issuer_id,bucket["name"],listings[0].country,listings=tuple(listings)))
+        issuers.append(Issuer(issuer_id,bucket["name"],"ZZ",listings=tuple(listings)))
+    warnings.append("Issuer legal domicile is not inferred from listing venue; ZZ means unknown")
     return AdapterBatch(source_name,market.upper(),retrieved_at,source_url,tuple(issuers),tuple(warnings))
