@@ -155,3 +155,11 @@ def test_match_trials_to_issuers_does_not_emit_no_match_noise():
     issuer=Issuer("issuer-1","Unrelated Corporation","US")
     result=match_trials_to_issuers((normalize_clinical_study(study()),),(issuer,))
     assert result==()
+
+
+def test_search_issuer_caps_alias_query_fanout_before_network_access():
+    from v36.clinical_trials import ClinicalTrialsClient
+    issuer=Issuer("issuer-1","Primary Bio","US",aliases=tuple(f"Alias Bio {i}" for i in range(3)))
+    client=ClinicalTrialsClient(opener=lambda *a,**k:None)
+    with pytest.raises(ValueError):
+        client.search_issuer(issuer,max_queries=2)
