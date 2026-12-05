@@ -47,5 +47,31 @@ class WarrantEventCandidateTests(unittest.TestCase):
         self.assertTrue(all(row.quantity_text is None for row in rows if row.event_type == "EXERCISED"))
 
 
+    def test_extracts_share_count_near_warrant_exercise(self):
+        rows = find_warrant_event_candidates(
+            "<p>Holders exercised their Prior Warrants to purchase an aggregate of 854,002 shares of common stock.</p>",
+            source_url=URL,
+        )
+        self.assertTrue(any(row.event_type == "EXERCISED" and row.quantity_text == "854,002" for row in rows))
+
+    def test_marks_explicitly_negated_event(self):
+        rows = find_warrant_event_candidates(
+            "<p>There were no new warrants issued, or existing warrants exercised.</p>",
+            source_url=URL,
+        )
+        exercised = [row for row in rows if row.event_type == "EXERCISED"]
+        self.assertTrue(exercised)
+        self.assertEqual(exercised[0].polarity, "NEGATED")
+
+    def test_marks_hypothetical_exercise(self):
+        rows = find_warrant_event_candidates(
+            "<p>If exercised, the warrants could result in additional shares.</p>",
+            source_url=URL,
+        )
+        exercised = [row for row in rows if row.event_type == "EXERCISED"]
+        self.assertTrue(exercised)
+        self.assertEqual(exercised[0].polarity, "HYPOTHETICAL")
+
+
 if __name__ == "__main__":
     unittest.main()
