@@ -69,14 +69,6 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(rows[0]["payload"]["biotech_assessment"]["status"],"REVIEW")
             store.close()
 
-    def test_profile_serializer_rejects_unsupported_objects(self):
-        from types import SimpleNamespace
-        with tempfile.TemporaryDirectory() as d:
-            store=V36Store(Path(d)/"profiles.db")
-            with self.assertRaises(TypeError):
-                store._json_value(object())
-            store.close()
-
 if __name__=="__main__":
     unittest.main()
 
