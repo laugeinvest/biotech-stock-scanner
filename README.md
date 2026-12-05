@@ -128,3 +128,5 @@ configuration. These tests validate client behavior, not live SEC service availa
 
 
 SEC regression checkpoint: accession and older-history filename validators were corrected after CI exposed over-escaped patterns. The next full V36 run is the release gate for this change.
+
+The SEC submissions client can now fetch a validated older-history shard on demand and normalize its filing rows with provenance-preserving archive URLs. This remains a per-shard operation; callers must explicitly choose which history files to retrieve.
