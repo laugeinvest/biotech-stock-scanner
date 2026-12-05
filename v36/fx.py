@@ -5,7 +5,7 @@ never overwritten and the converted value is never promoted to verified accounti
 """
 from __future__ import annotations
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from .currencies import is_iso4217_currency
 from .models import FinancialFact
@@ -33,7 +33,8 @@ class FxRate:
             raise ValueError("FX source name is required")
         if not isinstance(self.source_url,str) or not self.source_url.startswith("https://"):
             raise ValueError("FX source URL must use HTTPS")
-        if not isinstance(self.effective_date,date) or not isinstance(self.retrieved_at,date):
+        if (not isinstance(self.effective_date,date) or isinstance(self.effective_date,datetime)
+                or not isinstance(self.retrieved_at,date) or isinstance(self.retrieved_at,datetime)):
             raise ValueError("FX effective and retrieval dates must be calendar dates")
         if self.retrieved_at < self.effective_date:
             raise ValueError("FX retrieval date cannot precede its effective date")
