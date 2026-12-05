@@ -231,7 +231,7 @@ def test_edinet_client_rejects_invalid_runtime_configuration(kwargs):
 def test_edinet_client_rejects_line_breaks_in_api_key():
     from v36.edinet import EdinetClient
     with pytest.raises(ValueError, match="line breaks"):
-        EdinetClient("runtime-secret\\nsecond-line")
+        EdinetClient("runtime-secret\nsecond-line")
 
 
 def test_edinet_client_rejects_noncanonical_or_datetime_filing_dates():
