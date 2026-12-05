@@ -57,8 +57,22 @@ def build_issuer_profile(issuer_id: str, as_of: str,
         raise ValueError("profile as-of date must be an ISO calendar date") from exc
     if parsed_as_of.isoformat() != as_of:
         raise ValueError("profile as-of date must use canonical YYYY-MM-DD format")
+    if not isinstance(biotech_assessment, BiotechCandidateAssessment):
+        raise TypeError("biotech_assessment must be a BiotechCandidateAssessment")
     if biotech_assessment.issuer_id!=issuer_id:
         raise ValueError("biotech assessment belongs to a different issuer")
+    for name, rows, expected_type in (
+        ("clinical_studies", clinical_studies, ClinicalStudyLead),
+        ("sponsor_matches", sponsor_matches, SponsorMatch),
+        ("source_coverage", source_coverage, SourceCoverage),
+        ("financial_facts", financial_facts, FinancialFact),
+        ("fx_rates", fx_rates, FxRate),
+        ("financial_reconciliations", financial_reconciliations, FinancialFactResolution),
+    ):
+        if not isinstance(rows, (tuple, list)):
+            raise TypeError(f"{name} must be a tuple or list")
+        if any(not isinstance(item, expected_type) for item in rows):
+            raise TypeError(f"{name} must contain {expected_type.__name__} records")
     if reporting_currency is not None:
         conversions=convert_financial_facts(financial_facts,fx_rates,reporting_currency)
     elif financial_facts or fx_rates:
