@@ -66,7 +66,7 @@ class StoreTests(unittest.TestCase):
             rows=store.issuer_profile_rows("issuer-1")
             self.assertEqual(len(rows),1)
             self.assertEqual(rows[0]["payload"]["issuer_id"],"issuer-1")
-            self.assertEqual(rows[0]["payload"]["biotech_assessment"]["status"],"REVIEW")
+            self.assertEqual(rows[0]["payload"]["biotech_assessment"]["triage_status"],"REVIEW")
             store.close()
 
     def test_latest_source_attempts_excludes_not_run_snapshots(self):
