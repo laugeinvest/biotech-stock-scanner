@@ -28,6 +28,12 @@ def run_global_discovery(registry: SourceRegistry,store: V36Store,
                          reporting_currency_by_issuer=None) -> GlobalDiscoveryRun:
     from datetime import timezone
     now=now or datetime.now(timezone.utc)
+    if not isinstance(now, datetime):
+        raise TypeError("now must be a datetime")
+    if now.tzinfo is None or now.utcoffset() is None:
+        raise ValueError("global discovery timestamp must be timezone-aware")
+    if not isinstance(registry, SourceRegistry):
+        raise TypeError("registry must be a SourceRegistry")
     if not isinstance(build_profiles, bool):
         raise ValueError("build_profiles must be a boolean")
     if max_clinical_issuers is not None and clinical_trials_client is None:
