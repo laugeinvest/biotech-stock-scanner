@@ -240,10 +240,15 @@ class V36Store:
         identifier_sources contains (source_name, source_url, observed_at) tuples.
         """
         _require_canonical_iso_date(as_of, "issuer discovery as_of")
+        from .issuers import Issuer
+        if not isinstance(records, (tuple, list)):
+            raise TypeError("issuer discovery records must be a tuple or list")
         prepared_records = []
         prepared_identifiers = []
         seen_issuer_ids = set()
         for issuer, source_provenance, identifier_sources in records:
+            if not isinstance(issuer, Issuer):
+                raise TypeError("issuer discovery batch entries must contain Issuer records")
             issuer_id = getattr(issuer, "issuer_id", None)
             if not isinstance(issuer_id, str) or not issuer_id.strip():
                 raise ValueError("issuer snapshot requires issuer_id")
