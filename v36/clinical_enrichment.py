@@ -65,6 +65,7 @@ def enrich_issuers_with_clinical_trials(
     selected = ordered if max_issuers is None else ordered[:max_issuers]
     skipped = ordered[len(selected):]
     all_studies: list[ClinicalStudyLead] = []
+    study_issuers: dict[str, set[str]] = {}
     raw_matches: list[SponsorMatch] = []
     coverage: list[ClinicalIssuerCoverage] = []
     errors: list[str] = []
@@ -95,6 +96,8 @@ def enrich_issuers_with_clinical_trials(
             )
             matches = tuple(match for match in matches if match.status != "NO_MATCH")
             all_studies.extend(eligible)
+            for study in eligible:
+                study_issuers.setdefault(study.nct_id, set()).add(issuer.issuer_id)
             raw_matches.extend(matches)
             issuer_warnings = tuple(warnings)
             if conflicted_ids:
@@ -139,12 +142,9 @@ def enrich_issuers_with_clinical_trials(
     # otherwise those rows would misleadingly remain SUCCESS.
     if conflicted_set:
         affected_issuers = {
-            study_issuer.issuer_id
-            for study_issuer in selected
-            if any(
-                study.nct_id in conflicted_set
-                for study in all_studies
-            )
+            issuer_id
+            for nct_id in conflicted_set
+            for issuer_id in study_issuers.get(nct_id, set())
         }
         revised_coverage = []
         for row in coverage:
