@@ -413,6 +413,30 @@ def build_and_store_issuer_profiles(
     if any(not issuer.issuer_id.strip() for issuer in issuer_rows):
         raise ValueError("every universe issuer must have a non-empty stable issuer_id")
     issuer_ids = tuple(issuer.issuer_id for issuer in issuer_rows)
+    if source_coverage_by_issuer is None:
+        load_coverage = getattr(store, "load_source_coverage", None)
+        if callable(load_coverage):
+            markets_by_issuer = {
+                issuer.issuer_id: {
+                    issuer.domicile,
+                    *(listing.country for listing in issuer.listings),
+                }
+                for issuer in issuer_rows
+            }
+            all_markets = tuple(sorted({
+                market for markets in markets_by_issuer.values()
+                for market in markets
+            }))
+            coverage_rows = load_coverage(all_markets, as_of)
+            source_coverage_by_issuer = {
+                issuer_id: tuple(
+                    item for item in coverage_rows
+                    if item.market.upper() in {
+                        market.upper() for market in markets
+                    }
+                )
+                for issuer_id, markets in markets_by_issuer.items()
+            }
     profiles = build_issuer_profiles_from_store(
         store,
         issuer_ids,
