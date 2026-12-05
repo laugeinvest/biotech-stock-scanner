@@ -194,6 +194,11 @@ def build_issuer_profile_from_store(
     fx_rates = store.load_fx_rates() if financial_facts else ()
     if clinical_enrichment is not None and clinical_enrichment_run_id is not None:
         raise ValueError("supply clinical_enrichment or clinical_enrichment_run_id, not both")
+    if clinical_enrichment_run_id is not None and (
+        not isinstance(clinical_enrichment_run_id, str)
+        or not clinical_enrichment_run_id.strip()
+    ):
+        raise ValueError("clinical_enrichment_run_id must be a non-empty string")
     if clinical_enrichment_run_id is not None:
         load_enrichment = getattr(store, "load_clinical_enrichment", None)
         if not callable(load_enrichment):
