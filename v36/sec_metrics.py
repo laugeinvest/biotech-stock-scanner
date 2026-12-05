@@ -20,7 +20,6 @@ DEBT_CONCEPTS = (
 )
 SHARE_COUNT_CONCEPTS = (
     "EntityCommonStockSharesOutstanding",
-    "CommonStocksIncludingAdditionalPaidInCapitalMember",
 )
 
 
@@ -55,6 +54,8 @@ def select_instant_candidates(facts: tuple[SecXbrlFact,...], metric: str) -> tup
     if metric not in mapping:
         raise ValueError(f"Unsupported instant metric: {metric}")
     concepts,warning=mapping[metric]
+    allowed_units = {"shares"} if metric == "shares" else None
     rows=[MetricCandidate(metric,fact,warning) for fact in facts
-          if fact.taxonomy=="us-gaap" and fact.concept in concepts and fact.start is None]
+          if fact.taxonomy=="us-gaap" and fact.concept in concepts and fact.start is None
+          and (fact.unit in allowed_units if allowed_units is not None else len(fact.unit)==3 and fact.unit.isalpha() and fact.unit.isupper())]
     return tuple(sorted(rows,key=lambda x:(x.fact.end,x.fact.filed or "",x.fact.concept),reverse=True))
