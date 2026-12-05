@@ -118,3 +118,11 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - `v36.source_runner` executes adapters with fault isolation: one unavailable market does not stop the remaining sources.
 - `v36.source_scheduler` selects sources whose configured cadence has elapsed and can reload last actual attempts from SQLite.
 - `v36.source_health` reports HEALTHY, STALE, FAILED, UNKNOWN or NOT_CONFIGURED from persisted attempts. Freshness is compared to each source's configured cadence, not a universal hardcoded interval.
+
+
+## Global discovery orchestration
+- `v36.global_sources` declares a default inventory covering SEC EDGAR, ASX, SEDAR+, UK FCA/issuer announcements, ESEF, EDINET, DART, HKEX and ClinicalTrials.gov.
+- The inventory is intentionally explicit: a source is enabled only when a tested adapter factory is injected. Listing a source does not mean its connector is complete.
+- `v36.global_discovery` runs only due sources, isolates failures, assembles the accepted issuer universe and persists every source coverage result.
+- `v36.source_health` can report the freshness and operational status of each configured source from persisted history.
+- No global completeness percentage is emitted without a defensible universe denominator. No V36 scheduled production job is enabled yet.
