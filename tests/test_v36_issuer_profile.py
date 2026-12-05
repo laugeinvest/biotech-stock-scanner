@@ -368,3 +368,38 @@ def test_loading_unknown_clinical_enrichment_run_fails_explicitly(tmp_path):
     with pytest.raises(KeyError, match="not found"):
         store.load_clinical_enrichment("missing-run")
     store.close()
+
+
+
+def test_profile_builder_loads_clinical_snapshot_directly_by_run_id(tmp_path):
+    from v36.clinical_enrichment import ClinicalIssuerCoverage, ClinicalTrialsEnrichment
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profile_from_store
+
+    store = V36Store(tmp_path / "clinical-run-id.sqlite")
+    enrichment = ClinicalTrialsEnrichment(
+        (study(),), (match(),),
+        (ClinicalIssuerCoverage("issuer-1", "SUCCESS", 1, 1),), (), (),
+    )
+    run_id = store.save_clinical_enrichment(enrichment, "2026-12-05")
+    profile = build_issuer_profile_from_store(
+        store, "issuer-1", "2026-12-05", assessment(),
+        clinical_enrichment_run_id=run_id,
+    )
+    assert profile.clinical_trial_links[0].study.nct_id == "NCT01234567"
+    store.close()
+
+
+def test_profile_builder_rejects_two_clinical_snapshot_inputs(tmp_path):
+    from v36.clinical_enrichment import ClinicalTrialsEnrichment
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profile_from_store
+
+    store = V36Store(tmp_path / "clinical-two-inputs.sqlite")
+    with pytest.raises(ValueError, match="not both"):
+        build_issuer_profile_from_store(
+            store, "issuer-1", "2026-12-05", assessment(),
+            clinical_enrichment=ClinicalTrialsEnrichment((), (), (), (), ()),
+            clinical_enrichment_run_id="run-id",
+        )
+    store.close()
