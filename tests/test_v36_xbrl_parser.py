@@ -52,3 +52,25 @@ def test_parses_traditional_xbrl_instance_numeric_facts():
     assert len(result.facts)==1
     assert result.facts[0].concept.endswith("#CashAndCashEquivalents")
     assert result.facts[0].numeric_value==Decimal("1234")
+
+
+def test_ignores_non_fact_document_structure_without_false_warnings():
+    xml='''<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:us="https://example.com/us"><xbrli:context id="c"><xbrli:entity/><xbrli:period><xbrli:instant>2025-12-31</xbrli:instant></xbrli:period></xbrli:context><xbrli:unit id="u"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit><us:Cash contextRef="c" unitRef="u">100</us:Cash><link:footnote xmlns:link="http://www.xbrl.org/2003/linkbase" contextRef="c">Not a financial fact</link:footnote></xbrli:xbrl>'''
+    result=parse_xbrl_document(xml,"https://example.com/x",NOW)
+    assert len(result.facts)==1
+    assert not any("without contextRef" in warning for warning in result.warnings)
+
+
+def test_inline_exclude_is_removed_but_surrounding_text_is_preserved():
+    xml='''<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL" xmlns:us="https://example.com/us"><xbrli:context id="c"><xbrli:entity/><xbrli:period><xbrli:instant>2025-12-31</xbrli:instant></xbrli:period></xbrli:context><xbrli:unit id="u"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit><ix:nonFraction name="us:Cash" contextRef="c" unitRef="u">1<ix:exclude>ignored</ix:exclude>23</ix:nonFraction></xbrli:xbrl>'''
+    result=parse_xbrl_document(xml,"https://example.com/x",NOW)
+    assert len(result.facts)==1
+    assert result.facts[0].raw_value=="123"
+    assert result.facts[0].numeric_value==Decimal("123")
+
+
+def test_inline_fraction_is_not_misclassified_as_numeric_fact():
+    xml='''<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"><xbrli:context id="c"><xbrli:entity/><xbrli:period><xbrli:instant>2025-12-31</xbrli:instant></xbrli:period></xbrli:context><ix:fraction name="ex:Ratio" contextRef="c"><ix:numerator>1</ix:numerator><ix:denominator>2</ix:denominator></ix:fraction></xbrli:xbrl>'''
+    result=parse_xbrl_document(xml,"https://example.com/x",NOW)
+    assert result.facts==()
+    assert any("fraction" in warning.lower() for warning in result.warnings)
