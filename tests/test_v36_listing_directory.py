@@ -14,6 +14,7 @@ def test_builds_asx_style_listing_batch_from_source_stable_key():
     assert batch.market=="AU"
     assert batch.issuers[0].issuer_id=="directory:AU:company-001"
     assert batch.issuers[0].listings[0].ticker=="EXB"
+    assert batch.issuers[0].domicile=="ZZ"
 
 def test_multiple_listings_require_exactly_one_primary():
     rows=(record(),record(ticker="EXB.A",exchange_mic="XOTC",is_primary=False))
