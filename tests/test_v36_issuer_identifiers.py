@@ -59,3 +59,15 @@ def test_register_many_is_atomic_when_later_identifier_conflicts():
         ))
     assert len(registry)==before
     assert registry.owner("EDINET","E12345") is None
+
+def test_verified_flag_must_be_boolean_not_truthy_integer():
+    with pytest.raises(ValueError):
+        IssuerIdentifier("issuer-a", "SEC_CIK", "123",
+                         "https://registry.example/record", 1)
+
+
+def test_validity_dates_must_be_iso_date_strings():
+    with pytest.raises(ValueError):
+        identifier(valid_from=20261201)
+    with pytest.raises(ValueError):
+        identifier(valid_to=20261231)
