@@ -266,3 +266,7 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 
 
 The global profile batch builder can also persist a complete set of assembled profiles from a `GlobalUniverseSnapshot`. It assembles all profiles before saving them, deduplicates issuer IDs deterministically, and retains `UNKNOWN` when biotech evidence has not yet been ingested. It is a post-discovery assembly step, not an automatic classification source.
+
+
+
+Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic run ID with `V36Store.load_clinical_enrichment`; the profile builder accepts that run ID directly. Financial observations are reconciled separately by canonical concept and reporting period, so consecutive annual reports are not incorrectly treated as conflicting periods.
