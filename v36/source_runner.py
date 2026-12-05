@@ -2,6 +2,7 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime,timezone
+from urllib.parse import urlparse
 from .adapters import AdapterBatch,validate_batch_scope
 from .coverage import SourceCoverage
 from .source_registry import SourceRegistry
@@ -14,8 +15,12 @@ class SourceRunResult:
 
 def run_source_registry(registry: SourceRegistry, now: datetime | None=None) -> SourceRunResult:
     now=now or datetime.now(timezone.utc)
+    if not isinstance(now, datetime):
+        raise TypeError("run timestamp must be a datetime")
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError("run timestamp must be timezone-aware")
+    if not isinstance(registry, SourceRegistry):
+        raise TypeError("source runner registry must be a SourceRegistry")
     batches=[]
     coverage=[]
     errors=[]
@@ -36,6 +41,13 @@ def run_source_registry(registry: SourceRegistry, now: datetime | None=None) -> 
             validate_batch_scope(batch,definition.market)
             if batch.source_name!=definition.source_name:
                 raise ValueError("adapter source name does not match registry")
+            if batch.retrieved_at > now:
+                raise ValueError("adapter retrieval timestamp cannot be in the future")
+            if definition.official_source_url:
+                official_host=urlparse(definition.official_source_url).netloc.casefold()
+                observed_host=urlparse(batch.source_url).netloc.casefold()
+                if not official_host or observed_host != official_host:
+                    raise ValueError("adapter source URL host does not match configured official source")
             batches.append(batch)
             state="PARTIAL" if batch.warnings else "SUCCESS"
             coverage.append(SourceCoverage(definition.source_name,definition.market,state,
