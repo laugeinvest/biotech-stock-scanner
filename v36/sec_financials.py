@@ -162,3 +162,50 @@ def extract_financial_snapshot(companyfacts: dict[str, Any], *,
         warnings=("HISTORICAL_REPORTED_FACTS_NOT_A_FORECAST",
                   "ONLY_STANDARD_TAXONOMY_FACTS_AND_MATCHED_FILING_CONTEXT_USED"),
     )
+
+
+
+def assess_snapshot_freshness(snapshot: SecFinancialSnapshot,
+                              submissions: dict[str, Any]) -> dict[str, Any]:
+    """Compare extracted facts with the latest 10-Q/10-K in SEC submissions.
+
+    This detects a dangerous case where older standard-taxonomy facts are
+    returned even though a newer periodic filing exists but uses unsupported
+    concepts or contexts. It does not claim that a newer filing contains
+    extractable cash-flow data.
+    """
+    if not isinstance(submissions, dict):
+        raise ValueError("invalid SEC submissions payload")
+    recent = submissions.get("filings", {}).get("recent", {})
+    if not isinstance(recent, dict):
+        return {"status": "UNKNOWN", "latest_periodic_filing_date": None}
+    forms = recent.get("form", [])
+    filed_dates = recent.get("filingDate", [])
+    accessions = recent.get("accessionNumber", [])
+    report_dates = recent.get("reportDate", [])
+    documents = []
+    for index, form in enumerate(forms):
+        if form not in {"10-Q", "10-K", "20-F", "40-F"}:
+            continue
+        filed = filed_dates[index] if index < len(filed_dates) else None
+        if not _valid_date(filed):
+            continue
+        documents.append({
+            "form": form,
+            "filing_date": filed,
+            "accession": accessions[index] if index < len(accessions) else None,
+            "report_date": report_dates[index] if index < len(report_dates) else None,
+        })
+    if not documents:
+        return {"status": "UNKNOWN", "latest_periodic_filing_date": None}
+    latest = max(documents, key=lambda item: (item["filing_date"], item["form"]))
+    stale = snapshot.cash.filing_date < latest["filing_date"]
+    return {
+        "status": "STALE_SUPPORTED_FACTS" if stale else "LATEST_PERIODIC_FILING",
+        "latest_periodic_filing_date": latest["filing_date"],
+        "latest_periodic_form": latest["form"],
+        "latest_periodic_accession": latest["accession"],
+        "latest_periodic_report_date": latest["report_date"],
+        "extracted_filing_date": snapshot.cash.filing_date,
+        "extracted_period_end": snapshot.cash.period_end,
+    }
