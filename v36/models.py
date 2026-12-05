@@ -101,6 +101,7 @@ class DilutionInstrument:
     cashless_exercise: Optional[bool] = None
     registered_capacity: Optional[int] = None
     drawn_amount: Optional[int] = None
+    capacity_unit: Optional[str] = None
     notes: str = ""
     def __post_init__(self):
         if not self.instrument_type or not self.source_url:
