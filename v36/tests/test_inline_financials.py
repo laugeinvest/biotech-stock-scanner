@@ -28,11 +28,11 @@ class InlineFinancialSelectionTests(unittest.TestCase):
         self.assertEqual(result.operating_cash_flow_value, -9128000)
         self.assertEqual(result.operating_period_months, 9)
 
-    def test_rejects_segment_cash_and_uses_consolidated_context_only(self):
+    def test_rejects_segment_only_cash_fact(self):
         segment = '<xbrldi:explicitMember dimension="issuer:SegmentAxis">issuer:ResearchMember</xbrldi:explicitMember>'
         doc = self._document(dimensions=segment)
-        result = select_cash_and_operating_flow(doc, "2026-09-30")
-        self.assertEqual(result.cash_value, 3989000)
+        with self.assertRaises(LookupError):
+            select_cash_and_operating_flow(doc, "2026-09-30")
 
     def test_rejects_non_usd_cash_unit(self):
         doc = self._document(extra_cash='<ix:nonFraction name="us-gaap:CashAndCashEquivalentsAtCarryingValue" contextRef="cash" unitRef="eur" scale="0">9000000</ix:nonFraction>')
