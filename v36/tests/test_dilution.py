@@ -76,6 +76,29 @@ class DilutionTests(unittest.TestCase):
         result = calculate_dilution(1_000, (x for x in [self.item("W-1", 25)]), AS_OF)
         self.assertEqual(result.fully_diluted_shares, 1_025)
 
+    def test_boolean_share_count_is_not_accepted_as_one_share(self):
+        result = calculate_dilution(1_000, [self.item("BOOL", True)], AS_OF)
+        self.assertFalse(result.complete)
+        self.assertIsNone(result.fully_diluted_shares)
+
+    def test_unknown_instrument_type_is_unresolved(self):
+        item = DilutionInstrument("UNKNOWN", "MAGIC", "https://sec.gov/filing", 100)
+        result = calculate_dilution(1_000, [item], AS_OF)
+        self.assertFalse(result.complete)
+        self.assertEqual(result.unresolved_instruments, ("UNKNOWN",))
+
+    def test_https_url_without_hostname_is_unresolved(self):
+        item = DilutionInstrument("BAD-URL", "WARRANT", "https://", 100)
+        result = calculate_dilution(1_000, [item], AS_OF)
+        self.assertFalse(result.complete)
+        self.assertEqual(result.unresolved_instruments, ("BAD-URL",))
+
+    def test_malformed_expiration_date_is_unresolved(self):
+        item = DilutionInstrument("BAD-DATE", "WARRANT", "https://sec.gov/filing", 100, expiration_date="2027-01-01")
+        result = calculate_dilution(1_000, [item], AS_OF)
+        self.assertFalse(result.complete)
+        self.assertEqual(result.unresolved_instruments, ("BAD-DATE",))
+
     def test_invalid_basic_shares_rejected(self):
         with self.assertRaises(ValueError):
             calculate_dilution(0, [], AS_OF)
