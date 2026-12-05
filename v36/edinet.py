@@ -128,3 +128,78 @@ def edinet_identifiers(leads: tuple[EdinetDocumentLead,...]):
     # Deduplicate identical identifiers from repeated filings while preserving first source.
     unique={(record.namespace,record.value,record.issuer_id):record for record in records}
     return tuple(unique.values())
+
+
+class EdinetClient:
+    """Read-only EDINET API v2 client; API key is supplied at runtime."""
+    def __init__(self,api_key: str,timeout: int=45,opener=None,min_interval_seconds: float=3.5):
+        import threading
+        if not isinstance(api_key,str) or not api_key.strip():
+            raise ValueError("EDINET API key is required; provide it from a runtime secret")
+        if not isinstance(timeout,int) or timeout<=0:
+            raise ValueError("timeout must be a positive integer")
+        if min_interval_seconds<3.5:
+            raise ValueError("EDINET request interval must be at least 3.5 seconds")
+        self.api_key=api_key.strip()
+        self.timeout=timeout
+        self.opener=opener
+        self.min_interval_seconds=min_interval_seconds
+        self._lock=threading.Lock()
+        self._last_request=0.0
+
+    def _get(self,url: str,params: dict) -> bytes:
+        import time
+        from urllib.parse import urlencode
+        from urllib.request import Request,urlopen
+        with self._lock:
+            wait=self.min_interval_seconds-(time.monotonic()-self._last_request)
+            if wait>0:
+                time.sleep(wait)
+            query=urlencode({**params,"Subscription-Key":self.api_key})
+            request=Request(f"{url}?{query}",headers={"User-Agent":"V36 biotech scanner"})
+            response=(self.opener or urlopen)(request,timeout=self.timeout)
+            try:
+                payload=response.read()
+            finally:
+                close=getattr(response,"close",None)
+                if callable(close):
+                    close()
+            self._last_request=time.monotonic()
+        return payload
+
+    def list_documents(self,filing_date):
+        import json
+        from datetime import date
+        if isinstance(filing_date,str):
+            try: filing_date=date.fromisoformat(filing_date)
+            except ValueError as exc: raise ValueError("filing_date must be YYYY-MM-DD") from exc
+        if not isinstance(filing_date,date):
+            raise ValueError("filing_date must be a date or ISO date string")
+        payload=json.loads(self._get(EDINET_DOCUMENTS_URL,{"date":filing_date.isoformat(),"type":2}))
+        if not isinstance(payload,dict):
+            raise ValueError("EDINET response must be a JSON object")
+        if str((payload.get("metadata") or {}).get("status","200"))!="200":
+            raise ValueError(f"EDINET API error: {(payload.get('metadata') or {}).get('message','')}")
+        return payload
+
+    def download_document(self,document_id: str,document_type: int=1) -> bytes:
+        from io import BytesIO
+        from zipfile import ZipFile,BadZipFile
+        import re
+        if not isinstance(document_id,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",document_id):
+            raise ValueError("invalid EDINET document ID")
+        if document_type not in {1,2,3,4,5}:
+            raise ValueError("EDINET document type must be 1, 2, 3, 4 or 5")
+        payload=self._get(f"https://api.edinet-fsa.go.jp/api/v2/documents/{document_id}",{"type":document_type})
+        try:
+            with ZipFile(BytesIO(payload)) as archive:
+                if archive.testzip() is not None:
+                    raise ValueError("EDINET ZIP archive failed CRC validation")
+        except BadZipFile as exc:
+            raise ValueError("EDINET document response was not a valid ZIP archive") from exc
+        return payload
+
+    def fetch_batch(self,filing_date) -> AdapterBatch:
+        payload=self.list_documents(filing_date)
+        leads=normalize_edinet_documents(payload)
+        return build_edinet_issuer_batch(leads)
