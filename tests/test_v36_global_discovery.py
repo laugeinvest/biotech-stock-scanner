@@ -142,3 +142,56 @@ def test_global_discovery_clinical_enrichment_limit_is_explicit():
         states={item.issuer_id:item.state for item in result.clinical_enrichment.coverage}
         assert states=={"issuer-a":"SUCCESS","issuer-b":"NOT_RUN"}
         store.close()
+
+
+
+def test_global_discovery_can_build_and_persist_unified_issuer_profiles():
+    with TemporaryDirectory() as folder:
+        store=V36Store(Path(folder)/"v36-profiles.db")
+        result=run_global_discovery(registry(),store,NOW,build_profiles=True)
+        assert result.issuer_profiles_saved==1
+        rows=store.issuer_profile_rows("sec:0000000001")
+        assert len(rows)==1
+        assert rows[0]["payload"]["biotech_assessment"]["triage_status"]=="UNKNOWN"
+        assert "No biotech-specific evidence" in rows[0]["payload"]["warnings"][0]
+        store.close()
+
+
+def test_global_discovery_profiles_include_persisted_clinical_snapshot():
+    from v36.clinical_trials import normalize_clinical_study
+
+    class ClinicalClient:
+        def search_issuer(self,issuer,**kwargs):
+            study=normalize_clinical_study({
+                "protocolSection":{
+                    "identificationModule":{
+                        "nctId":"NCT00000002",
+                        "briefTitle":"Example Bio Phase 2 Study",
+                        "organization":{"fullName":"Example Bio"},
+                    },
+                    "designModule":{"phases":["PHASE2"]},
+                    "statusModule":{"overallStatus":"RECRUITING"},
+                }
+            },NOW)
+            return (study,),(),()
+
+    with TemporaryDirectory() as folder:
+        store=V36Store(Path(folder)/"v36-clinical-profiles.db")
+        result=run_global_discovery(
+            registry(),store,NOW,clinical_trials_client=ClinicalClient(),
+            build_profiles=True,
+        )
+        assert result.issuer_profiles_saved==1
+        profile=store.issuer_profile_rows("sec:0000000001")[0]["payload"]
+        assert profile["clinical_trial_links"][0]["study"]["nct_id"]=="NCT00000002"
+        assert "manual entity verification required" in " ".join(profile["warnings"])
+        store.close()
+
+
+def test_global_discovery_profile_generation_is_opt_in():
+    with TemporaryDirectory() as folder:
+        store=V36Store(Path(folder)/"v36-no-profiles.db")
+        result=run_global_discovery(registry(),store,NOW)
+        assert result.issuer_profiles_saved==0
+        assert store.issuer_profile_rows()==[]
+        store.close()
