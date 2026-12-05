@@ -1,11 +1,17 @@
 """SEC EDGAR submissions-history reader for a known CIK.
 
-Filing archive URLs use the unpadded numeric CIK path and full accession number.
+The SEC submissions endpoint exposes recent filings inline and older filing-history
+shards as separate JSON documents. This module records shard references without
+silently treating them as fetched or reconciled filing data.
 """
 from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import re
 from .sec_http import sec_get_json, sec_user_agent
+
+_ACCESSION = re.compile(r"^\\d{10}-\\d{2}-\\d{6}$")
+_SAFE_DOCUMENT = re.compile(r"^[A-Za-z0-9._-]+$")
 
 @dataclass(frozen=True)
 class SecFiling:
@@ -15,6 +21,14 @@ class SecFiling:
     filing_date: str
     primary_document: str
     primary_doc_url: str
+
+@dataclass(frozen=True)
+class SecHistoryFile:
+    name: str
+    filing_count: int
+    filing_from: str
+    filing_to: str
+    source_url: str
 
 @dataclass(frozen=True)
 class SecSubmissions:
@@ -28,6 +42,7 @@ class SecSubmissions:
     recent_filings: tuple[SecFiling, ...]
     sic: str | None = None
     sic_description: str | None = None
+    older_history_files: tuple[SecHistoryFile, ...] = ()
 
 class SecSubmissionsClient:
     def __init__(self,user_agent=None,opener=None,min_interval=0.125):
@@ -35,6 +50,7 @@ class SecSubmissionsClient:
         if min_interval < 0.1: raise ValueError("SEC request interval must be at least 0.1 seconds")
         self.opener=opener
         self.min_interval=min_interval
+
     def fetch(self,cik: str | int) -> SecSubmissions:
         digits=str(cik).strip()
         if not digits.isdigit() or not 1<=int(digits)<=9999999999:
@@ -48,13 +64,32 @@ class SecSubmissionsClient:
         if len(set(lengths))>1: raise ValueError("SEC recent filing columns have inconsistent lengths")
         filings=[]
         for accession,form,filing_date,document in zip(*(recent.get(key,[]) for key in columns)):
+            if not isinstance(accession,str) or not _ACCESSION.fullmatch(accession):
+                raise ValueError(f"Invalid SEC accession number: {accession!r}")
+            if not isinstance(document,str) or not _SAFE_DOCUMENT.fullmatch(document) or document in (".",".."):
+                raise ValueError(f"Unsafe SEC primary document name: {document!r}")
+            if not isinstance(form,str) or not form.strip():
+                raise ValueError("SEC filing form must be a non-empty string")
             accession_path=accession.replace("-","")
             doc_url=f"https://www.sec.gov/Archives/edgar/data/{int(normalized)}/{accession_path}/{document}"
             filings.append(SecFiling(normalized,accession,form,filing_date,document,doc_url))
+
+        older=[]
+        for item in payload.get("filings",{}).get("files",[]) or []:
+            name=item.get("name")
+            if not isinstance(name,str) or not re.fullmatch(r"CIK\\d{10}-submissions-\\d{3}\\.json",name):
+                continue
+            count=item.get("filingCount",0)
+            if not isinstance(count,int) or count<0:
+                continue
+            older.append(SecHistoryFile(name,count,str(item.get("filingFrom","")),
+                str(item.get("filingTo","")),f"https://data.sec.gov/submissions/{name}"))
+
         former=payload.get("formerNames",[])
         former_names=tuple(sorted({str(item.get("name","")).strip() for item in former if item.get("name")}))
         sic=payload.get("sic")
         return SecSubmissions(normalized,str(payload.get("name","")),former_names,
             tuple(payload.get("exchanges",[]) or []),tuple(payload.get("tickers",[]) or []),
             datetime.now(timezone.utc),url,tuple(filings),
-            str(sic).zfill(4) if sic is not None and str(sic).isdigit() else None,payload.get("sicDescription"))
+            str(sic).zfill(4) if sic is not None and str(sic).isdigit() else None,
+            payload.get("sicDescription"),tuple(older))
