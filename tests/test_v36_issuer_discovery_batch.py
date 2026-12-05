@@ -39,7 +39,7 @@ def test_issuer_discovery_batch_is_idempotent(tmp_path):
         first = store.save_issuer_discovery_batch(batch, "2026-12-05")
         second = store.save_issuer_discovery_batch(batch, "2026-12-05")
         assert first == (1, 2)
-        assert second == (1, 0)
+        assert second == (0, 0)
         assert len(store.issuer_record_rows()) == 1
         assert len(store.issuer_identifier_rows()) == 2
     finally:
