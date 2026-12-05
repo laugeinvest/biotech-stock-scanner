@@ -209,6 +209,15 @@ class EdinetClient:
             raise ValueError("EDINET document response was not a valid ZIP archive") from exc
         return payload
 
+
+    def download_xbrl_members(self,document_id: str) -> dict[str,bytes]:
+        """Download and safely extract XBRL/XML members from one EDINET filing."""
+        from .edinet_documents import extract_edinet_xbrl_members
+        payload=self.download_document(document_id,document_type=1)
+        return extract_edinet_xbrl_members(payload,
+            max_expanded_bytes=self.max_response_bytes,
+            max_member_bytes=min(self.max_response_bytes,25_000_000))
+
     def fetch_batch(self,filing_date) -> AdapterBatch:
         payload=self.list_documents(filing_date)
         leads=normalize_edinet_documents(payload)
