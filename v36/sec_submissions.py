@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 import re
 from .sec_http import sec_get_json, sec_user_agent
 
-_ACCESSION = re.compile(r"^\\d{10}-\\d{2}-\\d{6}$")
+_ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
 _SAFE_DOCUMENT = re.compile(r"^[A-Za-z0-9._-]+$")
 
 @dataclass(frozen=True)
@@ -77,7 +77,7 @@ class SecSubmissionsClient:
         older=[]
         for item in payload.get("filings",{}).get("files",[]) or []:
             name=item.get("name")
-            if not isinstance(name,str) or not re.fullmatch(r"CIK\\d{10}-submissions-\\d{3}\\.json",name):
+            if not isinstance(name,str) or not re.fullmatch(r"CIK\d{10}-submissions-\d{3}\.json",name):
                 continue
             count=item.get("filingCount",0)
             if not isinstance(count,int) or count<0:
