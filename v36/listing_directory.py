@@ -58,6 +58,7 @@ def build_listing_directory_batch(records: tuple[ListingDirectoryRecord,...], so
             continue
         key=row.issuer_source_id.strip()
         if key in invalid:
+            rejected_records+=1
             continue
         bucket=grouped.setdefault(key,{"name":row.legal_name.strip(),"listings":[],"urls":[]})
         if bucket["name"]!=row.legal_name.strip():
