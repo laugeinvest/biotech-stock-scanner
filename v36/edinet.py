@@ -163,6 +163,7 @@ class EdinetClient:
                 time.sleep(wait)
             query=urlencode({**params,"Subscription-Key":self.api_key})
             request=Request(f"{url}?{query}",headers={"User-Agent":"V36 biotech scanner"})
+            _EDINET_LAST_REQUEST=time.monotonic()
             response=(self.opener or urlopen)(request,timeout=self.timeout)
             try:
                 payload=response.read(self.max_response_bytes+1)
@@ -172,7 +173,6 @@ class EdinetClient:
                 close=getattr(response,"close",None)
                 if callable(close):
                     close()
-            _EDINET_LAST_REQUEST=time.monotonic()
         return payload
 
     def list_documents(self,filing_date):
