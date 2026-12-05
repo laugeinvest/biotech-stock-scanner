@@ -186,3 +186,15 @@ def test_clinical_trials_client_rejects_malformed_api_response_metadata(payload)
     client = ClinicalTrialsClient(opener=lambda *a, **k: Response())
     with pytest.raises(ValueError):
         client.search_sponsor("Example")
+
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"timeout":True},
+    {"max_response_bytes":True},
+    {"opener":"not-callable"},
+])
+def test_clinical_trials_client_rejects_invalid_runtime_configuration(kwargs):
+    from v36.clinical_trials import ClinicalTrialsClient
+    with pytest.raises((TypeError,ValueError)):
+        ClinicalTrialsClient(**kwargs)
