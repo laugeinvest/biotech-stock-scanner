@@ -5,7 +5,12 @@ from v36.coverage import SourceCoverage
 from v36.source_registry import SourceRegistry
 from v36.source_health import build_source_health_report
 from v36.store import V36Store
-from test_v36_source_scheduler import definition,NOW
+from datetime import timedelta
+NOW=datetime(2026,12,5,12,tzinfo=timezone.utc)
+def definition():
+    from v36.source_registry import SourceDefinition
+    return SourceDefinition("sec","SEC EDGAR","US",True,timedelta(hours=24),
+        adapter_factory=object,official_source_url="https://www.sec.gov")
 
 def test_source_health_distinguishes_healthy_stale_failed_and_unknown():
     with TemporaryDirectory() as folder:
