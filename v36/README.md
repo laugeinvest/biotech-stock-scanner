@@ -307,3 +307,4 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Financial corroboration is counted conservatively: source labels and source URLs must both be distinct. Multiple URLs from one named source, or multiple labels pointing to the same URL, are not treated as independent corroboration.
 - Persisted ClinicalTrials.gov enrichment snapshots are schema-checked before rehydration. Invalid run IDs, malformed JSON, missing collections and malformed record entries fail explicitly instead of producing partially typed evidence.
 - Clinical study and sponsor-match records enforce NCT identity, source URL, timezone-aware retrieval, typed list fields, bounded similarity and an explicit review status at construction time.
+- Profile generation from a global universe requires canonical `Issuer` model instances, not arbitrary objects that merely expose an `issuer_id` attribute.
