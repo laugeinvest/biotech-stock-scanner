@@ -36,3 +36,10 @@ From repository root: python -m unittest discover -s v36/tests -v
 - Stable filer identity uses the EDINET code where available; a validated Japanese corporate number is only a fallback.
 - EDINET filers are not assumed to be listed or biotech. Exchange/security matching and biotech classification remain separate verification steps.
 - This is a payload normalizer, not a scheduled API crawler or an automatic EDINET API-key setup.
+
+
+## Europe ESEF and Japan EDINET normalization
+- `v36.esef` accepts facts already parsed from official ESEF XHTML and preserves numeric values, context/unit references, scale, decimals, hidden status, source URL and retrieval time.
+- It does not infer IFRS meaning from issuer-specific extension concepts; semantic mapping and OAM document discovery are separate tasks.
+- `v36.edinet` normalizes EDINET filing-list metadata into Japanese issuer discovery leads without assuming every filer is listed or biotech.
+- Both modules are deterministic payload normalizers; scheduled source crawling, authentication and complete market-universe coverage are not yet implemented.
