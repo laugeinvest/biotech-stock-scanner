@@ -142,11 +142,12 @@ def test_edinet_client_rejects_expanded_zip_beyond_limit():
 
 def test_edinet_rate_limit_is_shared_across_client_instances(monkeypatch):
     import json
+    import time as time_module
     import v36.edinet as module
     times=iter([100.0,103.0,103.5])
     sleeps=[]
-    monkeypatch.setattr(module.time,"monotonic",lambda:next(times))
-    monkeypatch.setattr(module.time,"sleep",lambda seconds:sleeps.append(seconds))
+    monkeypatch.setattr(time_module,"monotonic",lambda:next(times))
+    monkeypatch.setattr(time_module,"sleep",lambda seconds:sleeps.append(seconds))
     monkeypatch.setattr(module,"_EDINET_LAST_REQUEST",0.0)
     class Response:
         def read(self,size=-1): return json.dumps({"metadata":{"status":"200"},"results":[]}).encode()
