@@ -24,6 +24,13 @@ def run_global_discovery(registry: SourceRegistry,store: V36Store,
                          max_clinical_issuers: int | None=None) -> GlobalDiscoveryRun:
     from datetime import timezone
     now=now or datetime.now(timezone.utc)
+    if max_clinical_issuers is not None and clinical_trials_client is None:
+        raise ValueError("max_clinical_issuers requires a ClinicalTrials.gov client")
+    if max_clinical_issuers is not None and (
+        not isinstance(max_clinical_issuers,int) or isinstance(max_clinical_issuers,bool)
+        or max_clinical_issuers<=0
+    ):
+        raise ValueError("max_clinical_issuers must be a positive integer")
     last_attempts=load_last_attempts(registry,store)
     result=run_due_sources(registry,last_attempts,now)
     universe=build_global_universe(result.batches)
