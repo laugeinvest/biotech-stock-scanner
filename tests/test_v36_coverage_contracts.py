@@ -52,6 +52,6 @@ def test_source_coverage_rejects_invalid_state_values(state):
 
 def test_source_coverage_state_must_match_rejected_record_counts():
     with pytest.raises(ValueError, match="must be PARTIAL"):
-        SourceCoverage("Registry", "US", "SUCCESS", NOW, 3, 1, 2)
+        SourceCoverage("Registry", "US", "SUCCESS", datetime(2026, 12, 5, tzinfo=timezone.utc), 3, 1, 2)
     with pytest.raises(ValueError, match="unattempted sources"):
-        SourceCoverage("Registry", "US", "NOT_RUN", NOW, 1, 0, 0)
+        SourceCoverage("Registry", "US", "NOT_RUN", datetime(2026, 12, 5, tzinfo=timezone.utc), 1, 0, 0)
