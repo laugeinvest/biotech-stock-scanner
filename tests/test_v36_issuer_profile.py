@@ -185,3 +185,32 @@ def test_profile_from_store_links_only_trials_attributed_to_requested_issuer(tmp
     assert len(profile.clinical_trial_links) == 1
     assert profile.clinical_trial_links[0].study.nct_id == "NCT01234567"
     store.close()
+
+
+
+def test_profile_batch_builder_creates_unknown_profiles_without_biotech_evidence(tmp_path):
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profiles_from_store
+
+    store = V36Store(tmp_path / "batch.sqlite")
+    profiles = build_issuer_profiles_from_store(
+        store, ["issuer-2", "issuer-1", "issuer-2"], "2026-12-05"
+    )
+    assert [profile.issuer_id for profile in profiles] == ["issuer-1", "issuer-2"]
+    assert all(profile.biotech_assessment.triage_status == "UNKNOWN" for profile in profiles)
+    assert all(any("No biotech-specific evidence" in item for item in profile.warnings)
+               for profile in profiles)
+    store.close()
+
+
+def test_profile_batch_builder_rejects_assessment_for_wrong_issuer(tmp_path):
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profiles_from_store
+
+    store = V36Store(tmp_path / "batch-mismatch.sqlite")
+    with pytest.raises(ValueError, match="issuer mismatch"):
+        build_issuer_profiles_from_store(
+            store, ["issuer-1"], "2026-12-05",
+            biotech_assessments={"issuer-1": assessment("issuer-2")},
+        )
+    store.close()
