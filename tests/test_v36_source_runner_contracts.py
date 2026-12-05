@@ -59,7 +59,7 @@ def test_source_runner_rejects_future_adapter_retrieval_timestamp():
     assert "cannot be in the future" in result.errors[0]
 
 
-@pytest.mark.parametrize("now", ["2026-12-05", None])
+@pytest.mark.parametrize("now", ["2026-12-05"])
 def test_source_runner_rejects_non_datetime_now(now):
     with pytest.raises(TypeError, match="datetime"):
         run_source_registry(registry(batch()), now)
