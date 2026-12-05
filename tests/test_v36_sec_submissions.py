@@ -20,6 +20,20 @@ def test_submissions_normalizes_cik_and_builds_filing_url():
     assert result.sic=="2836" and result.sic_description=="Biological Products"
     assert result.recent_filings[0].primary_doc_url.endswith("/1234567/000123456726000001/report.htm")
     assert "CIK0001234567.json" in seen[0][0]
+def test_older_history_shard_references_are_preserved_but_not_fetched():
+    payload={"name":"Example","filings":{"recent":{},"files":[
+        {"name":"CIK0001234567-submissions-001.json","filingCount":42,"filingFrom":"2010-01-01","filingTo":"2015-12-31"},
+        {"name":"../../evil.json","filingCount":9,"filingFrom":"x","filingTo":"y"},
+        {"name":"CIK0001234567-submissions-002.json","filingCount":-1}]}}
+    result,_=make_client(payload)[0].fetch(1234567),None
+    assert len(result.older_history_files)==1
+    shard=result.older_history_files[0]
+    assert shard.filing_count==42 and shard.filing_from=="2010-01-01"
+    assert shard.source_url=="https://data.sec.gov/submissions/CIK0001234567-submissions-001.json"
+def test_invalid_accession_and_path_traversal_document_rejected():
+    for accession,document in [("bad-accession","report.htm"),("0001234567-26-000001","../secret")]:
+        payload={"filings":{"recent":{"accessionNumber":[accession],"form":["10-Q"],"filingDate":["2026-11-01"],"primaryDocument":[document]}}}
+        with pytest.raises(ValueError): make_client(payload)[0].fetch(1234567)
 def test_invalid_cik_rejected_before_network():
     client,_=make_client({})
     with pytest.raises(ValueError): client.fetch("not-a-cik")
