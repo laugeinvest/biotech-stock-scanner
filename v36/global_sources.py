@@ -22,11 +22,22 @@ _SOURCE_CATALOG=(
 def build_default_global_registry(adapter_factories: dict | None=None,
                                   credential_env_vars: dict | None=None) -> SourceRegistry:
     """Build the full source inventory; missing connectors remain NOT_CONFIGURED."""
-    adapter_factories=adapter_factories or {}
-    credential_env_vars=credential_env_vars or {}
-    unknown=set(adapter_factories)-{item[0] for item in _SOURCE_CATALOG}
-    if unknown:
-        raise ValueError(f"Unknown global source IDs: {sorted(unknown)}")
+    if adapter_factories is None:
+        adapter_factories={}
+    if credential_env_vars is None:
+        credential_env_vars={}
+    if not isinstance(adapter_factories, dict):
+        raise TypeError("adapter_factories must be a mapping")
+    if not isinstance(credential_env_vars, dict):
+        raise TypeError("credential_env_vars must be a mapping")
+    known_ids={item[0] for item in _SOURCE_CATALOG}
+    for mapping_name, mapping in (("adapter_factories",adapter_factories),
+                                  ("credential_env_vars",credential_env_vars)):
+        if any(not isinstance(key,str) or not key.strip() for key in mapping):
+            raise ValueError(f"{mapping_name} keys must be non-empty source IDs")
+        unknown=set(mapping)-known_ids
+        if unknown:
+            raise ValueError(f"Unknown global source IDs in {mapping_name}: {sorted(unknown)}")
     definitions=[]
     for source_id,name,market,url in _SOURCE_CATALOG:
         factory=adapter_factories.get(source_id)
