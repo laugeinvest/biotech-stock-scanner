@@ -38,3 +38,25 @@ def test_conflicting_duplicate_periods_are_omitted():
     a=fact("-10","2026-01-01","2026-03-31","a")
     b=fact("-11","2026-01-01","2026-03-31","b")
     assert derive_quarterly_cash_flows((a,b))==()
+
+def test_ttm_operating_cash_flow_requires_eight_contiguous_quarters_for_trend():
+    from v36.sec_periods import summarize_operating_cash_flow_trend
+    periods=[
+        ("2024-01-01","2024-03-31"),("2024-04-01","2024-06-30"),
+        ("2024-07-01","2024-09-30"),("2024-10-01","2024-12-31"),
+        ("2025-01-01","2025-03-31"),("2025-04-01","2025-06-30"),
+        ("2025-07-01","2025-09-30"),("2025-10-01","2025-12-31")]
+    rows=tuple(fact("-30" if i<4 else "-20",start,end,f"acc-{i}") for i,(start,end) in enumerate(periods))
+    result=summarize_operating_cash_flow_trend(rows)
+    assert result is not None
+    assert result.trailing_twelve_months==Decimal("-80")
+    assert result.prior_trailing_twelve_months==Decimal("-120")
+    assert result.direction=="IMPROVING"
+
+def test_ttm_is_not_reported_for_gapped_quarter_history():
+    from v36.sec_periods import summarize_operating_cash_flow_trend
+    rows=(fact("-10","2026-01-01","2026-03-31","a"),
+          fact("-20","2026-07-01","2026-09-30","b"),
+          fact("-30","2026-10-01","2026-12-31","c"),
+          fact("-40","2027-01-01","2027-03-31","d"))
+    assert summarize_operating_cash_flow_trend(rows) is None
