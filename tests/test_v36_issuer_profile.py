@@ -133,3 +133,55 @@ def test_corroborated_financial_reconciliation_is_not_called_accounting_verified
         "issuer-1", "2026-12-05", assessment(), financial_reconciliations=(resolution,)
     )
     assert any("not accounting-verified" in item for item in profile.warnings)
+
+
+
+def test_profile_can_be_assembled_from_persisted_financial_observations(tmp_path):
+    from datetime import date
+    from decimal import Decimal
+    from v36.models import FinancialFact
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profile_from_store
+
+    store = V36Store(tmp_path / "profiles.sqlite")
+    fact = FinancialFact(
+        Decimal("1250000"), "EUR", date(2025, 12, 31),
+        "https://issuer.example/report", "ESEF", date(2026, 2, 1),
+        "cash", False,
+    )
+    store.save_financial_fact("issuer-1", "cash", fact)
+    profile = build_issuer_profile_from_store(
+        store, "issuer-1", "2026-12-05", assessment()
+    )
+    assert profile.financial_reconciliations[0].concept == "cash"
+    assert profile.financial_reconciliations[0].status == "SINGLE_SOURCE"
+    assert profile.financial_reconciliations[0].value == Decimal("1250000")
+    assert profile.financial_reconciliations[0].source_urls == (
+        "https://issuer.example/report",
+    )
+    assert any("independent corroboration is absent" in item for item in profile.warnings)
+    store.close()
+
+
+def test_profile_from_store_links_only_trials_attributed_to_requested_issuer(tmp_path):
+    from v36.clinical_enrichment import (
+        ClinicalIssuerCoverage, ClinicalTrialsEnrichment,
+    )
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profile_from_store
+
+    store = V36Store(tmp_path / "clinical.sqlite")
+    enrichment = ClinicalTrialsEnrichment(
+        (study(),),
+        (match(issuer="issuer-1"), match("NCT99999999", issuer="issuer-2")),
+        (ClinicalIssuerCoverage("issuer-1", "SUCCESS", 1, 1),),
+        (),
+        (),
+    )
+    profile = build_issuer_profile_from_store(
+        store, "issuer-1", "2026-12-05", assessment(),
+        clinical_enrichment=enrichment,
+    )
+    assert len(profile.clinical_trial_links) == 1
+    assert profile.clinical_trial_links[0].study.nct_id == "NCT01234567"
+    store.close()
