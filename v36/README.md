@@ -184,3 +184,9 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Each observation retains its exact effective date, retrieval date and official ECB source URL.
 - ECB observations are deliberately marked unverified by this ingestion layer. They are not automatically used to emit converted accounting values until a separate validation policy approves them.
 - No cross-rate triangulation or nearest-date substitution is performed.
+
+
+## ECB ingestion safety
+- The ECB XML normalizer enforces a 20 MB input limit and rejects DTD/entity declarations before parsing.
+- Malformed XML is rejected; malformed individual rate observations are omitted rather than guessed.
+- This parser is a normalization component only. A scheduled fetcher, source-integrity checks and explicit rate-verification policy remain separate work.
