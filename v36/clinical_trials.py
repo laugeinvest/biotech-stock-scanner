@@ -68,30 +68,51 @@ def normalize_clinical_study(study: dict, retrieved_at: datetime | None = None) 
     if not isinstance(study,dict):
         raise ValueError("ClinicalTrials.gov study must be an object")
     protocol=study.get("protocolSection") or {}
+    if not isinstance(protocol, dict):
+        raise ValueError("ClinicalTrials.gov protocolSection must be an object")
     ident=protocol.get("identificationModule") or {}
     design=protocol.get("designModule") or {}
     status=protocol.get("statusModule") or {}
-    sponsor=((ident.get("organization") or {}).get("fullName")
-             or (ident.get("organization") or {}).get("name"))
+    for name, module in (
+        ("identificationModule", ident),
+        ("designModule", design),
+        ("statusModule", status),
+    ):
+        if not isinstance(module, dict):
+            raise ValueError(f"ClinicalTrials.gov {name} must be an object")
+    organization=ident.get("organization") or {}
+    if not isinstance(organization, dict):
+        raise ValueError("ClinicalTrials.gov sponsor organization must be an object")
+    sponsor=organization.get("fullName") or organization.get("name")
     nct=ident.get("nctId")
     if not isinstance(nct,str) or not re.fullmatch(r"NCT\d{8}",nct):
         raise ValueError("ClinicalTrials.gov record requires a valid NCT identifier")
     if not isinstance(ident.get("briefTitle"),str) or not ident["briefTitle"].strip():
         raise ValueError("ClinicalTrials.gov record requires a brief title")
     retrieved_at=retrieved_at or datetime.now(timezone.utc)
-    if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
-        raise ValueError("retrieved_at must be timezone-aware")
-    conditions=(protocol.get("conditionsModule") or {}).get("conditions") or []
-    interventions=(protocol.get("armsInterventionsModule") or {}).get("interventions") or []
-    if not isinstance(conditions,list) or not isinstance(interventions,list):
-        raise ValueError("ClinicalTrials.gov conditions and interventions must be lists")
-    if not isinstance(design.get("phases") or [],list):
-        raise ValueError("ClinicalTrials.gov phases must be a list")
+    if not isinstance(retrieved_at, datetime) or retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
+        raise ValueError("retrieved_at must be a timezone-aware datetime")
+    conditions_module=protocol.get("conditionsModule") or {}
+    interventions_module=protocol.get("armsInterventionsModule") or {}
+    if not isinstance(conditions_module, dict) or not isinstance(interventions_module, dict):
+        raise ValueError("ClinicalTrials.gov conditions and interventions modules must be objects")
+    conditions=conditions_module.get("conditions") or []
+    interventions=interventions_module.get("interventions") or []
+    phases=design.get("phases") or []
+    if not isinstance(conditions,list) or any(not isinstance(item,str) for item in conditions):
+        raise ValueError("ClinicalTrials.gov conditions must be a list of strings")
+    if not isinstance(interventions,list) or any(
+        not isinstance(item,dict) or not isinstance(item.get("name"),str)
+        for item in interventions
+    ):
+        raise ValueError("ClinicalTrials.gov interventions must be a list of named objects")
+    if not isinstance(phases,list) or any(not isinstance(item,str) for item in phases):
+        raise ValueError("ClinicalTrials.gov phases must be a list of strings")
     return ClinicalStudyLead(
         nct_id=nct,
         title=ident["briefTitle"].strip(),
         sponsor_name=str(sponsor).strip() if sponsor else None,
-        phase=tuple(design.get("phases") or []),
+        phase=tuple(phases),
         overall_status=status.get("overallStatus"),
         start_date=((status.get("startDateStruct") or {}).get("date")),
         primary_completion_date=((status.get("primaryCompletionDateStruct") or {}).get("date")),
