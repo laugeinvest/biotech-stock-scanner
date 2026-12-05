@@ -190,12 +190,22 @@ def build_issuer_profile_from_store(
         reconcile_financial_facts,
     )
 
+    try:
+        profile_cutoff = date.fromisoformat(as_of)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("profile as-of date must be a canonical ISO calendar date") from exc
+    if profile_cutoff.isoformat() != as_of:
+        raise ValueError("profile as-of date must be a canonical ISO calendar date")
     if not callable(getattr(store, "load_financial_facts", None)) or not callable(
         getattr(store, "load_fx_rates", None)
     ):
         raise TypeError("store must provide load_financial_facts and load_fx_rates")
 
-    stored_facts = store.load_financial_facts(issuer_id)
+    stored_facts = tuple(
+        (concept, fact)
+        for concept, fact in store.load_financial_facts(issuer_id)
+        if fact.retrieved_at <= profile_cutoff
+    )
     financial_facts = tuple(fact for _, fact in stored_facts)
     observations = tuple(
         FinancialFactObservation(issuer_id, concept, fact)
@@ -229,7 +239,10 @@ def build_issuer_profile_from_store(
             loaded_rates.extend(store.load_fx_rates(
                 base_currency, quote_currency, effective_date
             ))
-        fx_rates = tuple(loaded_rates)
+        fx_rates = tuple(
+            rate for rate in loaded_rates
+            if rate.retrieved_at <= profile_cutoff
+        )
     if clinical_enrichment is not None and clinical_enrichment_run_id is not None:
         raise ValueError("supply clinical_enrichment or clinical_enrichment_run_id, not both")
     if clinical_enrichment_run_id is not None and (
@@ -252,15 +265,22 @@ def build_issuer_profile_from_store(
             match.nct_id for match in clinical_enrichment.sponsor_matches
             if match.issuer_id == issuer_id
         }
-        clinical_studies = tuple(
+        eligible_studies = tuple(
             study for study in clinical_enrichment.studies
             if study.nct_id in issuer_study_ids
+            and study.retrieved_at.date() <= profile_cutoff
         )
+        eligible_study_ids = {study.nct_id for study in eligible_studies}
+        clinical_studies = eligible_studies
         sponsor_matches = tuple(
             match for match in clinical_enrichment.sponsor_matches
-            if match.issuer_id == issuer_id
+            if match.issuer_id == issuer_id and match.nct_id in eligible_study_ids
         )
 
+    eligible_coverage = tuple(
+        item for item in source_coverage
+        if item.retrieved_at is None or item.retrieved_at.date() <= profile_cutoff
+    )
     return build_issuer_profile(
         issuer_id,
         as_of,
@@ -271,7 +291,7 @@ def build_issuer_profile_from_store(
         debt_position=debt_position,
         share_count_position=share_count_position,
         dilution_summary=dilution_summary,
-        source_coverage=source_coverage,
+        source_coverage=eligible_coverage,
         financial_facts=financial_facts,
         fx_rates=fx_rates,
         reporting_currency=target_currency,
