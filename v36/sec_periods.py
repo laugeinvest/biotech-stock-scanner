@@ -83,3 +83,38 @@ def derive_quarterly_cash_flows(facts: tuple[SecXbrlFact, ...]) -> tuple[Quarter
             unique[key]=item
     return tuple(sorted((value for key,value in unique.items() if key not in ambiguous),
                         key=lambda item:(item.end,item.start)))
+
+@dataclass(frozen=True)
+class OperatingCashFlowTrend:
+    latest_quarter_end: date
+    trailing_twelve_months: Decimal
+    prior_trailing_twelve_months: Decimal | None
+    unit: str
+    direction: str
+
+def summarize_operating_cash_flow_trend(facts: tuple[SecXbrlFact, ...]) -> OperatingCashFlowTrend | None:
+    """Summarize TTM CFO only from four consecutive, non-overlapping quarters."""
+    quarters=list(derive_quarterly_cash_flows(facts))
+    if not quarters:
+        return None
+    quarters.sort(key=lambda item:item.end)
+    # Any overlapping or non-contiguous adjacent periods make the history ambiguous.
+    for left,right in zip(quarters,quarters[1:]):
+        if left.end >= right.start:
+            return None
+    latest=quarters[-4:]
+    if len(latest)<4 or len({item.unit for item in latest})!=1:
+        return None
+    if any((right.start-left.end).days != 1 for left,right in zip(latest,latest[1:])):
+        return None
+    current=sum((item.value for item in latest),Decimal("0"))
+    prior=None
+    direction="INSUFFICIENT_HISTORY"
+    if len(quarters)>=8:
+        previous=quarters[-8:-4]
+        if len({item.unit for item in previous})==1 and all(
+            (right.start-left.end).days==1 for left,right in zip(previous,previous[1:])
+        ) and (latest[0].start-previous[-1].end).days==1:
+            prior=sum((item.value for item in previous),Decimal("0"))
+            direction="IMPROVING" if current>prior else "DETERIORATING" if current<prior else "STABLE"
+    return OperatingCashFlowTrend(latest[-1].end,current,prior,latest[0].unit,direction)
