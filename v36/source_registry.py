@@ -34,8 +34,8 @@ class SourceDefinition:
             not isinstance(self.expected_universe,int) or isinstance(self.expected_universe,bool) or self.expected_universe<=0
         ):
             raise ValueError("expected universe must be a positive integer")
-        if self.official_source_url and not self.official_source_url.startswith("https://"):
-            raise ValueError("official source URL must be HTTPS")
+        if not isinstance(self.official_source_url, str) or (self.official_source_url and not self.official_source_url.startswith("https://")):
+            raise ValueError("official source URL must be a string using HTTPS when supplied")
         if self.credential_env_var is not None and (not isinstance(self.credential_env_var, str) or not self.credential_env_var.replace("_","").isalnum()):
             raise ValueError("credential env var must be a simple environment variable name")
 
