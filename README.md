@@ -209,3 +209,9 @@ later than the cash-balance date. Its output is explicitly labelled
 `ESTIMATED_UNVERIFIED`; it is not a verified runway, forecast, or investment recommendation.
 Missing or gapped quarters, unsupported currencies, and non-cash-generative periods receive
 separate statuses rather than guessed month counts.
+
+
+Registered and drawn capacity records also carry explicit units. Capacity totals are only
+aggregated when every included record uses the same declared unit; mixed or missing units
+remain separate and produce a warning. This prevents a dollar-denominated ATM capacity from
+being added to a share-denominated equity-line capacity.
