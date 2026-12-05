@@ -46,6 +46,7 @@ class LiveSmallBiotechSecTests(unittest.TestCase):
             inline_doc = parse_inline_xbrl(primary_document)
             self.assertGreater(len(inline_doc.facts), 0, f"No Inline XBRL facts parsed for {name}")
             from v36.inline_financials import select_cash_and_operating_flow
+            # The selector resolves same-context duplicate facts by reported precision.
             try:
                 selected = select_cash_and_operating_flow(inline_doc, latest_filing["report_date"])
             except LookupError as exc:
