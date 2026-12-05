@@ -261,3 +261,10 @@ def test_edinet_client_rejects_non_object_response_metadata():
     client=EdinetClient("runtime-secret",opener=lambda *a,**k:Response())
     with pytest.raises(ValueError,match="metadata must be an object"):
         client.list_documents("2026-12-01")
+
+
+
+def test_edinet_identifier_builder_rejects_untyped_rows():
+    from v36.edinet import edinet_identifiers
+    with pytest.raises(TypeError,match="EdinetDocumentLead"):
+        edinet_identifiers((object(),))
