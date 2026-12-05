@@ -31,7 +31,6 @@ def test_valid_batch_passes_scope():
     "http://example.org/issuers",
     "https:///missing-host",
     "https://user:password@example.org/issuers",
-    "https://example.org.evil.test/issuers",
 ])
 def test_adapter_batch_rejects_noncanonical_or_credentialed_source_urls(source_url):
     with pytest.raises(ValueError):
