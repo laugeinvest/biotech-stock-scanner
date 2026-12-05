@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import re
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 from .adapters import AdapterBatch
 from .issuers import Issuer
 
@@ -39,14 +39,19 @@ class DartCorporationLead:
         if not isinstance(self.source_url, str):
             raise ValueError("DART source URL must be an official HTTPS OpenDART URL")
         parsed_url = urlparse(self.source_url)
+        try:
+            query = parse_qs(parsed_url.query, strict_parsing=True)
+        except ValueError as exc:
+            raise ValueError("DART source URL query must identify this corporation") from exc
         if (parsed_url.scheme.casefold() != "https"
                 or parsed_url.hostname != "opendart.fss.or.kr"
                 or parsed_url.port not in (None, 443)
                 or parsed_url.username is not None
                 or parsed_url.password is not None
                 or parsed_url.path != "/api/company.json"
-                or parsed_url.fragment):
-            raise ValueError("DART source URL must use the official OpenDART HTTPS host without credentials")
+                or parsed_url.fragment
+                or query != {"corp_code": [self.corp_code]}):
+            raise ValueError("DART source URL must be the official corporation endpoint for this corp_code")
 
 
 def normalize_dart_corporations(payload: dict) -> tuple[DartCorporationLead,...]:
