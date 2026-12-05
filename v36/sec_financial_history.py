@@ -10,6 +10,7 @@ from .sec_financials import (
 from .sec_periods import QuarterlyCashFlowFact, derive_quarterly_cash_flows, summarize_operating_cash_flow_trend
 from .sec_metrics import MetricCandidate, select_latest_instant_candidates
 from .sec_debt import DebtPosition, reconcile_debt_position
+from .sec_share_count import ShareCountPosition, reconcile_share_count
 
 @dataclass(frozen=True)
 class SecFinancialHistory:
@@ -22,6 +23,7 @@ class SecFinancialHistory:
     debt_candidates: tuple[MetricCandidate,...]
     share_count_candidates: tuple[MetricCandidate,...]
     debt_position: DebtPosition
+    share_count_position: ShareCountPosition
     fact_count: int
     coverage: str
     warnings: tuple[str,...]
@@ -41,6 +43,7 @@ def build_sec_financial_history(facts: tuple[SecXbrlFact,...]) -> SecFinancialHi
     debt=select_latest_instant_candidates(facts,"debt")
     shares=select_latest_instant_candidates(facts,"shares")
     debt_position=reconcile_debt_position(debt)
+    share_count_position=reconcile_share_count(shares)
     warnings=[]
     if cash is None: warnings.append("No eligible instant cash-balance fact found")
     else: warnings.append(cash.warning)
@@ -49,11 +52,12 @@ def build_sec_financial_history(facts: tuple[SecXbrlFact,...]) -> SecFinancialHi
     if not debt: warnings.append("No eligible instant debt candidates found")
     elif debt_position.status not in {"RECONCILED","REPORTED"}: warnings.append(debt_position.warning)
     if not shares: warnings.append("No eligible instant share-count candidates found")
+    elif share_count_position.status!="CANDIDATE": warnings.append(share_count_position.warning)
     if any(f.taxonomy!="us-gaap" for f in facts):
         warnings.append("Non-US-GAAP facts were supplied but not included in this initial SEC financial profile")
     coverage="PARTIAL" if warnings else "CANDIDATES_AVAILABLE_REVIEW_REQUIRED"
     return SecFinancialHistory(cik,cash,operating,free,operating_trend,fcf_trend,
-        debt,shares,debt_position,len(facts),coverage,tuple(warnings))
+        debt,shares,debt_position,share_count_position,len(facts),coverage,tuple(warnings))
 
 
 def financial_history_quality_checks(history: SecFinancialHistory) -> tuple[str,...]:
