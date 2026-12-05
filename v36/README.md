@@ -43,3 +43,9 @@ From repository root: python -m unittest discover -s v36/tests -v
 - It does not infer IFRS meaning from issuer-specific extension concepts; semantic mapping and OAM document discovery are separate tasks.
 - `v36.edinet` normalizes EDINET filing-list metadata into Japanese issuer discovery leads without assuming every filer is listed or biotech.
 - Both modules are deterministic payload normalizers; scheduled source crawling, authentication and complete market-universe coverage are not yet implemented.
+
+
+## ClinicalTrials.gov study normalization
+- `v36.clinical_trials` normalizes NCT identifiers, titles, sponsor names, phases, statuses, dates, conditions, interventions and canonical study URLs.
+- Sponsor matching emits `EXACT_NAME_REVIEW`, `STRONG_OVERLAP_REVIEW` or `FUZZY_REVIEW`; no name-only match is considered verified sponsorship.
+- Subsidiaries, CROs, academic partners and co-sponsors still require documentary verification before trial attribution.
