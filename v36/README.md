@@ -287,3 +287,10 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - When a clinical enrichment run is performed, profiles reload that exact persisted run ID rather than relying on transient in-memory results.
 - Profile generation remains opt-in to preserve existing discovery behavior and to make its additional SQLite work explicit.
 - The result reports `issuer_profiles_saved`; this count is not a claim that every issuer is biotech or that all evidence categories are populated.
+
+
+
+## Additional input and orchestration safeguards
+- Profile batches reject duplicate issuer IDs and evidence mappings keyed to issuers outside the requested batch.
+- Clinical enrichment accepts only typed issuer records and validates each adapter response before using it. A malformed response is isolated to that issuer and recorded as FAILED coverage rather than contaminating other issuer results.
+- Global discovery requires a timezone-aware execution timestamp and a typed source registry before scheduling work.
