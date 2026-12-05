@@ -52,13 +52,26 @@ def test_convertible_note_is_not_treated_as_one_for_one_warrant():
 def test_registered_and_drawn_capacity_are_reported_separately():
     item=DilutionInstrument("warrant",100,Decimal("2.50"),"USD",date(2028,1,1),
         "https://example.org/warrant",True,instrument_id="W-2",cashless_exercise=False,
-        registered_capacity=500,drawn_amount=100)
+        registered_capacity=500,drawn_amount=100,capacity_unit="USD")
     result=summarize_instruments([item],1000,date(2026,1,1))
     assert result.registered_capacity==500
     assert result.drawn_capacity==100
+    assert result.capacity_unit=="USD"
 
 def test_capacity_cannot_exceed_registration():
     import pytest
     with pytest.raises(ValueError):
         DilutionInstrument("ATM",None,None,"USD",None,"https://example.org/atm",
             registered_capacity=100,drawn_amount=101)
+
+
+def test_mixed_capacity_units_are_not_summed():
+    a=DilutionInstrument("ATM",None,None,"USD",None,"https://example.org/a",
+        registered_capacity=1000,drawn_amount=100,capacity_unit="USD")
+    b=DilutionInstrument("equity_line",None,None,"USD",None,"https://example.org/b",
+        registered_capacity=500,drawn_amount=50,capacity_unit="shares")
+    result=summarize_instruments([a,b],1000)
+    assert result.registered_capacity is None
+    assert result.drawn_capacity is None
+    assert result.capacity_unit is None
+    assert any("units are missing or mixed" in item for item in result.limitations)
