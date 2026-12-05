@@ -196,3 +196,14 @@ def deduplicate_clinical_studies(studies: tuple[ClinicalStudyLead,...]):
         elif previous is None:
             by_id[study.nct_id]=study
     return tuple(by_id[key] for key in sorted(by_id)),tuple(warnings),tuple(sorted(conflicted))
+
+
+    def search_issuer(self,issuer: Issuer,page_size: int=1000,max_pages_per_query: int=20):
+        """Search legal name and declared aliases, then deduplicate by NCT ID."""
+        queries=tuple(dict.fromkeys(name.strip() for name in
+            (issuer.legal_name,*issuer.aliases) if isinstance(name,str) and name.strip()))
+        studies=[]
+        for query in queries:
+            studies.extend(self.search_sponsor(query,page_size,max_pages_per_query))
+        unique,warnings,conflicted=deduplicate_clinical_studies(tuple(studies))
+        return unique,warnings,conflicted
