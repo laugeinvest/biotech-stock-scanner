@@ -37,3 +37,12 @@ def test_verified_identifier_is_not_downgraded_by_unverified_duplicate():
 def test_identifier_requires_https_provenance():
     with pytest.raises(ValueError):
         IssuerIdentifier("issuer-a","SEC_CIK","123","http://example.org",True)
+
+
+def test_sec_cik_is_canonicalized_to_ten_digits():
+    record=identifier(namespace="SEC_CIK",value="123")
+    assert record.value=="0000000123"
+
+def test_invalid_isin_is_rejected():
+    with pytest.raises(ValueError):
+        identifier(namespace="ISIN",value="123")
