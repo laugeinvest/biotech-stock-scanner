@@ -84,10 +84,10 @@ def parse_xbrl_document(data: bytes | str,source_url: str,
             units[key]="*".join(measures)
     for node in root.iter():
         kind=_local(node.tag)
-        if kind not in {"nonFraction","nonNumeric"}:
+        if kind in {"context","unit","entity","period","identifier","segment","scenario","measure","divide"}:
             continue
         context_ref=node.attrib.get("contextRef")
-        if not context_ref:
+        if not context_ref or (kind not in {"nonFraction","nonNumeric"} and len(list(node))>0):
             warnings.append("Skipped inline XBRL fact without contextRef")
             continue
         raw="".join(node.itertext()).strip()
@@ -97,7 +97,7 @@ def parse_xbrl_document(data: bytes | str,source_url: str,
         if scale_raw is not None:
             try: scale=int(scale_raw)
             except ValueError: warnings.append("Invalid inline XBRL scale omitted")
-        if kind=="nonFraction":
+        if kind=="nonFraction" or (kind not in {"nonNumeric"} and node.attrib.get("unitRef")):
             normalized=raw.replace(",","").replace("−","-").replace(" ","")
             try:
                 numeric=Decimal(normalized)
