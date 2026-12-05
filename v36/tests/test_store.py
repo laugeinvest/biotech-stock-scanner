@@ -3,8 +3,39 @@ from datetime import date
 from pathlib import Path
 from v36.store import V36Store
 from v36.learning import ForecastRecord,resolve_outcome
+from v36.models import IntelligenceCard,Signal,EvidenceLevel
+
 class StoreTests(unittest.TestCase):
  def test_forecast_outcome_roundtrip(self):
   with tempfile.TemporaryDirectory() as d:
-   s=V36Store(Path(d)/"v36.db"); f=ForecastRecord("f","issuer","ABC",date(2026,1,1),30,"UP",.8,"v36",5.); s.save_forecast(f); s.save_outcome(resolve_outcome(f,date(2026,2,1),6)); rows=s.evaluation_rows("v36"); self.assertEqual(len(rows),1); self.assertAlmostEqual(rows[0]["total_return"],.2); s.close()
+   s=V36Store(Path(d)/"v36.db")
+   f=ForecastRecord("f","issuer","ABC",date(2026,1,1),30,"UP",.8,"v36",5.)
+   s.save_forecast(f)
+   s.save_outcome(resolve_outcome(f,date(2026,2,1),6))
+   rows=s.evaluation_rows("v36")
+   self.assertEqual(len(rows),1)
+   self.assertAlmostEqual(rows[0]["total_return"],.2)
+   s.close()
+
+ def test_saving_same_card_twice_updates_without_foreign_key_failure(self):
+  with tempfile.TemporaryDirectory() as d:
+   s=V36Store(Path(d)/"v36.db")
+   signal=Signal("clinical_momentum",80,"POSITIVE",EvidenceLevel.VERIFIED,.9,as_of="2026-01-01")
+   card=IntelligenceCard("issuer","ABC","2026-01-01",80,None,.9,.7,(signal,),())
+   s.save_card(card,"card-1")
+   s.save_card(card,"card-1")
+   count=s.db.execute("SELECT COUNT(*) FROM signals WHERE card_id='card-1'").fetchone()[0]
+   self.assertEqual(count,1)
+   s.close()
+
+ def test_saving_forecast_again_preserves_existing_outcome(self):
+  with tempfile.TemporaryDirectory() as d:
+   s=V36Store(Path(d)/"v36.db")
+   f=ForecastRecord("f","issuer","ABC",date(2026,1,1),30,"UP",.8,"v36",5.)
+   s.save_forecast(f)
+   s.save_outcome(resolve_outcome(f,date(2026,2,1),6))
+   s.save_forecast(f)
+   self.assertEqual(len(s.evaluation_rows("v36")),1)
+   s.close()
+
 if __name__=="__main__": unittest.main()
