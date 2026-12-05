@@ -68,3 +68,6 @@ From repository root: python -m unittest discover -s v36/tests -v
 - `v36.coverage` records per-source and per-market run status, accepted/rejected counts, retrieval timestamp and optional known universe denominator.
 - Coverage remains unknown when no defensible denominator exists. Percentages from overlapping sources are not averaged into a misleading market-wide figure.
 - Market summaries reject cross-market source mixing; source failures and unconfigured sources remain visible rather than disappearing from the scorecard.
+
+
+Coverage snapshots are also persisted in SQLite alongside intelligence cards, signals, forecasts and outcomes. This makes source freshness and failed/partial ingestion visible in the same historical record rather than only in transient logs.
