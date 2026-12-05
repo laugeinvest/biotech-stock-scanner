@@ -68,3 +68,16 @@ def test_global_universe_preserves_adapter_rejected_record_counts():
     assert row.accepted_issuers == 1
     assert row.rejected_records == 2
     assert row.state == "PARTIAL"
+
+
+
+def test_global_universe_rejects_duplicate_source_market_batches():
+    from v36.adapters import AdapterBatch
+    from v36.universe import build_global_universe
+    batch = AdapterBatch(
+        "Registry", "US",
+        datetime(2026, 12, 5, tzinfo=timezone.utc),
+        "https://registry.example", (),
+    )
+    with pytest.raises(ValueError, match="duplicate source/market"):
+        build_global_universe((batch, batch))
