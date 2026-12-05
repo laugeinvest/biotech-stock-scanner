@@ -37,6 +37,39 @@ class FinancialFactResolution:
     warning: str
 
 
+def _independent_source_count(rows: tuple[FinancialFactObservation, ...]) -> int:
+    """Maximum one-to-one match between source labels and publisher hosts.
+
+    Requiring both dimensions to be distinct prevents duplicate URLs on one host,
+    or multiple hosts carrying the same source label, from inflating corroboration.
+    """
+    hosts_by_source: dict[str, set[str]] = {}
+    for row in rows:
+        source = row.fact.source_name.strip().casefold()
+        host = urlsplit(row.fact.source_url).hostname
+        if host:
+            hosts_by_source.setdefault(source, set()).add(host.casefold())
+
+    matched_host_to_source: dict[str, str] = {}
+
+    def assign(source: str, visited_hosts: set[str]) -> bool:
+        for host in sorted(hosts_by_source.get(source, ())):
+            if host in visited_hosts:
+                continue
+            visited_hosts.add(host)
+            previous_source = matched_host_to_source.get(host)
+            if previous_source is None or assign(previous_source, visited_hosts):
+                matched_host_to_source[host] = source
+                return True
+        return False
+
+    count = 0
+    for source in sorted(hosts_by_source):
+        if assign(source, set()):
+            count += 1
+    return count
+
+
 def reconcile_financial_facts(
     observations: tuple[FinancialFactObservation, ...],
     issuer_id: str,
@@ -73,15 +106,7 @@ def reconcile_financial_facts(
     currencies = {row.fact.currency for row in rows}
     units = {row.fact.unit for row in rows}
     source_urls = tuple(sorted({row.fact.source_url for row in rows}))
-    source_names = {row.fact.source_name.strip().casefold() for row in rows}
-    # Independent corroboration requires both distinct source labels and distinct
-    # publisher hosts. Different filing URLs on one host are not independent sources.
-    source_hosts = {
-        hostname.casefold()
-        for row in rows
-        if (hostname := urlsplit(row.fact.source_url).hostname)
-    }
-    independent_source_count = min(len(source_names), len(source_hosts))
+    independent_source_count = _independent_source_count(rows)
     verified = all(row.fact.verified for row in rows)
 
     if len(periods) != 1:
