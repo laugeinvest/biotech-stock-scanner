@@ -26,3 +26,17 @@ def test_market_coverage_rejects_untyped_or_mutable_source_collections():
         MarketCoverage("US", [source()])
     with pytest.raises(TypeError, match="tuple of SourceCoverage"):
         MarketCoverage("US", (object(),))
+
+
+
+@pytest.mark.parametrize("warnings", [["mutable warning"], (object(),)])
+def test_source_coverage_rejects_non_tuple_or_untyped_warnings(warnings):
+    with pytest.raises(TypeError, match="tuple of strings"):
+        SourceCoverage("Registry", "US", "SUCCESS", None, 0, 0, 0,
+                       warnings=warnings)
+
+
+def test_source_coverage_rejects_non_datetime_retrieval_timestamp():
+    with pytest.raises(ValueError, match="timezone-aware datetime"):
+        SourceCoverage("Registry", "US", "SUCCESS", "2026-12-05",
+                       0, 0, 0)
