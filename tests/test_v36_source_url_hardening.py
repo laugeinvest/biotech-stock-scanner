@@ -285,3 +285,25 @@ def test_dart_client_rejects_utf16_encoded_xml_entity_declarations():
     client = DartClient("runtime-secret", opener=lambda *args, **kwargs: Response())
     with pytest.raises(ValueError, match="DTD or entity"):
         client.fetch_corporations()
+
+
+def test_edinet_document_id_rejects_100_separator_position_mutations():
+    separators = [
+        "/", "\\\\", ".", "?", "#", ":", ";", "&", "=", "+",
+        " ", "\\t", "\\n", "%", "@", "|", "!", "$", "^", "~",
+    ]
+    accepted = []
+    for separator in separators:
+        for position in range(1, 6):
+            mutated = "S100TEST"
+            mutated = mutated[:position] + separator + mutated[position:]
+            payload = {
+                "results": [{
+                    "docID": mutated,
+                    "filerName": "Example Bio KK",
+                    "docTypeCode": "120",
+                }]
+            }
+            if normalize_edinet_documents(payload):
+                accepted.append(mutated)
+    assert accepted == []
