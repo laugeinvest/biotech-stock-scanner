@@ -15,6 +15,7 @@ class DilutionSummary:
     excluded_expired_instruments: int = 0
     registered_capacity: int | None = None
     drawn_capacity: int | None = None
+    capacity_unit: str | None = None
 
 
 def summarize_instruments(
@@ -75,10 +76,17 @@ def summarize_instruments(
     status="GROSS_SHARE_LEDGER_COMPLETE" if complete else "PARTIAL_RECONCILIATION"
     if complete:
         limitations.append("Gross potential-share count only; not GAAP diluted EPS or treasury-stock-method capitalization")
-    capacities=[item.registered_capacity for item in items if item.registered_capacity is not None]
-    drawn=[item.drawn_amount for item in items if item.drawn_amount is not None]
+    capacity_rows=[item for item in items if item.registered_capacity is not None or item.drawn_amount is not None]
+    capacity_units={item.capacity_unit for item in capacity_rows}
+    capacity_unit=next(iter(capacity_units)) if len(capacity_units)==1 else None
+    if capacity_rows and (None in capacity_units or len(capacity_units)>1):
+        limitations.append("Registered/drawn capacity units are missing or mixed; capacity totals are not aggregated")
+    capacities=[item.registered_capacity for item in capacity_rows if item.registered_capacity is not None]
+    drawn=[item.drawn_amount for item in capacity_rows if item.drawn_amount is not None]
+    can_aggregate_capacity=bool(capacity_rows) and len(capacity_units)==1 and None not in capacity_units
     return DilutionSummary(
         len(items),known,fd,status,tuple(limitations),len(excluded),
-        sum(capacities) if capacities else None,
-        sum(drawn) if drawn else None,
+        sum(capacities) if capacities and can_aggregate_capacity else None,
+        sum(drawn) if drawn and can_aggregate_capacity else None,
+        capacity_unit if can_aggregate_capacity else None,
     )
