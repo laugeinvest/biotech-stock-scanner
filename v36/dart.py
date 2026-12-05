@@ -31,11 +31,13 @@ class DartCorporationLead:
             or not self.stock_code.isdigit()
         ):
             raise ValueError("DART stock code must contain six digits or None")
-        if self.modify_date is not None and (
-            not isinstance(self.modify_date, str)
-            or not re.fullmatch(r"\d{8}", self.modify_date)
-        ):
-            raise ValueError("DART modify date must use YYYYMMDD or None")
+        if self.modify_date is not None:
+            if not isinstance(self.modify_date, str) or not re.fullmatch(r"\d{8}", self.modify_date):
+                raise ValueError("DART modify date must use YYYYMMDD or None")
+            try:
+                datetime.strptime(self.modify_date, "%Y%m%d")
+            except ValueError as exc:
+                raise ValueError("DART modify date must be a real calendar date") from exc
         if not isinstance(self.source_url, str):
             raise ValueError("DART source URL must be an official HTTPS OpenDART URL")
         if any(ord(character) < 0x20 or ord(character) == 0x7f for character in self.source_url):
@@ -74,8 +76,11 @@ def normalize_dart_corporations(payload: dict) -> tuple[DartCorporationLead,...]
         if stock_code and (len(stock_code)!=6 or not stock_code.isdigit()):
             stock_code=None
         modify_date=str(row.get("modify_date") or "").strip() or None
-        if modify_date and not re.fullmatch(r"\d{8}",modify_date):
-            modify_date=None
+        if modify_date:
+            try:
+                datetime.strptime(modify_date, "%Y%m%d")
+            except ValueError:
+                modify_date=None
         leads.append(DartCorporationLead(corp_code,corp_name,stock_code,
             modify_date,
             f"https://opendart.fss.or.kr/api/company.json?corp_code={corp_code}"))
