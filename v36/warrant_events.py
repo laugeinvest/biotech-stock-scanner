@@ -39,6 +39,7 @@ class WarrantEventCandidate:
     quantity_context: str | None
     excerpt: str
     source_url: str
+    polarity: str = "UNCERTAIN"
     status: str = "CANDIDATE_REQUIRES_PRIMARY_EXHIBIT_REVIEW"
 
 
@@ -50,10 +51,22 @@ _EVENT_PATTERNS = {
     "CONVERTED": r"warrants?\s+(?:were\s+)?converted|conversion of (?:the )?warrants?",
 }
 _QUANTITY = re.compile(
-    r"(?P<quantity>\d[\d,]*)\s+(?:shares?\s+)?(?:of\s+)?(?:common stock )?warrants?"
+    r"(?P<quantity>\d[\d,]*)\s+(?:shares?|warrants?)"
     r"|(?:exercise|issuance|conversion) of\s+(?P<quantity2>\d[\d,]*)\s+warrants?",
     re.I,
 )
+_NEGATED = re.compile(r"\b(?:no|not|neither|none|did not|were not|was not|without)\b", re.I)
+_HYPOTHETICAL = re.compile(r"\b(?:if|when|could|would|may|might|potential|expected to|subject to)\b", re.I)
+
+
+def _polarity(excerpt: str, match_start: int) -> str:
+    preceding = excerpt[max(0, match_start - 110):match_start]
+    following = excerpt[match_start:match_start + 100]
+    if _NEGATED.search(preceding) or re.search(r"\b(?:no|not|neither)\b", following, re.I):
+        return "NEGATED"
+    if _HYPOTHETICAL.search(preceding):
+        return "HYPOTHETICAL"
+    return "AFFIRMED_OR_UNCLEAR"
 
 
 def find_warrant_event_candidates(
@@ -99,6 +112,7 @@ def find_warrant_event_candidates(
                 quantity_context=quantity_context,
                 excerpt=excerpt,
                 source_url=source_url,
+                polarity=_polarity(excerpt, match.start() - start),
             ))
             count += 1
             if count >= max_per_type:
