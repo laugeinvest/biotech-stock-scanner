@@ -300,3 +300,35 @@ def test_profile_from_store_does_not_guess_reporting_currency_for_mixed_currenci
             store, "issuer-1", "2026-12-05", assessment()
         )
     store.close()
+
+
+
+def test_store_saves_profile_batches_idempotently(tmp_path):
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profiles_from_store
+
+    store = V36Store(tmp_path / "batch-save.sqlite")
+    profiles = build_issuer_profiles_from_store(
+        store, ["issuer-1", "issuer-2"], "2026-12-05"
+    )
+    first_ids = store.save_issuer_profiles(profiles)
+    second_ids = store.save_issuer_profiles(profiles)
+    assert first_ids == second_ids
+    assert len(store.issuer_profile_rows()) == 2
+    store.close()
+
+
+def test_store_validates_entire_profile_batch_before_writing(tmp_path):
+    from dataclasses import replace
+    from v36.store import V36Store
+    from v36.issuer_profile import build_issuer_profiles_from_store
+
+    store = V36Store(tmp_path / "batch-atomic.sqlite")
+    profiles = build_issuer_profiles_from_store(
+        store, ["issuer-1", "issuer-2"], "2026-12-05"
+    )
+    invalid = replace(profiles[1], as_of="2026-2-5")
+    with pytest.raises(ValueError, match="canonical"):
+        store.save_issuer_profiles((profiles[0], invalid))
+    assert store.issuer_profile_rows() == []
+    store.close()
