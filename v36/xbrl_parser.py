@@ -1,0 +1,111 @@
+"""Bounded, conservative XML/XBRL extraction for downloaded regulator documents."""
+from __future__ import annotations
+from dataclasses import dataclass
+from datetime import datetime,timezone
+from decimal import Decimal,InvalidOperation
+from xml.etree import ElementTree as ET
+
+@dataclass(frozen=True)
+class ParsedXbrlFact:
+    concept: str
+    context_ref: str | None
+    unit_ref: str | None
+    raw_value: str
+    numeric_value: Decimal | None
+    decimals: str | None
+    scale: int | None
+    sign: str | None
+    source_url: str
+    retrieved_at: datetime
+
+@dataclass(frozen=True)
+class ParsedXbrlDocument:
+    facts: tuple[ParsedXbrlFact,...]
+    contexts: dict[str,str]
+    units: dict[str,str]
+    warnings: tuple[str,...]
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}",1)[-1]
+
+def _concept(element) -> str:
+    # Preserve the namespace URI to prevent same-local-name taxonomy collisions.
+    if element.tag.startswith("{"):
+        namespace,local=element.tag[1:].split("}",1)
+        return namespace+"#"+local
+    return element.tag
+
+def _safe_xml(data: bytes | str, max_bytes: int):
+    raw=data.encode("utf-8") if isinstance(data,str) else bytes(data)
+    if not raw or len(raw)>max_bytes:
+        raise ValueError("XBRL document is empty or exceeds configured size limit")
+    upper=raw.upper()
+    if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
+        raise ValueError("XBRL DTD and entity declarations are not accepted")
+    try:
+        return ET.fromstring(raw)
+    except ET.ParseError as exc:
+        raise ValueError("Malformed XBRL XML document") from exc
+
+def parse_xbrl_document(data: bytes | str,source_url: str,
+                        retrieved_at: datetime | None=None,
+                        max_bytes: int=25_000_000) -> ParsedXbrlDocument:
+    if not isinstance(source_url,str) or not source_url.startswith("https://"):
+        raise ValueError("XBRL source URL must be HTTPS")
+    retrieved_at=retrieved_at or datetime.now(timezone.utc)
+    if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
+        raise ValueError("retrieved_at must be timezone-aware")
+    root=_safe_xml(data,max_bytes)
+    contexts={}
+    units={}
+    facts=[]
+    warnings=[]
+    for node in root.iter():
+        kind=_local(node.tag)
+        if kind=="context" and node.attrib.get("id"):
+            key=node.attrib["id"]
+            contexts[key]=ET.tostring(node,encoding="unicode")
+        elif kind=="unit" and node.attrib.get("id"):
+            key=node.attrib["id"]
+            measures=[(item.text or "").strip() for item in node.iter() if _local(item.tag)=="measure"]
+            units[key]="*".join(measures)
+    for node in root.iter():
+        kind=_local(node.tag)
+        if kind not in {"nonFraction","nonNumeric"}:
+            continue
+        context_ref=node.attrib.get("contextRef")
+        if not context_ref:
+            warnings.append("Skipped inline XBRL fact without contextRef")
+            continue
+        raw="".join(node.itertext()).strip()
+        numeric=None
+        scale=None
+        scale_raw=node.attrib.get("scale")
+        if scale_raw is not None:
+            try: scale=int(scale_raw)
+            except ValueError: warnings.append("Invalid inline XBRL scale omitted")
+        if kind=="nonFraction":
+            normalized=raw.replace(",","").replace("−","-").replace(" ","")
+            try:
+                numeric=Decimal(normalized)
+                if not numeric.is_finite(): numeric=None
+            except InvalidOperation:
+                warnings.append("Unparseable inline numeric fact omitted from numeric values")
+            if numeric is not None and node.attrib.get("sign")=="-" and numeric>0:
+                numeric=-numeric
+            if numeric is not None and scale is not None:
+                numeric*=Decimal(10)**scale
+        facts.append(ParsedXbrlFact(
+            concept=_concept(node),context_ref=context_ref,
+            unit_ref=node.attrib.get("unitRef"),raw_value=raw,
+            numeric_value=numeric,decimals=node.attrib.get("decimals"),
+            scale=scale,sign=node.attrib.get("sign"),source_url=source_url,
+            retrieved_at=retrieved_at))
+    if not facts:
+        warnings.append("No inline XBRL nonFraction/nonNumeric facts found; document may be traditional XBRL")
+    for fact in facts:
+        if fact.context_ref not in contexts:
+            warnings.append(f"Fact references missing context: {fact.context_ref}")
+        if fact.unit_ref and fact.unit_ref not in units:
+            warnings.append(f"Fact references missing unit: {fact.unit_ref}")
+    return ParsedXbrlDocument(tuple(facts),contexts,units,tuple(dict.fromkeys(warnings)))
