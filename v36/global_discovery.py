@@ -15,9 +15,13 @@ class GlobalDiscoveryRun:
     skipped_sources: tuple[str,...]
     issuer_records_saved: int = 0
     identifier_observations_saved: int = 0
+    clinical_enrichment: object | None = None
+    clinical_enrichment_id: str | None = None
 
 def run_global_discovery(registry: SourceRegistry,store: V36Store,
-                         now: datetime | None=None) -> GlobalDiscoveryRun:
+                         now: datetime | None=None,
+                         clinical_trials_client=None,
+                         max_clinical_issuers: int | None=None) -> GlobalDiscoveryRun:
     from datetime import timezone
     now=now or datetime.now(timezone.utc)
     last_attempts=load_last_attempts(registry,store)
@@ -49,4 +53,16 @@ def run_global_discovery(registry: SourceRegistry,store: V36Store,
                 issuer,batch.source_name,batch.source_url,batch.retrieved_at.isoformat())
         saved+=1
     skipped=tuple(item.source_name for item in persisted_coverage if item.state in {"NOT_RUN","NOT_CONFIGURED"})
-    return GlobalDiscoveryRun(universe,len(result.coverage),result.errors,skipped,saved,identifiers_saved)
+    clinical_result=None
+    clinical_result_id=None
+    errors=list(result.errors)
+    if clinical_trials_client is not None:
+        from .clinical_enrichment import enrich_issuers_with_clinical_trials
+        clinical_result=enrich_issuers_with_clinical_trials(
+            universe.issuers,clinical_trials_client,max_issuers=max_clinical_issuers)
+        clinical_result_id=store.save_clinical_enrichment(
+            clinical_result,now.date().isoformat())
+        errors.extend(clinical_result.errors)
+    return GlobalDiscoveryRun(
+        universe,len(result.coverage),tuple(errors),skipped,saved,identifiers_saved,
+        clinical_result,clinical_result_id)
