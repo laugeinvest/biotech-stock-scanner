@@ -102,3 +102,79 @@ class SecEdgarClient:
     def financial_snapshot(self, cik: str | int):
         """Fetch current Company Facts and extract a matched historical snapshot."""
         return extract_financial_snapshot(self.companyfacts(cik))
+
+
+    @staticmethod
+    def latest_periodic_filing_record(submissions: dict[str, Any]) -> dict[str, Any]:
+        """Return metadata for the latest periodic filing in SEC Submissions."""
+        recent = submissions.get("filings", {}).get("recent", {}) if isinstance(submissions, dict) else {}
+        if not isinstance(recent, dict):
+            raise ValueError("invalid SEC submissions payload")
+        forms = recent.get("form", [])
+        filed_dates = recent.get("filingDate", [])
+        accessions = recent.get("accessionNumber", [])
+        primary_docs = recent.get("primaryDocument", [])
+        report_dates = recent.get("reportDate", [])
+        records = []
+        for index, form in enumerate(forms):
+            if form not in {"10-Q", "10-K", "20-F", "40-F"}:
+                continue
+            filed = filed_dates[index] if index < len(filed_dates) else None
+            accession = accessions[index] if index < len(accessions) else None
+            primary = primary_docs[index] if index < len(primary_docs) else None
+            if not isinstance(filed, str) or not isinstance(accession, str) or not isinstance(primary, str):
+                continue
+            if not primary or "/" in primary or "\\\\" in primary:
+                continue
+            records.append({
+                "form": form,
+                "filing_date": filed,
+                "accession": accession,
+                "report_date": report_dates[index] if index < len(report_dates) else None,
+                "primary_document": primary,
+            })
+        if not records:
+            raise LookupError("no periodic filing with primary document in SEC submissions")
+        return max(records, key=lambda row: (row["filing_date"], row["form"]))
+
+    def filing_document_url(self, cik: str | int, accession: str, primary_document: str) -> str:
+        cik_number = str(int(self._cik(cik)))
+        if not isinstance(accession, str) or not accession.replace("-", "").isdigit():
+            raise ValueError("invalid SEC accession number")
+        if (not isinstance(primary_document, str) or not primary_document or
+                "/" in primary_document or "\\\\" in primary_document or
+                primary_document in {".", ".."}):
+            raise ValueError("invalid SEC primary document filename")
+        accession_path = accession.replace("-", "")
+        return (f"https://www.sec.gov/Archives/edgar/data/{cik_number}/"
+                f"{accession_path}/{primary_document}")
+
+    def filing_document(self, cik: str | int, filing: dict[str, Any]) -> str:
+        """Download the primary HTML filing document for a known SEC submission."""
+        url = self.filing_document_url(cik, filing["accession"], filing["primary_document"])
+        for attempt in range(self.max_retries + 1):
+            if self._last_request_at is not None:
+                elapsed = time.monotonic() - self._last_request_at
+                wait = self.min_interval_seconds - elapsed
+                if wait > 0:
+                    self._sleep(wait)
+            self._last_request_at = time.monotonic()
+            try:
+                response = self.session.get(url, timeout=self.timeout)
+            except requests.RequestException as exc:
+                if attempt >= self.max_retries:
+                    raise SecRequestError(f"SEC filing download failed: {exc}") from exc
+                self._sleep(min(2 ** attempt, 8))
+                continue
+            if response.status_code in (429, 500, 502, 503, 504):
+                if attempt >= self.max_retries:
+                    raise SecRequestError(f"SEC filing returned HTTP {response.status_code}")
+                self._sleep(min(2 ** attempt, 8))
+                continue
+            if response.status_code < 200 or response.status_code >= 300:
+                raise SecRequestError(f"SEC filing returned non-retryable HTTP {response.status_code}")
+            body = getattr(response, "text", "")
+            if not isinstance(body, str) or not body.strip():
+                raise SecRequestError("SEC filing document was empty")
+            return body
+        raise SecRequestError("SEC filing download exhausted retries")
