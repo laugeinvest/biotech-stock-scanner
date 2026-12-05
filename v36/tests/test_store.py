@@ -152,6 +152,7 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(restored.period_end,date(2025,12,31))
             self.assertEqual(restored.source_url,fact.source_url)
             self.assertFalse(restored.verified)
+            self.assertEqual(store.issuer_financial_facts("issuer-42"),(restored,))
             store.close()
 
 if __name__=="__main__":
