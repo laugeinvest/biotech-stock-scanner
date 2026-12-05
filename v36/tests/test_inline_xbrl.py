@@ -32,6 +32,23 @@ class InlineXbrlParserTests(unittest.TestCase):
         self.assertEqual(result.facts[0].value, "cash total")
         self.assertEqual(result.facts[0].continued_at, "cont1")
         self.assertEqual(result.continuation_count, 1)
+        self.assertEqual(result.facts[0].value, "cash total plus equivalents")
+
+    def test_resolves_chained_continuations(self):
+        html = (
+            '<ix:nonNumeric name="issuer:Description" contextRef="c" continuedAt="a">first</ix:nonNumeric>'
+            '<ix:continuation id="a" continuedAt="b"> second</ix:continuation>'
+            '<ix:continuation id="b"> third</ix:continuation>'
+        )
+        result = parse_inline_xbrl(html)
+        self.assertEqual(result.facts[0].value, "first second third")
+        self.assertNotIn("UNRESOLVED_OR_CYCLIC_CONTINUATION", result.warnings)
+
+    def test_flags_missing_continuation_instead_of_silently_claiming_complete(self):
+        html = '<ix:nonNumeric name="issuer:Description" contextRef="c" continuedAt="missing">partial</ix:nonNumeric>'
+        result = parse_inline_xbrl(html)
+        self.assertEqual(result.facts[0].value, "partial")
+        self.assertIn("UNRESOLVED_OR_CYCLIC_CONTINUATION", result.warnings)
 
     def test_rejects_empty_document(self):
         with self.assertRaises(ValueError):
