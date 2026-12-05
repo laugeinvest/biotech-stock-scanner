@@ -255,8 +255,10 @@ class V36Store:
             )
             provenance = []
             for item in source_provenance:
-                if not isinstance(item, dict) or not item.get("source_name") or not item.get("source_url"):
-                    raise ValueError("source provenance requires source_name and source_url")
+                if (not isinstance(item, dict) or not isinstance(item.get("source_name"), str)
+                        or not item["source_name"].strip() or not isinstance(item.get("source_url"), str)
+                        or not item["source_url"].startswith("https://")):
+                    raise ValueError("source provenance requires a source name and HTTPS source URL")
                 provenance.append((str(item["source_name"]), str(item["source_url"])))
             provenance = sorted(set(provenance))
             provenance_json = json.dumps(
