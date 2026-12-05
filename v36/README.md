@@ -37,6 +37,10 @@ Requests must use a descriptive User-Agent and respect SEC fair-access limits.
 See the [SEC EDGAR API documentation](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 and [SEC developer resources](https://www.sec.gov/about/developer-resources).
 
+## SEC shares-outstanding extraction
+
+The Inline XBRL reader now has a separate selector for the DEI `EntityCommonStockSharesOutstanding` fact. It requires a non-dimensional shares-unit instant fact, can verify the filing CIK, and rejects future or stale share-count dates. The result is explicitly labelled as basic shares outstanding, not fully diluted shares. It does not infer warrants, convertibles, ATM capacity, or post-filing issuances; those require a separate instrument-level filing audit.
+
 ## Research readiness
 - `SCREENING_ONLY`: not classified as a biotech candidate.
 - `INCOMPLETE_REQUIRES_RESEARCH`: biotech candidate, but evidence coverage or verification is insufficient.
