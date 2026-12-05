@@ -160,3 +160,11 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - Identifier observations are deliberately marked unverified: syntactic presence in an issuer record is not equivalent to independent verification or ownership confirmation.
 - Repeated identical observations are idempotent. Conflicting identity ownership is not auto-merged.
 - This remains a development persistence layer; only configured adapters with real, tested source access contribute records.
+
+
+## Cross-market currency conversion safeguards
+- `v36.currencies` provides one shared ISO 4217 currency-code allow-list for financial facts and listing records.
+- `v36.fx` converts a financial fact only when an explicitly supplied FX rate has the exact same effective date as the fact's period end and the currency-pair direction matches.
+- Missing, stale-date, reversed-pair or unverified FX evidence produces no converted value.
+- A conversion retains the original source fact and FX evidence separately. A converted value is explicitly `CONVERTED_UNVERIFIED`; it is not accounting verification and does not replace the original currency amount.
+- No live FX feed is configured by this module; rates must come from a separately validated source adapter.
