@@ -252,3 +252,13 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 ## Issuer profile date integrity
 - Unified issuer profiles require a canonical ISO calendar date (YYYY-MM-DD) for their as-of timestamp.
 - Datetimes, impossible calendar dates and loosely formatted dates are rejected before a profile can be persisted or compared, preventing ambiguous snapshot ordering.
+
+
+
+## Unified issuer-profile assembly from persisted evidence
+- `v36.issuer_profile.build_issuer_profile_from_store` rehydrates persisted financial facts and dated FX observations, reconciles each canonical concept, and can attach clinical-trial leads from a typed enrichment snapshot.
+- `build_issuer_profiles_from_store` creates a deterministic, deduplicated batch of profiles for discovered issuer IDs.
+- Missing biotech evidence produces an explicit `UNKNOWN` triage assessment, not a negative classification.
+- Sponsor-name trial attribution remains review-only; only studies with a sponsor-match lead for the requested issuer are attached.
+- Reporting currency must be supplied when persisted financial facts or FX observations are to be converted. Original facts, currency, period and provenance remain available.
+- These builders assemble already-ingested evidence; they do not themselves discover filings, verify corporate ownership, or create missing financial/clinical facts.
