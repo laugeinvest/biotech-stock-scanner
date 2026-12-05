@@ -652,3 +652,18 @@ def test_profile_builder_rejects_untyped_evidence_collections(kwargs, expected):
         build_issuer_profile(
             "issuer-1", "2026-12-05", assessment(), **kwargs
         )
+
+
+
+@pytest.mark.parametrize("kwargs,expected", [
+    ({"runway": object()}, "SecRunwayEstimate"),
+    ({"debt_position": object()}, "DebtPosition"),
+    ({"share_count_position": object()}, "ShareCountPosition"),
+    ({"dilution_summary": object()}, "DilutionSummary"),
+])
+def test_profile_builder_rejects_untyped_financial_summaries(kwargs, expected):
+    from v36.issuer_profile import build_issuer_profile
+    with pytest.raises(TypeError, match=expected):
+        build_issuer_profile(
+            "issuer-1", "2026-12-05", assessment(), **kwargs
+        )
