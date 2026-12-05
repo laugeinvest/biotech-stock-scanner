@@ -75,3 +75,19 @@ def test_mixed_capacity_units_are_not_summed():
     assert result.drawn_capacity is None
     assert result.capacity_unit is None
     assert any("units are missing or mixed" in item for item in result.limitations)
+
+
+def test_instrument_rejects_strike_without_currency_and_fractional_quantity():
+    import pytest
+    with pytest.raises(ValueError):
+        DilutionInstrument("warrant",100,Decimal("2.50"),None,date(2028,1,1),
+            "https://example.org/warrant")
+    with pytest.raises(ValueError):
+        DilutionInstrument("warrant",100.5,Decimal("2.50"),"USD",date(2028,1,1),
+            "https://example.org/warrant")
+
+def test_instrument_rejects_negative_strike():
+    import pytest
+    with pytest.raises(ValueError):
+        DilutionInstrument("warrant",100,Decimal("-1"),"USD",date(2028,1,1),
+            "https://example.org/warrant")
