@@ -90,3 +90,6 @@ Coverage snapshots are also persisted in SQLite alongside intelligence cards, si
 - `v36.freshness` classifies evidence as FRESH, STALE, UNKNOWN or FUTURE_DATED using an explicit source-specific age limit.
 - Missing dates remain UNKNOWN; future-dated records are not treated as fresh.
 - The freshness window must be selected by the consuming evidence type; there is no universal expiry period for all clinical, regulatory and financial facts.
+
+
+EDINET and DART now also have read-only API clients that accept runtime API keys, apply basic request/response safeguards, and return the shared `AdapterBatch` contract. The keys must be obtained by the user from the official services and supplied through runtime secrets; none are stored in the repository. Live credentials and real-world end-to-end access have not yet been validated.
