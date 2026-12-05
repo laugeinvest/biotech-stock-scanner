@@ -243,3 +243,7 @@ The provider-neutral listing-directory contract now includes a UTF-8 CSV parser 
 - The new clinical enrichment stage searches issuer legal names and declared aliases with explicit per-issuer query/page limits.
 - Sponsor-name similarity produces review-only links; it does not assert legal sponsorship, subsidiary ownership or trial ownership.
 - API failures are isolated per issuer, unprocessed issuers are marked NOT_RUN, and conflicting records for the same NCT identifier are quarantined across the batch.
+### Global discovery to persisted clinical enrichment
+- Global discovery now accepts an optional read-only ClinicalTrials.gov client and enriches the exact, conflict-screened issuer universe produced by regulator/listing adapters.
+- Clinical enrichment results are persisted as deterministic, immutable daily snapshots in SQLite, with a retrieval method for downstream issuer-profile assembly.
+- The clinical stage is opt-in: existing global discovery runs retain their previous behavior when no clinical client is supplied. Optional issuer caps make API workload explicit; skipped issuers remain visible as NOT_RUN.
