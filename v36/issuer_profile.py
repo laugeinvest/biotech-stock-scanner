@@ -280,8 +280,16 @@ def build_issuer_profiles_from_store(
         assessment = assessments.get(issuer_id)
         if assessment is None:
             assessment = assess_biotech_candidate(issuer_id, ())
+        elif not isinstance(assessment, BiotechCandidateAssessment):
+            raise TypeError(f"biotech assessment for {issuer_id} must be a BiotechCandidateAssessment")
         elif assessment.issuer_id != issuer_id:
             raise ValueError(f"biotech assessment issuer mismatch for {issuer_id}")
+        raw_coverage = coverage_map.get(issuer_id, ())
+        if isinstance(raw_coverage, (str, bytes)):
+            raise TypeError(f"source coverage for {issuer_id} must be a collection")
+        coverage_items = tuple(raw_coverage)
+        if any(not isinstance(item, SourceCoverage) for item in coverage_items):
+            raise TypeError(f"source coverage for {issuer_id} must contain SourceCoverage objects")
         profiles.append(build_issuer_profile_from_store(
             store,
             issuer_id,
@@ -290,7 +298,7 @@ def build_issuer_profiles_from_store(
             clinical_enrichment=clinical_enrichment,
             clinical_enrichment_run_id=clinical_enrichment_run_id,
             reporting_currency=currencies.get(issuer_id),
-            source_coverage=tuple(coverage_map.get(issuer_id, ())),
+            source_coverage=coverage_items,
         ))
     return tuple(profiles)
 
