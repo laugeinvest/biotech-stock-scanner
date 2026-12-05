@@ -318,3 +318,4 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - Market coverage aggregates now require immutable typed source-coverage tuples and reject records from another market.
 - Source coverage records enforce typed names, immutable string-warning tuples and timezone-aware retrieval datetimes so coverage telemetry cannot silently accept malformed timestamps.
 - Canonical issuer/listing models validate immutable typed listing and alias collections, trimmed identifiers, ISO-style country/currency fields and depositary-receipt ratio shape before registry reconciliation.
+- Source registry configuration requires typed IDs/names/markets, a boolean enable flag, positive cadence, callable adapters and a tuple/list of definitions; invalid configuration is rejected before scheduling.
