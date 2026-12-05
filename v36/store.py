@@ -233,6 +233,71 @@ class V36Store:
             rows.append(item)
         return rows
 
+    def save_issuer_discovery_batch(self, records, as_of: str):
+        """Atomically persist issuer snapshots and their observed identifiers.
+
+        Each record is (issuer, source_provenance, identifier_sources), where
+        identifier_sources contains (source_name, source_url, observed_at) tuples.
+        """
+        _require_canonical_iso_date(as_of, "issuer discovery as_of")
+        prepared_records = []
+        prepared_identifiers = []
+        seen_issuer_ids = set()
+        for issuer, source_provenance, identifier_sources in records:
+            issuer_id = getattr(issuer, "issuer_id", None)
+            if not isinstance(issuer_id, str) or not issuer_id.strip():
+                raise ValueError("issuer snapshot requires issuer_id")
+            if issuer_id in seen_issuer_ids:
+                raise ValueError("issuer discovery batch contains duplicate issuer IDs")
+            seen_issuer_ids.add(issuer_id)
+            payload_json = json.dumps(
+                _json_value(issuer), sort_keys=True, separators=(",", ":"), allow_nan=False
+            )
+            provenance = []
+            for item in source_provenance:
+                if not isinstance(item, dict) or not item.get("source_name") or not item.get("source_url"):
+                    raise ValueError("source provenance requires source_name and source_url")
+                provenance.append((str(item["source_name"]), str(item["source_url"])))
+            provenance = sorted(set(provenance))
+            provenance_json = json.dumps(
+                [{"source_name": name, "source_url": url} for name, url in provenance],
+                sort_keys=True, separators=(",", ":")
+            )
+            record_id = hashlib.sha256(
+                f"{issuer_id}|{as_of}|{payload_json}|{provenance_json}".encode()
+            ).hexdigest()
+            prepared_records.append((record_id, issuer_id, as_of, payload_json, provenance_json))
+
+            identifiers = []
+            if getattr(issuer, "lei", None):
+                identifiers.append(("LEI", issuer.lei))
+            for listing in getattr(issuer, "listings", ()):
+                if listing.isin:
+                    identifiers.append(("ISIN", listing.isin))
+            for source_name, source_url, observed_at in identifier_sources:
+                if (not isinstance(source_name, str) or not source_name.strip()
+                        or not isinstance(source_url, str) or not source_url.startswith("https://")
+                        or not isinstance(observed_at, str) or not observed_at.strip()):
+                    raise ValueError("identifier observation requires source name, HTTPS URL and observation time")
+                for namespace, value in sorted(set(identifiers)):
+                    observation_id = hashlib.sha256(
+                        f"{issuer_id}|{namespace}|{value}|{source_name}|{source_url}|{observed_at}".encode()
+                    ).hexdigest()
+                    prepared_identifiers.append((
+                        observation_id, issuer_id, namespace, value,
+                        source_name, source_url, observed_at
+                    ))
+
+        with self.db:
+            self.db.executemany("""INSERT INTO issuer_records
+                (record_id,issuer_id,as_of,payload_json,source_provenance_json)
+                VALUES (?,?,?,?,?) ON CONFLICT(record_id) DO NOTHING""", prepared_records)
+            self.db.executemany("""INSERT INTO issuer_identifier_observations
+                (observation_id,issuer_id,namespace,value,source_name,source_url,observed_at,verified)
+                VALUES (?,?,?,?,?,?,?,0) ON CONFLICT(observation_id) DO NOTHING""",
+                prepared_identifiers)
+        return len(prepared_records), len(prepared_identifiers)
+
     def save_issuer_snapshot(self,issuer,as_of: str,source_provenance):
         """Persist a deterministic issuer/listing snapshot with the exact source references."""
         if not isinstance(getattr(issuer,"issuer_id",None), str) or not issuer.issuer_id.strip():
