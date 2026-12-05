@@ -114,3 +114,17 @@ def test_issuer_profile_exposes_reconciled_share_count_candidate():
     result=build_sec_financial_history(rows)
     assert result.share_count_position.shares==1000000
     assert result.share_count_position.status=="CANDIDATE"
+
+
+def test_runway_prefers_aligned_fcf_over_cfo_when_both_are_available():
+    from v36.sec_financial_history import estimate_sec_cash_runway
+    rows=[fact("CashAndCashEquivalentsAtCarryingValue","120","2026-09-30",None,"cash")]
+    periods=(("2025-12-31","2025-10-01","q4"),("2026-03-31","2026-01-01","q1"),
+             ("2026-06-30","2026-04-01","q2"),("2026-09-30","2026-07-01","q3"))
+    for end,start,label in periods:
+        rows.append(fact("NetCashProvidedByUsedInOperatingActivities","-30",end,start,label+"-cfo"))
+        rows.append(fact("PaymentsToAcquirePropertyPlantAndEquipment","10",end,start,label+"-capex"))
+    result=estimate_sec_cash_runway(build_sec_financial_history(tuple(rows)))
+    assert result.status=="ESTIMATED_UNVERIFIED"
+    assert result.months==Decimal("9.0")
+    assert "free cash flow" in result.reason
