@@ -77,10 +77,20 @@ class FinancialFact:
     unit: str = "currency"
     verified: bool = False
     def __post_init__(self):
-        if not is_iso4217_currency(self.currency):
+        if not isinstance(self.value,Decimal):
+            raise ValueError("financial fact value must be a Decimal")
+        if not isinstance(self.currency,str) or not is_iso4217_currency(self.currency):
             raise ValueError("currency must be a recognized ISO 4217 code")
-        if not self.source_url.startswith("https://") or not self.source_name.strip():
+        if not isinstance(self.period_end,date) or isinstance(self.period_end,datetime):
+            raise ValueError("period_end must be a calendar date")
+        if not isinstance(self.retrieved_at,date) or isinstance(self.retrieved_at,datetime):
+            raise ValueError("retrieved_at must be a calendar date")
+        if not isinstance(self.source_url,str) or not self.source_url.startswith("https://") or not isinstance(self.source_name,str) or not self.source_name.strip():
             raise ValueError("HTTPS source URL and source name are required")
+        if not isinstance(self.unit,str) or not self.unit.strip():
+            raise ValueError("financial fact unit is required")
+        if not isinstance(self.verified,bool):
+            raise ValueError("financial fact verified flag must be a boolean")
         if not self.value.is_finite():
             raise ValueError("financial fact value must be finite")
         if self.value < 0 and self.unit == "cash":
