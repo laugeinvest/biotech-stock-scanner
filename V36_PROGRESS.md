@@ -57,10 +57,14 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**33 / 100**
+**35 / 100**
 
 ## Outstanding verification
 
-- The new transport retry tests are committed at `02ae53ca1a34b17b811387da159cd08e20282a46`. Both V36 Actions workflows were queued for this exact commit at the last check; do not mark them green until completed.
+- The transport retry test correction is committed at `8e9c3957c2485eaa49acfad7f55c4a4ff359a4a1`. Both V36 Actions workflows must complete successfully on this corrected head before it is considered verified.
 - The V36 runtime EDINET adapter still produces issuer candidates from filings, not verified exchange-listed biotech issuers. Listing verification and biotech classification remain separate required stages.
 - Inspect the published Danish OAM production OpenAPI/Scalar schema before implementing any read client; exact routes, query, pagination and payload contracts remain unverified.
+
+
+34. Inspected both failing CI job logs for commit `02ae53ca1a34b17b811387da159cd08e20282a46`; isolated the sole failure to a test expectation that ignored the EDINET client's independent 3.5-second service-wide pacing sleeps. Both jobs had 791 passing regression tests and one failing test; the 72 unit tests passed. Evidence: Actions runs `47645720902` and `47645720916`, job logs, 2026-12-06.
+35. Corrected the retry-budget regression test to distinguish retry backoff delays (0.5s, 1.0s) from the two required service pacing delays (at least 3.5s), preserving assertions for exactly three network attempts. Evidence: commit `8e9c3957c2485eaa49acfad7f55c4a4ff359a4a1`, `tests/test_v36_edinet.py`.
