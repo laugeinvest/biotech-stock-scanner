@@ -4,6 +4,9 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Completed steps
 
+49. Retrieved both failed GitHub Actions job logs for Companies House commit `7ab1417940a0dc05c1e03a3f7cb28f0b2242d0dc`; isolated the single failing assertion to API-key newline validation, while all 798 other regression tests passed. Evidence: Actions runs `47674672514` and `47674672422`, jobs `146161657120` and `146161686349`, 2026-12-06.
+50. Fixed the Companies House API-key validation to reject actual CR/LF characters rather than the literal characters `r` and `n`; this allows valid keys such as the fixture `runtime-key` while retaining newline-injection protection. Evidence: commit `68962c4c8c445ed263c05afb0fa8f4b0d5c9ad4d`, `v36/companies_house.py`.
+
 
 21. Re-resolved repository refs before the run and confirmed `v36-super-intelligence` is the active V36 work branch at the start of this run; `main`, `v35-global-engine` and `v36-global-engine` were not modified. Evidence: GitHub branches API, 2026-12-06.
 22. Audited the EDINET v2 client transport implementation: it uses the canonical document-list and document-retrieval paths, runtime Subscription-Key, shared request pacing, HTTPS host/path validation, bounded response reads, expanded ZIP size checks and CRC validation. Evidence: `v36/edinet.py` at prior head `e6a9d2dd3183674d4ebf155098a9983ba6cc58c3`.
@@ -45,7 +48,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**48 / 100**
+**50 / 100**
 
 ## Outstanding verification
 
