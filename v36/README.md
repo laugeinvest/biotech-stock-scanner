@@ -382,6 +382,15 @@ Official references reviewed:
 
 
 
+### Denmark — Finanstilsynet OAM public read API
+- The Danish FSA's technical information resource explicitly documents a **Public API** for data exhibited by its public OAM site and links to a Scalar API reference at `https://api.finanstilsynet.dk/ESAP_PublicAPI/v1/scalar/`.
+- This is materially different from the OAM submission API: the public API is the read-side service intended to expose most OAM-submitted data; the submission API is for regulated filers/service providers.
+- The API is now represented as a separate Danish OAM source in the registry, but remains `NOT_CONFIGURED` until its published OpenAPI schema has been inspected, pagination and response limits are implemented, issuer identifiers and document links are mapped, and fixture/live read-only tests pass. No undocumented endpoint or query parameter is assumed.
+- Official documentation: https://www.techinfo.dfsa.dk/web-service-specifications/public-api
+- Public OAM search: https://www.finanstilsynet.dk/finansielle-temaer/kapitalmarked/selskabsmeddelelser
+- Technical API documentation: https://api.finanstilsynet.dk/ESAP_PublicAPI/v1/scalar/
+
+
 ### United Kingdom — regulator and exchange access distinction
 - The FCA states that the current NSM supports browser search, document viewing/download and CSV export, but its Publishing Hub FAQ says direct programmatic access to NSM datasets is not permitted; the FCA says the data are viewable through the website UI. The PIP submission API is for regulated information providers submitting issuer disclosures, not a public investor-data API.
 - FCA MIRA is a planned future service that is intended to include bulk programmatic access. The FCA's October 2026 update says further details will follow; do not code against an undocumented future API or infer that it is live.
