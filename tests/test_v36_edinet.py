@@ -372,4 +372,8 @@ def test_edinet_client_stops_after_configured_transient_retry_budget(monkeypatch
     with pytest.raises(URLError):
         client.list_documents("2026-12-01")
     assert len(calls)==3
-    assert delays==[0.5,1.0]
+    # The client enforces its independent 3.5s service-wide request pacing.
+    # Retry backoff values must appear in order among those pacing sleeps.
+    retry_delays=[delay for delay in delays if delay < 3.5]
+    assert retry_delays==[0.5,1.0]
+    assert sum(delay >= 3.5 for delay in delays)==2
