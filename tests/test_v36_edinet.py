@@ -282,3 +282,55 @@ def _isolate_edinet_rate_limit_between_tests(monkeypatch):
 def test_edinet_normalizer_rejects_unsafe_document_ids(doc_id):
     leads = normalize_edinet_documents({"results": [row(docID=doc_id)]})
     assert leads == ()
+
+
+def test_edinet_client_retries_transient_http_status_with_bounded_backoff(monkeypatch):
+    import json
+    from io import BytesIO
+    from urllib.error import HTTPError
+    import v36.edinet as module
+    from v36.edinet import EdinetClient
+    calls=[]
+    delays=[]
+    class Response:
+        def read(self,size=-1):
+            return json.dumps({"metadata":{"status":"200"},"results":[]}).encode()
+        def close(self): pass
+    def opener(request,timeout):
+        calls.append(request.full_url)
+        if len(calls)==1:
+            raise HTTPError(request.full_url,503,"temporarily unavailable",{"Retry-After":"99"},BytesIO(b""))
+        return Response()
+    monkeypatch.setattr(module,"_EDINET_LAST_REQUEST",0.0)
+    monkeypatch.setattr("time.sleep",lambda delay:delays.append(delay))
+    monkeypatch.setattr("time.monotonic",lambda:1000.0)
+    client=EdinetClient("runtime-secret",opener=opener,retry_attempts=2,retry_base_seconds=0.5,retry_max_seconds=2)
+    assert client.list_documents("2026-12-01")["metadata"]["status"]=="200"
+    assert len(calls)==2
+    assert 2.0 in delays
+
+def test_edinet_client_does_not_retry_permanent_http_errors(monkeypatch):
+    from io import BytesIO
+    from urllib.error import HTTPError
+    from v36.edinet import EdinetClient
+    calls=[]
+    def opener(request,timeout):
+        calls.append(1)
+        raise HTTPError(request.full_url,403,"forbidden",{},BytesIO(b""))
+    client=EdinetClient("runtime-secret",opener=opener,retry_attempts=3)
+    with pytest.raises(HTTPError) as error:
+        client.list_documents("2026-12-01")
+    assert error.value.code==403
+    assert len(calls)==1
+
+@pytest.mark.parametrize("kwargs",[
+    {"retry_attempts":True},
+    {"retry_attempts":6},
+    {"retry_base_seconds":float("nan")},
+    {"retry_max_seconds":61},
+    {"retry_max_seconds":0.5,"retry_base_seconds":1.0},
+])
+def test_edinet_client_rejects_unsafe_retry_configuration(kwargs):
+    from v36.edinet import EdinetClient
+    with pytest.raises(ValueError):
+        EdinetClient("runtime-secret",**kwargs)
