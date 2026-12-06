@@ -422,3 +422,10 @@ Additional Danish OAM technical references:
 - Public API and Scalar link: https://www.techinfo.dfsa.dk/web-service-specifications/public-api
 - OAM-ESAP API specification, OAuth/JWT security, CIAM registration and reuse declaration: https://www.techinfo.dfsa.dk/web-service-specifications
 - Production cut-over guidance: https://www.techinfo.dfsa.dk/going-into-production-for-oam-esap
+
+
+### EDINET API v2 transport verification (2026-12-06)
+- The current official EDINET API v2 specification confirms the document-list endpoint is `GET https://api.edinet-fsa.go.jp/api/v2/documents.json` with `date` in `YYYY-MM-DD`, optional `type=2` for document list plus metadata, and mandatory `Subscription-Key`; document retrieval uses `/api/v2/documents/{docID}` and mandatory `type` plus the same key.
+- The official FAQ says the API requires an issued API key, recommends document-list requests no more often than approximately once per minute, and warns that access restrictions may be applied under load. The current client applies a more conservative shared minimum interval of 3.5 seconds; production deployment should still tune its scheduler to daily/low-frequency retrieval and respect any operational restrictions.
+- The current client validates canonical HTTPS hosts and paths, limits response and expanded archive sizes, validates ZIP CRC, and does not expose a public unauthenticated route. It does **not** yet implement transient HTTP retry/backoff; that remains an explicit hardening item rather than a claimed feature.
+- Official sources: [EDINET API v2 specification — document list](https://disclosure2dl.edinet-fsa.go.jp/guide/static/disclosure/download/ESE140206.pdf#page=39), [document retrieval](https://disclosure2dl.edinet-fsa.go.jp/guide/static/disclosure/download/ESE140206.pdf#page=75), [EDINET API FAQ](https://disclosure2dl.edinet-fsa.go.jp/guide/static/disclosure/WZEK0090_001.html), [EDINET terms](https://disclosure2dl.edinet-fsa.go.jp/guide/static/disclosure/WZEK0030.html).
