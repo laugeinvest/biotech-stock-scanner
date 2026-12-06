@@ -115,7 +115,7 @@ def test_dart_filing_pagination_fails_instead_of_silently_truncating_without_tot
             pass
 
     client = DartClient("secret", opener=lambda *args, **kwargs: Response())
-    with pytest.raises(RuntimeError, match="pagination page limit reached"):
+    with pytest.raises(RuntimeError, match="repeated a page without new receipt records"):
         client.list_filings(
             "00123456", "2026-01-01", "2026-12-05", page_size=1, max_pages=2
         )
