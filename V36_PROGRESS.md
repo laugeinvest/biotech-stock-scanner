@@ -54,7 +54,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**58 / 100**
+**60 / 100**
 
 ## Outstanding verification
 
@@ -82,3 +82,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 55. Re-verified the UK market-data boundary against current official sources: FCA NSM direct programmatic access remains prohibited; FCA describes bulk API access as part of the future MIRA programme, not an available present API. LSE publishes issuer/instrument XLSX reports through its web UI, but its market-data terms require licensing for non-display/application usage; this download alone does not establish an automated-ingestion right. FCA listings data currently publishes aggregate statistics, not an issuer-level feed. No UK listing adapter was enabled. Evidence: https://data.fca.org.uk/artefacts/PUBLISHING_HUB_FAQs_v0.1.pdf; https://www.fca.org.uk/publications/newsletters/primary-market-bulletin-67; https://www.londonstockexchange.com/en/reports/issuers-and-instruments; https://www.londonstockexchange.com/en/markets-products/market-data/licensing; https://www.fca.org.uk/data/fca-listings-data (reviewed 2026-12-06).
+
+
+59. Added a 10 MiB hard input bound to the provider-neutral listing-directory CSV parser before UTF-8 decoding or CSV allocation, preventing unbounded fixture/file payload processing. Evidence: commit 7e24b64aa44a1d93b54ffdb5ddc5799d8a9e40ef, `v36/listing_directory.py`.
+60. Added a regression test that submits a payload one byte above the configured 10 MiB cap and asserts deterministic rejection before parsing. Evidence: commit 856f6ff12e34814868ea06c83175733f570eef4e, `tests/test_v36_listing_directory.py`.
