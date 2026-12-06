@@ -40,7 +40,7 @@ class CompaniesHouseClient:
         retry_attempts: int = 2, retry_max_seconds: float = 8.0,
         opener=None, sleep=time.sleep,
     ):
-        if not isinstance(api_key, str) or not api_key.strip() or any(c in api_key for c in "\\r\\n"):
+        if not isinstance(api_key, str) or not api_key.strip() or any(c in api_key for c in "\r\n"):
             raise ValueError("Companies House API key is required as a runtime secret")
         if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("timeout must be finite and positive")
