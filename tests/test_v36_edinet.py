@@ -334,3 +334,42 @@ def test_edinet_client_rejects_unsafe_retry_configuration(kwargs):
     from v36.edinet import EdinetClient
     with pytest.raises(ValueError):
         EdinetClient("runtime-secret",**kwargs)
+
+
+def test_edinet_client_retries_transport_timeout_with_bounded_backoff(monkeypatch):
+    from urllib.error import URLError
+    from v36.edinet import EdinetClient
+    calls=[]
+    delays=[]
+    class Response:
+        def read(self,size=-1):
+            return b'{"metadata":{"status":"200"},"results":[]}'
+        def close(self): pass
+    def opener(request,timeout):
+        calls.append(1)
+        if len(calls)==1:
+            raise URLError("temporary network failure")
+        return Response()
+    monkeypatch.setattr("time.sleep",lambda delay:delays.append(delay))
+    client=EdinetClient("runtime-secret",opener=opener,retry_attempts=1,
+                        retry_base_seconds=0.25,retry_max_seconds=1.0)
+    assert client.list_documents("2026-12-01")["metadata"]["status"]=="200"
+    assert len(calls)==2
+    assert 0.25 in delays
+
+
+def test_edinet_client_stops_after_configured_transient_retry_budget(monkeypatch):
+    from urllib.error import URLError
+    from v36.edinet import EdinetClient
+    calls=[]
+    delays=[]
+    def opener(request,timeout):
+        calls.append(1)
+        raise URLError("still unavailable")
+    monkeypatch.setattr("time.sleep",lambda delay:delays.append(delay))
+    client=EdinetClient("runtime-secret",opener=opener,retry_attempts=2,
+                        retry_base_seconds=0.5,retry_max_seconds=2.0)
+    with pytest.raises(URLError):
+        client.list_documents("2026-12-01")
+    assert len(calls)==3
+    assert delays==[0.5,1.0]
