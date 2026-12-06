@@ -367,6 +367,8 @@ def test_edinet_client_stops_after_configured_transient_retry_budget(monkeypatch
         calls.append(1)
         raise URLError("still unavailable")
     monkeypatch.setattr("time.sleep",lambda delay:delays.append(delay))
+    # Freeze monotonic time so the shared 3.5s service pacing is deterministic.
+    monkeypatch.setattr("time.monotonic",lambda:1000.0)
     client=EdinetClient("runtime-secret",opener=opener,retry_attempts=2,
                         retry_base_seconds=0.5,retry_max_seconds=2.0)
     with pytest.raises(URLError):
