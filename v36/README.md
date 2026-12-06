@@ -344,3 +344,38 @@ Persisted ClinicalTrials.gov enrichment can be rehydrated by its deterministic r
 - ZIP member paths, file types, expanded size, member size and CRC integrity are checked before parsing; XML DTD/entity declarations are rejected by the shared parser.
 - Parsed facts retain a source URL tied to the DART receipt and member path. This is document extraction, not yet a validated Korean financial-metric mapper.
 - DART API access requires a runtime API key. Live authenticated filing downloads and representative issuer reports still need end-to-end validation.
+
+
+
+## Official-source access and licensing gates (reviewed 2026-12-06)
+
+A source appearing in the global inventory is not permission to automate access. Before enabling a production adapter, record the official endpoint or downloadable dataset, applicable terms/licence, permitted automation and storage, rate limits, attribution requirements, and a reproducible retrieval test. If these conditions are not documented, keep the source `NOT_CONFIGURED` and do not scrape its public website.
+
+### Australia — ASX
+- The ASX company directory currently exposes an “All ASX Listed Companies .csv” download and displays 1,833 directory entries. This establishes that a human-accessible directory/download exists; it does not by itself establish permission for unattended ingestion or republication.
+- ASX website terms restrict copying/downloading content and prohibit spiders, screen scrapers, robots or similar automated access unless otherwise expressly permitted or ASX has given prior written consent. Market announcements are for private/personal investor use; commercial use requires express written authority.
+- ASX Online Market Information Services describes subscription-based issuer/security data products and provides product documentation and information-services policy guidelines.
+- Therefore: do not build a scraper against the directory or announcements pages. Obtain written permission / an appropriate data licence, or identify a separate source whose licence explicitly permits the intended automated use. Preserve the licence and attribution with each imported dataset.
+
+### Canada — SEDAR+
+- SEDAR+ public help documents browser-based profile and filing searches and document downloads.
+- SEDAR+ Terms of Use expressly prohibit scraping and automated means to reproduce multiple pieces of public information; they also restrict automated searches and prohibit using public information to construct a database. The fact that a user can download individual documents or export search results in the UI is not permission for unattended bulk collection.
+- Therefore: no automated SEDAR+ public-site crawler or bulk database ingestion is permitted by the current terms reviewed here. Keep SEDAR+ disabled unless written authorization or a separately documented permitted data channel is obtained. Do not treat UI export instructions as API documentation.
+
+### Six-market implementation status and release gate
+- USA / SEC: concrete read-only adapter exists; live access still requires a valid identifying User-Agent and operational validation.
+- Europe / ESEF: bounded XBRL parsing and narrow IFRS candidate normalization exist; automatic issuer/document discovery across national Officially Appointed Mechanisms is not complete.
+- Japan / EDINET: API client and document workflow exist; runtime credentials, live retrieval and listed-issuer reconciliation require validation.
+- Australia / ASX: no automated adapter until permitted access and dataset licensing are established.
+- Canada / SEDAR+: no automated public-site adapter under the terms reviewed; written authorization or an explicitly permitted alternative source is required.
+- United Kingdom: FCA NSM browser search/export is not, by itself, a supported bulk API. Do not automate access to the NSM UI; identify an official permitted feed or issuer-authorized announcement channel and document its terms first.
+
+These are integration gates, not claims that the markets are covered. A market can be marked operational only after an adapter has lawful documented access, verified issuer-universe inputs, representative filing retrieval, provenance retention, and passing fixture plus live smoke tests. Coverage must remain `NOT_CONFIGURED`, `UNKNOWN` or `PARTIAL` as appropriate until then.
+
+Official references reviewed:
+- ASX company directory: https://www.asx.com.au/markets/trade-our-cash-market/directory
+- ASX website terms: https://www.asx.com.au/legals/terms-of-use.html
+- ASX Online Market Information Services: https://www.asxonline.com/mia/
+- SEDAR+ public access help: https://systems.securities-administrators.ca/onlinehelp/general-help/getting-started/general-public-access/
+- SEDAR+ terms of use: https://systems.securities-administrators.ca/terms-of-use/
+- SEDAR+ search/download help: https://systems.securities-administrators.ca/onlinehelp/general-help/search-sedar/search-and-download-documents/
