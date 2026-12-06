@@ -24,11 +24,13 @@ This ledger counts completed, independently verifiable work only. A step is not 
 18. Verified the official documentation distinguishes a test-environment Scalar reference from production API deployment; the exact Scalar contract was not retrievable in this run, so no route, pagination or payload contract was guessed. Evidence: https://www.techinfo.dfsa.dk/web-service-specifications and https://www.techinfo.dfsa.dk/going-into-production-for-oam-esap, reviewed 2026-12-06.
 19. Checked GitHub Actions after the README access-gate update at commit `f74521b59ad658b53936447787b9aac8aed5f3c5`; both V36 isolated engine tests and V36 Super Intelligence Tests were triggered and were still in progress at the final check. Evidence: GitHub Actions runs `47623507731` and `47623507547`, 2026-12-06.
 
+20. Re-checked the two V36 Actions workflows after the prior documentation commit: both runs `47623507731` (isolated engine) and `47623507547` (Super Intelligence) completed successfully on `f74521b59ad658b53936447787b9aac8aed5f3c5`. Evidence: GitHub Actions run records, 2026-12-06.
+
 ## Cumulative completed steps
 
-**19 / 100**
+**20 / 100**
 
 ## Outstanding verification
 
-- The preceding code commits through `d2115d8da87258c929a83e580d43d08490061ce4` have green CI runs (both V36 isolated engine tests and V36 Super Intelligence Tests). CI for the README update `f74521b59ad658b53936447787b9aac8aed5f3c5` was running at the final check; record its conclusion on a later run.
+- The source-access documentation commit `f74521b59ad658b53936447787b9aac8aed5f3c5` has green CI in both V36 workflows. The later progress-ledger-only commits are not yet associated with a CI run.
 - Inspect the published Danish OAM production OpenAPI/Scalar schema before implementing any read client. OAuth client credentials, JWT scope and re-use declaration are now documented, but exact routes, query, pagination and payload contracts have not been validated.
