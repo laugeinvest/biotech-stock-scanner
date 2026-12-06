@@ -12,6 +12,8 @@ from .issuers import Issuer, Listing
 
 from .currencies import ISO4217_CODES
 
+MAX_LISTING_CSV_BYTES = 10 * 1024 * 1024
+
 
 @dataclass(frozen=True)
 class ListingDirectoryRecord:
@@ -118,6 +120,8 @@ def parse_listing_directory_csv(payload: bytes, field_map: dict[str,str], source
     from io import StringIO
     if not isinstance(payload,bytes) or not payload:
         raise ValueError("listing CSV payload must be non-empty bytes")
+    if len(payload) > MAX_LISTING_CSV_BYTES:
+        raise ValueError(f"listing CSV exceeds {MAX_LISTING_CSV_BYTES} byte limit")
     if not isinstance(source_url,str) or not source_url.startswith("https://"):
         raise ValueError("listing CSV source URL must be HTTPS")
     required={"issuer_source_id","legal_name","ticker","exchange_mic","country","currency"}
