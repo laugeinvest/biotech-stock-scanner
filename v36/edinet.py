@@ -171,7 +171,7 @@ def edinet_identifiers(leads: tuple[EdinetDocumentLead,...]):
 
 class EdinetClient:
     """Read-only EDINET API v2 client; API key is supplied at runtime."""
-    def __init__(self,api_key: str,timeout: int=45,opener=None,min_interval_seconds: float=3.5,max_response_bytes: int=100_000_000):
+    def __init__(self,api_key: str,timeout: int=45,opener=None,min_interval_seconds: float=3.5,max_response_bytes: int=100_000_000,retry_attempts: int=3,retry_base_seconds: float=1.0,retry_max_seconds: float=8.0):
         if not isinstance(api_key,str) or not api_key.strip():
             raise ValueError("EDINET API key is required; provide it from a runtime secret")
         if not isinstance(timeout,int) or isinstance(timeout,bool) or timeout<=0:
@@ -192,6 +192,15 @@ class EdinetClient:
         self.opener=opener
         self.min_interval_seconds=min_interval_seconds
         self.max_response_bytes=max_response_bytes
+        if not isinstance(retry_attempts,int) or isinstance(retry_attempts,bool) or not 0<=retry_attempts<=5:
+            raise ValueError("retry_attempts must be an integer from 0 to 5")
+        if not isinstance(retry_base_seconds,(int,float)) or isinstance(retry_base_seconds,bool) or not math.isfinite(retry_base_seconds) or retry_base_seconds<0:
+            raise ValueError("retry_base_seconds must be finite and non-negative")
+        if not isinstance(retry_max_seconds,(int,float)) or isinstance(retry_max_seconds,bool) or not math.isfinite(retry_max_seconds) or retry_max_seconds<retry_base_seconds or retry_max_seconds>60:
+            raise ValueError("retry_max_seconds must be finite, at least the base delay and at most 60")
+        self.retry_attempts=retry_attempts
+        self.retry_base_seconds=float(retry_base_seconds)
+        self.retry_max_seconds=float(retry_max_seconds)
 
     def _get(self,url: str,params: dict) -> bytes:
         import time
@@ -210,27 +219,58 @@ class EdinetClient:
         if not isinstance(params,dict):
             raise TypeError("EDINET request parameters must be a dictionary")
         global _EDINET_LAST_REQUEST
-        with _EDINET_LOCK:
-            interval=max(3.5,self.min_interval_seconds)
-            request_started=time.monotonic()
-            wait=interval-(request_started-_EDINET_LAST_REQUEST)
-            if wait>0:
-                time.sleep(wait)
-            # Reserve the next shared request slot from the intended start time;
-            # this avoids an extra clock read and remains deterministic under tests.
-            _EDINET_LAST_REQUEST=request_started+max(0.0,wait)
-            query=urlencode({**params,"Subscription-Key":self.api_key})
-            request=Request(f"{url}?{query}",headers={"User-Agent":"V36 biotech scanner"})
-            response=(self.opener or urlopen)(request,timeout=self.timeout)
+        import time
+        from datetime import datetime, timezone
+        from email.utils import parsedate_to_datetime
+        from urllib.error import HTTPError, URLError
+        from urllib.parse import urlencode
+        from urllib.request import Request,urlopen
+        query=urlencode({**params,"Subscription-Key":self.api_key})
+        request=Request(f"{url}?{query}",headers={"User-Agent":"V36 biotech scanner"})
+        transient_statuses={408,425,429,500,502,503,504}
+        for attempt in range(self.retry_attempts+1):
             try:
-                payload=response.read(self.max_response_bytes+1)
-                if len(payload)>self.max_response_bytes:
-                    raise ValueError("EDINET response exceeds configured size limit")
-            finally:
-                close=getattr(response,"close",None)
-                if callable(close):
-                    close()
-        return payload
+                with _EDINET_LOCK:
+                    interval=max(3.5,self.min_interval_seconds)
+                    request_started=time.monotonic()
+                    wait=interval-(request_started-_EDINET_LAST_REQUEST)
+                    if wait>0:
+                        time.sleep(wait)
+                    _EDINET_LAST_REQUEST=request_started+max(0.0,wait)
+                    response=(self.opener or urlopen)(request,timeout=self.timeout)
+                    try:
+                        payload=response.read(self.max_response_bytes+1)
+                        if len(payload)>self.max_response_bytes:
+                            raise ValueError("EDINET response exceeds configured size limit")
+                    finally:
+                        close=getattr(response,"close",None)
+                        if callable(close):
+                            close()
+                return payload
+            except HTTPError as exc:
+                if exc.code not in transient_statuses or attempt>=self.retry_attempts:
+                    raise
+                retry_after=exc.headers.get("Retry-After") if exc.headers else None
+                delay=None
+                if retry_after:
+                    try:
+                        delay=max(0.0,float(retry_after))
+                    except (TypeError,ValueError):
+                        try:
+                            retry_date=parsedate_to_datetime(retry_after)
+                            if retry_date.tzinfo is None:
+                                retry_date=retry_date.replace(tzinfo=timezone.utc)
+                            delay=max(0.0,(retry_date-datetime.now(timezone.utc)).total_seconds())
+                        except (TypeError,ValueError,OverflowError):
+                            delay=None
+                if delay is None:
+                    delay=self.retry_base_seconds*(2**attempt)
+                time.sleep(min(self.retry_max_seconds,delay))
+            except (URLError,TimeoutError,ConnectionError):
+                if attempt>=self.retry_attempts:
+                    raise
+                time.sleep(min(self.retry_max_seconds,self.retry_base_seconds*(2**attempt)))
+        raise RuntimeError("EDINET retry loop exited unexpectedly")
 
     def list_documents(self,filing_date):
         import json
