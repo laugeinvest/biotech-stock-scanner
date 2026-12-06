@@ -48,7 +48,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**53 / 100**
+**54 / 100**
 
 ## Outstanding verification
 
@@ -70,3 +70,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 53. Audited the active V36 runtime wiring after the Companies House client passed CI. Confirmed `configured_regulator_factories()` and `build_runtime_global_registry()` still wire only SEC, EDINET and DART; Companies House is not integrated as a UK listed-issuer adapter. Kept it out of the runtime registry rather than misclassifying UK company-register identities as exchange listings. Evidence: `v36/regulator_adapters.py`, `v36/global_sources.py`, `v36/companies_house.py` and `tests/test_v36_global_sources.py` at branch head `3cc8a855dce76497f3e325e37ec6f1c334d36288`, reviewed 2026-12-06.
+
+
+54. Reconciled the current V36 branch head and its Actions history: confirmed branch `v36-super-intelligence` at `47d54fa71610e2cf542298c262a435eac5e557a8`; no push-triggered workflow runs exist for this ledger/audit-only head. The latest two completed V36 workflows both pass on code commit `68962c4c8c445ed263c05afb0fa8f4b0d5c9ad4d` (runs `47680591079` and `47680591054`). This distinguishes green code validation from unvalidated later ledger-only commits. Evidence: GitHub branch, Actions runs API, checked 2026-12-06.
