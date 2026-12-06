@@ -385,7 +385,8 @@ Official references reviewed:
 ### Denmark — Finanstilsynet OAM public read API
 - The Danish FSA's technical information resource explicitly documents a **Public API** for data exhibited by its public OAM site and links to a Scalar API reference at `https://api.finanstilsynet.dk/ESAP_PublicAPI/v1/scalar/`.
 - This is materially different from the OAM submission API: the public API is the read-side service intended to expose most OAM-submitted data; the submission API is for regulated filers/service providers.
-- The API is now represented as a separate Danish OAM source in the registry, but remains `NOT_CONFIGURED` until its published OpenAPI schema has been inspected, pagination and response limits are implemented, issuer identifiers and document links are mapped, and fixture/live read-only tests pass. No undocumented endpoint or query parameter is assumed.
+- The API is represented as a separate Danish OAM source in the registry, but remains `NOT_CONFIGURED`. Official technical documentation says the ESAP API is OAuth/JWT protected and requires registration in Finanstilsynet CIAM to obtain a client ID and secret; the documented scope is `api://esap-api/.default`. The API documentation also says the user's entitlement to use/re-use the returned information remains the user's responsibility. Thus this is a documented read API, not an anonymous unauthenticated endpoint, and API access does not itself settle downstream reuse rights.
+- The technical site distinguishes the production API from its test-environment Scalar reference. Do not copy test URLs into production configuration. The public read-side page links the Scalar documentation, but the Scalar page was not retrievable during this review; exact route names, query parameters, pagination, document retrieval and response schemas remain unverified. Keep the registry source disabled until the production OpenAPI contract, entitlement/re-use terms, stable issuer identifiers and fixture/live read-only tests are checked. No undocumented endpoint or query parameter is assumed.
 - Official documentation: https://www.techinfo.dfsa.dk/web-service-specifications/public-api
 - Public OAM search: https://www.finanstilsynet.dk/finansielle-temaer/kapitalmarked/selskabsmeddelelser
 - Technical API documentation: https://api.finanstilsynet.dk/ESAP_PublicAPI/v1/scalar/
@@ -415,3 +416,9 @@ Additional official references:
 - ESMA Registers help: https://registers.esma.europa.eu/publication/helpPage
 - Luxembourg OAM search: https://www.luxse.com/issuer-services-overview/oam/oam-search
 - Austria OeKB OAM: https://www.oekb.at/en/capital-market-services/notifications-and-filing-documents/notifications-of-listed-issuers-oam.html
+
+
+Additional Danish OAM technical references:
+- Public API and Scalar link: https://www.techinfo.dfsa.dk/web-service-specifications/public-api
+- OAM-ESAP API specification, OAuth/JWT security, CIAM registration and reuse declaration: https://www.techinfo.dfsa.dk/web-service-specifications
+- Production cut-over guidance: https://www.techinfo.dfsa.dk/going-into-production-for-oam-esap
