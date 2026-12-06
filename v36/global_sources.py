@@ -13,6 +13,7 @@ _SOURCE_CATALOG=(
     ("sedar-plus","Canadian SEDAR+ issuer filings","CA","https://www.sedarplus.ca"),
     ("uk-fca-rns","United Kingdom FCA and issuer announcements","GB","https://www.fca.org.uk/markets/primary-markets"),
     ("esef-eu","European Single Electronic Format filings","EU","https://www.esma.europa.eu"),
+    ("dk-oam-public-api","Danish FSA OAM public read API","DK","https://api.finanstilsynet.dk/ESAP_PublicAPI/v1"),
     ("edinet-jp","Japan FSA EDINET filings","JP","https://api.edinet-fsa.go.jp"),
     ("dart-kr","South Korea DART corporate disclosures","KR","https://opendart.fss.or.kr"),
     ("hkexnews","Hong Kong Exchange issuer announcements","HK","https://www.hkexnews.hk"),
