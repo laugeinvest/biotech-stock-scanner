@@ -81,3 +81,16 @@ This ledger counts completed, independently verifiable work only. A step is not 
 - Verify both V36 Actions workflows on `df583d62cc7f490949df3c1db5d6d14ecff4ac17`; prior runs failed on the now-corrected timing assertion.
 - EDINET still yields filing-derived issuer candidates, not independently exchange-verified listed biotech issuers.
 - The Danish OAM production OpenAPI/Scalar contract (routes, pagination, payload) remains unverified; do not implement from guessed endpoints.
+
+38. Verified ASX's official company directory exposes an “All ASX Listed Companies .csv” download link and identifies a biotech/life-sciences industry category, but ASX website terms prohibit spiders/scrapers and commercial use without express written authority; the directory page is not itself a documented API. No automated CSV ingestion was enabled because commercial scanner reuse permission is not established. Evidence: https://www.asx.com.au/markets/trade-our-cash-market/directory.html and https://www.asx.com.au/legals/terms-of-use.html, reviewed 2026-12-06.
+
+## Cumulative completed steps
+
+**38 / 100**
+
+## Outstanding verification
+
+- Verify both V36 Actions workflows on `df583d62cc7f490949df3c1db5d6d14ecff4ac17`; prior corrected-test run failed because monotonic clock jitter made the pacing assertion nondeterministic.
+- ASX directory CSV is an official download, not a documented API; automated commercial reuse remains blocked pending explicit permission/licence.
+- EDINET issuer candidates still require independent exchange listing verification and biotech classification.
+- Danish OAM production OpenAPI/Scalar routes, pagination and payload contract remain unverified.
