@@ -17,12 +17,18 @@ This ledger counts completed, independently verifiable work only. A step is not 
 11. Added the Danish OAM Public API as a distinct, disabled registry source with its official API base URL; no undocumented endpoint or adapter was fabricated. Evidence: commit `9f82ceea69ac06d5be7f4b00e5a7ef82c8a895fa`, `v36/global_sources.py`.
 12. Added a regression test asserting the Danish OAM source is catalogued with market DK and remains disabled until a tested adapter is supplied. Evidence: commit `50b551b3d081d3f506bdedd772477f7aeb8cdcce`, `tests/test_v36_global_sources.py`.
 13. Documented the Danish public read API versus submission API distinction, the official Scalar schema URL, and the explicit implementation gate. Evidence: commit `d2115d8da87258c929a83e580d43d08490061ce4`, `v36/README.md`.
+14. Re-resolved all repository branch refs and confirmed `v36-super-intelligence` is the current working branch at `896a5de3bb49feb244b3db985767de4416ede5fb`; left all other branches untouched. Evidence: GitHub branches API, 2026-12-06.
+15. Audited the current source catalog and confirmed only SEC/EDINET/DART have concrete runtime factories; ASX, SEDAR+, UK and EU remain catalog-only and no market coverage is falsely enabled. Evidence: `v36/global_sources.py` and `v36/regulator_adapters.py` at head `896a5de3bb49feb244b3db985767de4416ede5fb`.
+16. Verified the Danish OAM Public API documentation explicitly requires OAuth/JWT with CIAM-issued client ID and secret, and specifies scope `api://esap-api/.default`; this rules out treating it as anonymous public HTTP. Evidence: https://www.techinfo.dfsa.dk/web-service-specifications, reviewed 2026-12-06.
+17. Verified Finanstilsynet assigns responsibility for entitlement to use/re-use API information to the API user; access credentials alone do not prove redistribution permission. Evidence: https://www.techinfo.dfsa.dk/web-service-specifications, reviewed 2026-12-06.
+18. Verified the official documentation distinguishes a test-environment Scalar reference from production API deployment; the exact Scalar contract was not retrievable in this run, so no route, pagination or payload contract was guessed. Evidence: https://www.techinfo.dfsa.dk/web-service-specifications and https://www.techinfo.dfsa.dk/going-into-production-for-oam-esap, reviewed 2026-12-06.
+19. Checked GitHub Actions push runs for ledger commit `896a5de3bb49feb244b3db985767de4416ede5fb`; no push-triggered workflow runs were returned, so this commit has no verified CI result. Evidence: GitHub Actions workflow-runs API, 2026-12-06.
 
 ## Cumulative completed steps
 
-**13 / 100**
+**19 / 100**
 
 ## Outstanding verification
 
-- CI for head `d2115d8da87258c929a83e580d43d08490061ce4` was queued/in progress at ledger creation; record its final result only after checking GitHub Actions.
-- Inspect the published Danish OAM Scalar/OpenAPI schema before implementing any read client. The public API's existence is verified, but route, query, pagination and payload contracts have not yet been validated.
+- The preceding code commits through `d2115d8da87258c929a83e580d43d08490061ce4` have green CI runs (both V36 isolated engine tests and V36 Super Intelligence Tests). The later ledger-only head `896a5de3...` had no push-triggered CI run.
+- Inspect the published Danish OAM production OpenAPI/Scalar schema before implementing any read client. OAuth client credentials, JWT scope and re-use declaration are now documented, but exact routes, query, pagination and payload contracts have not been validated.
