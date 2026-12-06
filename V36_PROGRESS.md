@@ -50,3 +50,17 @@ This ledger counts completed, independently verifiable work only. A step is not 
 29. Implemented bounded retry handling in the EDINET HTTP client for transient HTTP statuses (408, 425, 429, 500, 502, 503, 504) and transport timeouts/connection failures, with capped exponential backoff and capped Retry-After handling. Permanent HTTP errors are re-raised immediately; existing shared request pacing and response limits remain in place. Evidence: commit `644e1791f3a614274dcfe0ee143bbec61239dbc7`, `v36/edinet.py`.
 30. Added deterministic regression coverage for transient 503 retry, a server-provided Retry-After value capped at the configured maximum, no retry for 403, and invalid retry configuration. Evidence: commit `7ce5627c9757d2ee52bb450c0583b41ac5568711`, `tests/test_v36_edinet.py`.
 31. Verified both V36 GitHub Actions workflows were triggered by the EDINET retry implementation and test commits; the final-head runs on `7ce5627c9757d2ee52bb450c0583b41ac5568711` were still running at the check. Earlier intermediate runs were superseded/cancelled by the workflow concurrency policy. Evidence: runs `47641527290` and `47641527261`, checked 2026-12-06.
+
+
+32. Verified the EDINET retry implementation and its original regression suite passed both V36 GitHub Actions workflows on commit `7ce5627c9757d2ee52bb450c0583b41ac5568711`. Evidence: Actions runs `47641527290` (Super Intelligence) and `47641527261` (isolated engine), both completed successfully on 2026-12-06.
+33. Added deterministic regression tests for retrying a transient transport `URLError` and stopping exactly after the configured retry budget, including expected exponential delays. Evidence: commit `02ae53ca1a34b17b811387da159cd08e20282a46`, `tests/test_v36_edinet.py`.
+
+## Cumulative completed steps
+
+**33 / 100**
+
+## Outstanding verification
+
+- The new transport retry tests are committed at `02ae53ca1a34b17b811387da159cd08e20282a46`. Both V36 Actions workflows were queued for this exact commit at the last check; do not mark them green until completed.
+- The V36 runtime EDINET adapter still produces issuer candidates from filings, not verified exchange-listed biotech issuers. Listing verification and biotech classification remain separate required stages.
+- Inspect the published Danish OAM production OpenAPI/Scalar schema before implementing any read client; exact routes, query, pagination and payload contracts remain unverified.
