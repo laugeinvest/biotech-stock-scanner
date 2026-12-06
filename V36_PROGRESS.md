@@ -48,7 +48,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**52 / 100**
+**53 / 100**
 
 ## Outstanding verification
 
@@ -67,3 +67,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 51. Verified the V36 Super Intelligence workflow passed after the Companies House API-key validation fix. Evidence: GitHub Actions run `47680591079`, head commit `68962c4c8c445ed263c05afb0fa8f4b0d5c9ad4d`, completed 2026-12-06.
 52. Verified the V36 isolated engine tests passed on the same fix commit. Evidence: GitHub Actions run `47680591054`, head commit `68962c4c8c445ed263c05afb0fa8f4b0d5c9ad4d`, completed 2026-12-06.
+
+
+53. Audited the active V36 runtime wiring after the Companies House client passed CI. Confirmed `configured_regulator_factories()` and `build_runtime_global_registry()` still wire only SEC, EDINET and DART; Companies House is not integrated as a UK listed-issuer adapter. Kept it out of the runtime registry rather than misclassifying UK company-register identities as exchange listings. Evidence: `v36/regulator_adapters.py`, `v36/global_sources.py`, `v36/companies_house.py` and `tests/test_v36_global_sources.py` at branch head `3cc8a855dce76497f3e325e37ec6f1c334d36288`, reviewed 2026-12-06.
