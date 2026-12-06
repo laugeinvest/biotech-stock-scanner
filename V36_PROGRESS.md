@@ -38,10 +38,15 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**28 / 100**
+**31 / 100**
 
 ## Outstanding verification
 
 - The source-access documentation commit `f74521b59ad658b53936447787b9aac8aed5f3c5` has green CI in both V36 workflows. The later progress-ledger-only commits are not yet associated with a CI run.
 - Inspect the published Danish OAM production OpenAPI/Scalar schema before implementing any read client. OAuth client credentials, JWT scope and re-use declaration are now documented, but exact routes, query, pagination and payload contracts have not been validated.
 - Implement bounded transient HTTP retry/backoff for EDINET and add deterministic tests; keep daily scheduling below the official service's advised access frequency.
+
+
+29. Implemented bounded retry handling in the EDINET HTTP client for transient HTTP statuses (408, 425, 429, 500, 502, 503, 504) and transport timeouts/connection failures, with capped exponential backoff and capped Retry-After handling. Permanent HTTP errors are re-raised immediately; existing shared request pacing and response limits remain in place. Evidence: commit `644e1791f3a614274dcfe0ee143bbec61239dbc7`, `v36/edinet.py`.
+30. Added deterministic regression coverage for transient 503 retry, a server-provided Retry-After value capped at the configured maximum, no retry for 403, and invalid retry configuration. Evidence: commit `7ce5627c9757d2ee52bb450c0583b41ac5568711`, `tests/test_v36_edinet.py`.
+31. Verified both V36 GitHub Actions workflows were triggered by the EDINET retry implementation and test commits; the final-head runs on `7ce5627c9757d2ee52bb450c0583b41ac5568711` were still running at the check. Earlier intermediate runs were superseded/cancelled by the workflow concurrency policy. Evidence: runs `47641527290` and `47641527261`, checked 2026-12-06.
