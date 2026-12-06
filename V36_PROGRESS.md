@@ -36,80 +36,23 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 20. Re-checked the two V36 Actions workflows after the prior documentation commit: both runs `47623507731` (isolated engine) and `47623507547` (Super Intelligence) completed successfully on `f74521b59ad658b53936447787b9aac8aed5f3c5`. Evidence: GitHub Actions run records, 2026-12-06.
 
-## Cumulative completed steps
 
-**31 / 100**
-
-## Outstanding verification
-
-- The source-access documentation commit `f74521b59ad658b53936447787b9aac8aed5f3c5` has green CI in both V36 workflows. The later progress-ledger-only commits are not yet associated with a CI run.
-- Inspect the published Danish OAM production OpenAPI/Scalar schema before implementing any read client. OAuth client credentials, JWT scope and re-use declaration are now documented, but exact routes, query, pagination and payload contracts have not been validated.
-- Implement bounded transient HTTP retry/backoff for EDINET and add deterministic tests; keep daily scheduling below the official service's advised access frequency.
-
-
-29. Implemented bounded retry handling in the EDINET HTTP client for transient HTTP statuses (408, 425, 429, 500, 502, 503, 504) and transport timeouts/connection failures, with capped exponential backoff and capped Retry-After handling. Permanent HTTP errors are re-raised immediately; existing shared request pacing and response limits remain in place. Evidence: commit `644e1791f3a614274dcfe0ee143bbec61239dbc7`, `v36/edinet.py`.
-30. Added deterministic regression coverage for transient 503 retry, a server-provided Retry-After value capped at the configured maximum, no retry for 403, and invalid retry configuration. Evidence: commit `7ce5627c9757d2ee52bb450c0583b41ac5568711`, `tests/test_v36_edinet.py`.
-31. Verified both V36 GitHub Actions workflows were triggered by the EDINET retry implementation and test commits; the final-head runs on `7ce5627c9757d2ee52bb450c0583b41ac5568711` were still running at the check. Earlier intermediate runs were superseded/cancelled by the workflow concurrency policy. Evidence: runs `47641527290` and `47641527261`, checked 2026-12-06.
-
-
-32. Verified the EDINET retry implementation and its original regression suite passed both V36 GitHub Actions workflows on commit `7ce5627c9757d2ee52bb450c0583b41ac5568711`. Evidence: Actions runs `47641527290` (Super Intelligence) and `47641527261` (isolated engine), both completed successfully on 2026-12-06.
-33. Added deterministic regression tests for retrying a transient transport `URLError` and stopping exactly after the configured retry budget, including expected exponential delays. Evidence: commit `02ae53ca1a34b17b811387da159cd08e20282a46`, `tests/test_v36_edinet.py`.
+42. Verified Companies House Public Data API authentication for UK company-data GET requests: API key via HTTP Basic auth, with API key as username and blank password; OAuth is not required for these public-data GETs. Runtime secret required; no credential stored in repository. Evidence: https://developer.company-information.service.gov.uk/authentication/ and https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference/search/search-companies, reviewed 2026-12-06.
+43. Verified the exact documented Companies House company-search contract: GET /search/companies, required q, optional items_per_page and start_index, API-key authentication. This is a bounded paginated search endpoint, not a listing/exchange directory. Evidence: https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference/search/search-companies, reviewed 2026-12-06.
+44. Verified the exact documented Companies House company-profile contract: GET /company/{companyNumber}, API-key authentication, and a stable company-number path key. It supplies corporate-register identity only; it cannot establish a security listing or biotech classification. Evidence: https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference/company-profile/company-profile, reviewed 2026-12-06.
+45. Verified Companies House published rate limit: 600 requests per five-minute period, with HTTP 429 on excess and explicit warning against attempts to bypass limits. Any future client must remain below this ceiling and treat 429 with bounded backoff. Evidence: https://developer.company-information.service.gov.uk/developer-guidelines/, reviewed 2026-12-06.
+46. Re-checked latest Actions history for the active V36 branch: both V36 workflows pass on df583d62cc7f490949df3c1db5d6d14ecff4ac17 (runs 47654118573, 47654118554); the branch head progress-ledger commit 7221bce4e58609086bb3bdfb12ac65189205da64 has no associated push run. Evidence: GitHub Actions runs API, 2026-12-06.
 
 ## Cumulative completed steps
 
-**37 / 100**
+**46 / 100**
 
 ## Outstanding verification
 
-- The transport retry test correction is committed at `8e9c3957c2485eaa49acfad7f55c4a4ff359a4a1`. Both V36 Actions workflows must complete successfully on this corrected head before it is considered verified.
-- The V36 runtime EDINET adapter still produces issuer candidates from filings, not verified exchange-listed biotech issuers. Listing verification and biotech classification remain separate required stages.
-- Inspect the published Danish OAM production OpenAPI/Scalar schema before implementing any read client; exact routes, query, pagination and payload contracts remain unverified.
-
-
-34. Inspected both failing CI job logs for commit `02ae53ca1a34b17b811387da159cd08e20282a46`; isolated the sole failure to a test expectation that ignored the EDINET client's independent 3.5-second service-wide pacing sleeps. Both jobs had 791 passing regression tests and one failing test; the 72 unit tests passed. Evidence: Actions runs `47645720902` and `47645720916`, job logs, 2026-12-06.
-35. Corrected the retry-budget regression test to distinguish retry backoff delays (0.5s, 1.0s) from the two required service pacing delays (at least 3.5s), preserving assertions for exactly three network attempts. Evidence: commit `8e9c3957c2485eaa49acfad7f55c4a4ff359a4a1`, `tests/test_v36_edinet.py`.
-
-36. Inspected both failed Actions job logs for corrected commit `8e9c3957c2485eaa49acfad7f55c4a4ff359a4a1`; identified the remaining deterministic-test defect: a real monotonic clock made a 3.5s EDINET pacing sleep appear just below the threshold. Evidence: runs `47648929255` and `47648929241`, failure output, 2026-12-06.
-37. Froze `time.monotonic` in the retry-budget test so the independent EDINET 3.5s pacing interval is deterministic while retaining exact assertions for retry delays and request count. Evidence: commit `df583d62cc7f490949df3c1db5d6d14ecff4ac17`, `tests/test_v36_edinet.py`.
-
-## Cumulative completed steps
-
-**37 / 100**
-
-## Outstanding verification
-
-- Verify both V36 Actions workflows on `df583d62cc7f490949df3c1db5d6d14ecff4ac17`; prior runs failed on the now-corrected timing assertion.
-- EDINET still yields filing-derived issuer candidates, not independently exchange-verified listed biotech issuers.
-- The Danish OAM production OpenAPI/Scalar contract (routes, pagination, payload) remains unverified; do not implement from guessed endpoints.
-
-38. Verified ASX's official company directory exposes an “All ASX Listed Companies .csv” download link and identifies a biotech/life-sciences industry category, but ASX website terms prohibit spiders/scrapers and commercial use without express written authority; the directory page is not itself a documented API. No automated CSV ingestion was enabled because commercial scanner reuse permission is not established. Evidence: https://www.asx.com.au/markets/trade-our-cash-market/directory.html and https://www.asx.com.au/legals/terms-of-use.html, reviewed 2026-12-06.
-
-## Cumulative completed steps
-
-**38 / 100**
-
-## Outstanding verification
-
-- Verify both V36 Actions workflows on `df583d62cc7f490949df3c1db5d6d14ecff4ac17`; prior corrected-test run failed because monotonic clock jitter made the pacing assertion nondeterministic.
-- ASX directory CSV is an official download, not a documented API; automated commercial reuse remains blocked pending explicit permission/licence.
+- Implement a bounded Companies House read-only identity client using the documented search and profile routes, with fixtures, response caps, timeouts, 429-safe backoff and runtime API-key injection; do not infer exchange listing from Companies House.
+- Obtain a separately documented official UK exchange-listing source or licence before claiming UK listed-issuer coverage.
+- SEDAR+ automated ingestion remains blocked absent written permission or a separately documented permitted data product/API.
+- ASX CSV automated reuse remains blocked pending explicit permission/licence.
 - EDINET issuer candidates still require independent exchange listing verification and biotech classification.
-- Danish OAM production OpenAPI/Scalar routes, pagination and payload contract remain unverified.
-
-
-39. Verified both V36 GitHub Actions workflows on corrected commit `df583d62cc7f490949df3c1db5d6d14ecff4ac17`: isolated engine tests and Super Intelligence Tests both completed successfully. Evidence: runs `47654118573` and `47654118554`, GitHub Actions, 2026-12-06.
-
-40. Verified SEDAR+ Public Website Terms of Use: automated scraping/searching and building a database or commercial product from Public Website content are prohibited absent separate written permission; public profiles/filings are viewable through the UI but this does not establish a supported bulk/API feed. No SEDAR+ scraper or guessed API was implemented. Evidence: https://systems.securities-administrators.ca/terms-of-use/ and https://systems.securities-administrators.ca/onlinehelp/filings/view-a-filing/find-and-view-a-submitted-filing/, reviewed 2026-12-06.
-
-41. Verified an official UK alternative for issuer identity: Companies House exposes a documented authenticated read-only Public Data REST API with globally unique company resources; its daily company-data bulk snapshot is also officially downloadable. This is corporate-register identity data, not proof of exchange listing, so UK listing status must be joined only from a separately licensed/official listing source. FCA NSM FAQ separately says direct programmatic access to NSM datasets is not permitted; UK FIRDS/FITRS APIs are distinct datasets. Evidence: https://developer.company-information.service.gov.uk/overview, https://developer.company-information.service.gov.uk/authentication/, https://www.gov.uk/guidance/companies-house-data-products, and https://data.fca.org.uk/artefacts/PUBLISHING_HUB_FAQs_v0.1.pdf, reviewed 2026-12-06.
-
-## Cumulative completed steps
-
-**41 / 100**
-
-## Outstanding verification
-
-- Implement a bounded Companies House read-only company identity adapter only after confirming API product scope and runtime credential handling; do not infer listed status from incorporation.
-- SEDAR+ automated ingestion remains blocked absent written permission or a separately documented licensed data product/API.
-- ASX CSV is an official download, not a documented API; automated commercial reuse remains blocked pending explicit permission/licence.
-- EDINET issuer candidates still require independent exchange listing verification and biotech classification.
-- Danish OAM production OpenAPI/Scalar routes, pagination and payload contract remain unverified.
+- Danish OAM production OpenAPI routes, pagination and payload contract remain unverified.
+- The current ledger-only branch head has no CI run; rerun/verify workflows after the next concrete code change.
