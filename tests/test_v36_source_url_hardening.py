@@ -1,7 +1,7 @@
 import pytest
 
 from v36.edinet import normalize_edinet_documents
-from v36.dart import DartCorporationLead
+from v36.dart import DartCorporationLead, normalize_dart_corporations
 
 
 def test_edinet_normalizer_executes_document_id_regex_and_rejects_bad_ids():
