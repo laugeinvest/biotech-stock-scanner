@@ -167,3 +167,13 @@ def test_listing_identifier_builder_rejects_untyped_rows_and_blank_market():
         listing_directory_identifiers((object(),),"AU")
     with pytest.raises(ValueError,match="market"):
         listing_directory_identifiers((record(),)," ")
+
+
+def test_listing_csv_rejects_payload_over_size_limit():
+    from v36.listing_directory import MAX_LISTING_CSV_BYTES, parse_listing_directory_csv
+    mapping={"issuer_source_id":"id","legal_name":"name","ticker":"ticker",
+        "exchange_mic":"mic","country":"country","currency":"currency"}
+    with pytest.raises(ValueError,match="byte limit"):
+        parse_listing_directory_csv(
+            b"x" * (MAX_LISTING_CSV_BYTES + 1), mapping, "https://example.org/directory.csv"
+        )
