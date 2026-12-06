@@ -48,12 +48,12 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**54 / 100**
+**55 / 100**
 
 ## Outstanding verification
 
 - Companies House identity search client and fixture tests are added; both V36 CI workflows pass on the validation-fix commit. A live smoke test still requires a runtime API key; no key is stored in the repository. The client returns company-register identity candidates only, not exchange listings.
-- Obtain a separately documented official UK exchange-listing source or licence before claiming UK listed-issuer coverage.
+- FCA Official List and LSE issuer/instrument XLSX are potential UK listing references, but automated-access/reuse rights and a stable supported delivery contract still need confirmation; do not enable a UK adapter until then.
 - SEDAR+ automated ingestion remains blocked absent written permission or a separately documented permitted data product/API.
 - ASX CSV automated reuse remains blocked pending explicit permission/licence.
 - EDINET issuer candidates still require independent exchange listing verification and biotech classification.
@@ -73,3 +73,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 54. Reconciled the current V36 branch head and its Actions history: confirmed branch `v36-super-intelligence` at `47d54fa71610e2cf542298c262a435eac5e557a8`; no push-triggered workflow runs exist for this ledger/audit-only head. The latest two completed V36 workflows both pass on code commit `68962c4c8c445ed263c05afb0fa8f4b0d5c9ad4d` (runs `47680591079` and `47680591054`). This distinguishes green code validation from unvalidated later ledger-only commits. Evidence: GitHub branch, Actions runs API, checked 2026-12-06.
+
+
+55. Re-verified the UK market-data boundary against current official sources: FCA NSM direct programmatic access remains prohibited; FCA describes bulk API access as part of the future MIRA programme, not an available present API. LSE publishes issuer/instrument XLSX reports through its web UI, but its market-data terms require licensing for non-display/application usage; this download alone does not establish an automated-ingestion right. FCA listings data currently publishes aggregate statistics, not an issuer-level feed. No UK listing adapter was enabled. Evidence: https://data.fca.org.uk/artefacts/PUBLISHING_HUB_FAQs_v0.1.pdf; https://www.fca.org.uk/publications/newsletters/primary-market-bulletin-67; https://www.londonstockexchange.com/en/reports/issuers-and-instruments; https://www.londonstockexchange.com/en/markets-products/market-data/licensing; https://www.fca.org.uk/data/fca-listings-data (reviewed 2026-12-06).
