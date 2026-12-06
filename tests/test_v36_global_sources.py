@@ -3,10 +3,10 @@ from v36.global_sources import build_default_global_registry
 
 def test_default_registry_exposes_global_source_catalog_but_does_not_claim_connectors():
     registry=build_default_global_registry()
-    assert len(registry.all())==9
+    assert len(registry.all())==10
     assert {item.source_id for item in registry.all()} >= {
         "sec-edgar","asx-directory","sedar-plus","uk-fca-rns",
-        "esef-eu","edinet-jp","dart-kr","hkexnews","clinicaltrials-global"
+        "esef-eu","dk-oam-public-api","edinet-jp","dart-kr","hkexnews","clinicaltrials-global"
     }
     assert registry.enabled()==()
     assert all(item.expected_universe is None for item in registry.all())
@@ -89,3 +89,12 @@ def test_registry_mapping_arguments_must_be_mappings():
 def test_credential_env_var_is_validated_for_known_source():
     with pytest.raises(ValueError, match="environment variable"):
         build_default_global_registry(credential_env_vars={"edinet-jp":"BAD-NAME"})
+
+
+def test_danish_oam_public_api_is_catalogued_but_not_enabled_without_adapter():
+    registry = build_default_global_registry()
+    source = registry.get("dk-oam-public-api")
+    assert source.market == "DK"
+    assert source.official_source_url == "https://api.finanstilsynet.dk/ESAP_PublicAPI/v1"
+    assert source.enabled is False
+    assert source.adapter_factory is None
