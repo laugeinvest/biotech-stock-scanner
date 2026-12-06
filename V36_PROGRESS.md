@@ -48,11 +48,11 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**50 / 100**
+**52 / 100**
 
 ## Outstanding verification
 
-- Companies House identity search client and fixture tests have been added; verify both V36 CI workflows before counting them as passing. A live smoke test still requires a user-provided runtime API key; no key is stored in the repository. The client deliberately returns company-register identity candidates only, not exchange listings.
+- Companies House identity search client and fixture tests are added; both V36 CI workflows pass on the validation-fix commit. A live smoke test still requires a runtime API key; no key is stored in the repository. The client returns company-register identity candidates only, not exchange listings.
 - Obtain a separately documented official UK exchange-listing source or licence before claiming UK listed-issuer coverage.
 - SEDAR+ automated ingestion remains blocked absent written permission or a separately documented permitted data product/API.
 - ASX CSV automated reuse remains blocked pending explicit permission/licence.
@@ -62,4 +62,8 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 47. Implemented `v36/companies_house.py`: read-only official Companies House search API client with runtime Basic-auth key injection, canonical HTTPS host enforcement, bounded page count/page size, response byte cap, finite timeout, transient-only retries and capped Retry-After/backoff. Returns stable company-number candidates with retrieval timestamp and source URL; explicitly does not claim exchange listing. Evidence: commit `8b0d838f6b527a123dab2d1cf9af2ee7a3cb6550`; official contracts https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference/search/search-companies and https://developer.company-information.service.gov.uk/authentication/.
-48. Added fixture-driven tests for Basic auth, pagination bounds, deduplication, provenance, response cap, runtime configuration validation, bounded 429 retry, and no retry on 403. Evidence: commit `7ab1417940a0dc05c1e03a3f7cb28f0b2242d0dc`, `tests/test_v36_companies_house.py`. CI runs `47674672422` and `47674672514` were pending at ledger update; no passing result claimed.
+48. Added fixture-driven tests for Basic auth, pagination bounds, deduplication, provenance, response cap, runtime configuration validation, bounded 429 retry, and no retry on 403. Evidence: commit `7ab1417940a0dc05c1e03a3f7cb28f0b2242d0dc`, `tests/test_v36_companies_house.py`. Initial CI runs `47674672422` and `47674672514` exposed the validation regression.
+
+
+51. Verified the V36 Super Intelligence workflow passed after the Companies House API-key validation fix. Evidence: GitHub Actions run `47680591079`, head commit `68962c4c8c445ed263c05afb0fa8f4b0d5c9ad4d`, completed 2026-12-06.
+52. Verified the V36 isolated engine tests passed on the same fix commit. Evidence: GitHub Actions run `47680591054`, head commit `68962c4c8c445ed263c05afb0fa8f4b0d5c9ad4d`, completed 2026-12-06.
