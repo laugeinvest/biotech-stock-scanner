@@ -46,9 +46,15 @@ This ledger counts completed, independently verifiable work only. A step is not 
 45. Verified Companies House published rate limit: 600 requests per five-minute period, with HTTP 429 on excess and explicit warning against attempts to bypass limits. Any future client must remain below this ceiling and treat 429 with bounded backoff. Evidence: https://developer.company-information.service.gov.uk/developer-guidelines/, reviewed 2026-12-06.
 46. Re-checked latest Actions history for the active V36 branch: both V36 workflows pass on df583d62cc7f490949df3c1db5d6d14ecff4ac17 (runs 47654118573, 47654118554); the branch head progress-ledger commit 7221bce4e58609086bb3bdfb12ac65189205da64 has no associated push run. Evidence: GitHub Actions runs API, 2026-12-06.
 
+
+
+56. Audited the EDINET transport regression suite against the active client: fixture coverage exercises transient HTTP 503 with capped Retry-After, permanent 403 without retry, network failure, retry budget exhaustion, global 3.5-second pacing, response-size caps and ZIP expansion bounds. No duplicate transport implementation is needed for EDINET. Evidence: `tests/test_v36_edinet.py` and `v36/edinet.py` at branch head `a0af05baa66cea21440508723f4dd1658dfe35e6`, reviewed 2026-12-06.
+57. Audited the existing ESEF normalization contract: parsed Inline XBRL facts retain source URL, retrieval time, contexts, units and raw/numeric values, while issuer-specific concepts are explicitly not semantically mapped. This is a parser/normalizer, not a discovery or issuer-listing adapter. Evidence: `v36/esef.py` and `tests/test_v36_esef.py` at branch head `a0af05baa66cea21440508723f4dd1658dfe35e6`, reviewed 2026-12-06.
+58. Re-verified runtime registry wiring: only SEC, EDINET and DART factories are currently supplied by `configured_regulator_factories()`; the ESEF, Danish OAM, ASX, SEDAR+ and UK catalog entries remain disabled without injected adapters. This confirms no accidental market-coverage claim from catalog presence. Evidence: `v36/regulator_adapters.py`, `v36/global_sources.py`, `v36/source_registry.py` and `tests/test_v36_global_sources.py` at branch head `a0af05baa66cea21440508723f4dd1658dfe35e6`, reviewed 2026-12-06.
+
 ## Cumulative completed steps
 
-**55 / 100**
+**58 / 100**
 
 ## Outstanding verification
 
