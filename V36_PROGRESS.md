@@ -22,7 +22,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 16. Verified the Danish OAM Public API documentation explicitly requires OAuth/JWT with CIAM-issued client ID and secret, and specifies scope `api://esap-api/.default`; this rules out treating it as anonymous public HTTP. Evidence: https://www.techinfo.dfsa.dk/web-service-specifications, reviewed 2026-12-06.
 17. Verified Finanstilsynet assigns responsibility for entitlement to use/re-use API information to the API user; access credentials alone do not prove redistribution permission. Evidence: https://www.techinfo.dfsa.dk/web-service-specifications, reviewed 2026-12-06.
 18. Verified the official documentation distinguishes a test-environment Scalar reference from production API deployment; the exact Scalar contract was not retrievable in this run, so no route, pagination or payload contract was guessed. Evidence: https://www.techinfo.dfsa.dk/web-service-specifications and https://www.techinfo.dfsa.dk/going-into-production-for-oam-esap, reviewed 2026-12-06.
-19. Checked GitHub Actions push runs for ledger commit `896a5de3bb49feb244b3db985767de4416ede5fb`; no push-triggered workflow runs were returned, so this commit has no verified CI result. Evidence: GitHub Actions workflow-runs API, 2026-12-06.
+19. Checked GitHub Actions after the README access-gate update at commit `f74521b59ad658b53936447787b9aac8aed5f3c5`; both V36 isolated engine tests and V36 Super Intelligence Tests were triggered and were still in progress at the final check. Evidence: GitHub Actions runs `47623507731` and `47623507547`, 2026-12-06.
 
 ## Cumulative completed steps
 
@@ -30,5 +30,5 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Outstanding verification
 
-- The preceding code commits through `d2115d8da87258c929a83e580d43d08490061ce4` have green CI runs (both V36 isolated engine tests and V36 Super Intelligence Tests). The later ledger-only head `896a5de3...` had no push-triggered CI run.
+- The preceding code commits through `d2115d8da87258c929a83e580d43d08490061ce4` have green CI runs (both V36 isolated engine tests and V36 Super Intelligence Tests). CI for the README update `f74521b59ad658b53936447787b9aac8aed5f3c5` was running at the final check; record its conclusion on a later run.
 - Inspect the published Danish OAM production OpenAPI/Scalar schema before implementing any read client. OAuth client credentials, JWT scope and re-use declaration are now documented, but exact routes, query, pagination and payload contracts have not been validated.
