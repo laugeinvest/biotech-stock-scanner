@@ -379,3 +379,30 @@ Official references reviewed:
 - SEDAR+ public access help: https://systems.securities-administrators.ca/onlinehelp/general-help/getting-started/general-public-access/
 - SEDAR+ terms of use: https://systems.securities-administrators.ca/terms-of-use/
 - SEDAR+ search/download help: https://systems.securities-administrators.ca/onlinehelp/general-help/search-sedar/search-and-download-documents/
+
+
+
+### United Kingdom — regulator and exchange access distinction
+- The FCA states that the current NSM supports browser search, document viewing/download and CSV export, but its Publishing Hub FAQ says direct programmatic access to NSM datasets is not permitted; the FCA says the data are viewable through the website UI. The PIP submission API is for regulated information providers submitting issuer disclosures, not a public investor-data API.
+- FCA MIRA is a planned future service that is intended to include bulk programmatic access. The FCA's October 2026 update says further details will follow; do not code against an undocumented future API or infer that it is live.
+- The London Stock Exchange's issuer/instrument report page exposes downloadable issuer and instrument lists, but the LSE website disclaimer prohibits programmatic/scripted/mechanical access to the website and its information. LSEG website terms also prohibit automated access and bulk downloads. The availability of a human-clickable XLSX file is not authorization for an automated scanner to retrieve it.
+- Therefore: the UK adapter remains disabled until an official permitted feed, written licence/permission, or documented public API is available. The FCA PIP submission API must not be repurposed as an issuer-data source.
+
+### Europe — ESAP and national OAM distinction
+- The European Commission confirms that each EU country has a national OAM for regulated issuer disclosures; ESMA publishes the list/access points. ESEF XHTML/XBRL parsing is downstream of finding and lawfully retrieving those documents.
+- ESMA's first-phase ESAP collection from OAMs and national competent authorities began 10 July 2026, but the public ESAP platform is scheduled to become accessible in July 2027. Do not treat ESAP as an already-live public bulk API in December 2026.
+- Individual OAMs (for example, Luxembourg's LuxSE OAM and Austria's OeKB OAM) provide public browser search. Their existence does not establish common API semantics, automated retrieval rights, a shared issuer universe, or a uniform licence. Each OAM requires its own access/terms review before enabling an adapter.
+- The European implementation should therefore be a provider registry with per-OAM capability and permission metadata, not one assumed pan-European crawler. Keep an OAM disabled until its official retrieval method, terms, stable issuer identifiers and representative ESEF document test are documented.
+
+Additional official references:
+- FCA NSM current access and planned MIRA API: https://www.fca.org.uk/markets/primary-markets/regulatory-disclosures/national-storage-mechanism
+- FCA Publishing Hub FAQ (programmatic access restrictions): https://data.fca.org.uk/artefacts/PUBLISHING_HUB_FAQs_v0.1.pdf
+- FCA Primary Market Bulletin 67 (MIRA roadmap): https://www.fca.org.uk/publications/newsletters/primary-market-bulletin-67
+- London Stock Exchange issuer and instrument reports: https://www.londonstockexchange.com/en/reports/issuers-and-instruments
+- London Stock Exchange disclaimer: https://www.londonstockexchange.com/en/disclaimer
+- LSEG website terms: https://www.lseg.com/en/policies/website-terms-of-use
+- European Commission OAM and ESAP overview: https://finance.ec.europa.eu/financial-markets/company-reporting-and-auditing/company-reporting/transparency-requirements-listed-companies_en
+- ESMA ESAP first-phase collection announcement: https://www.esma.europa.eu/press-news/esma-news/esma-launches-data-collection-under-first-phase-esap
+- ESMA Registers help: https://registers.esma.europa.eu/publication/helpPage
+- Luxembourg OAM search: https://www.luxse.com/issuer-services-overview/oam/oam-search
+- Austria OeKB OAM: https://www.oekb.at/en/capital-market-services/notifications-and-filing-documents/notifications-of-listed-issuers-oam.html
