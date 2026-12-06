@@ -4,6 +4,16 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Completed steps
 
+
+21. Re-resolved repository refs before the run and confirmed `v36-super-intelligence` is the active V36 work branch at the start of this run; `main`, `v35-global-engine` and `v36-global-engine` were not modified. Evidence: GitHub branches API, 2026-12-06.
+22. Audited the EDINET v2 client transport implementation: it uses the canonical document-list and document-retrieval paths, runtime Subscription-Key, shared request pacing, HTTPS host/path validation, bounded response reads, expanded ZIP size checks and CRC validation. Evidence: `v36/edinet.py` at prior head `e6a9d2dd3183674d4ebf155098a9983ba6cc58c3`.
+23. Verified the official EDINET API v2 specification's document-list method, endpoint, `date` format, `type=2` payload option and mandatory Subscription-Key. Evidence: https://disclosure2dl.edinet-fsa.go.jp/guide/static/disclosure/download/ESE140206.pdf#page=39 (retrieved 2026-12-06).
+24. Verified the official document retrieval endpoint and supported document `type` values, including the filing body/XBRL package. Evidence: https://disclosure2dl.edinet-fsa.go.jp/guide/static/disclosure/download/ESE140206.pdf#page=75 (retrieved 2026-12-06).
+25. Verified the official EDINET FAQ requires an issued API key, recommends document-list access at roughly one-minute intervals or less frequently, and warns that rate/access restrictions may be imposed under load. Evidence: https://disclosure2dl.edinet-fsa.go.jp/guide/static/disclosure/WZEK0090_001.html (retrieved 2026-12-06).
+26. Verified the official EDINET terms and FAQ permit commercial use subject to EDINET and Japanese public-data terms, with source attribution and processing disclosure requirements. Evidence: https://disclosure2dl.edinet-fsa.go.jp/guide/static/disclosure/WZEK0030.html and https://disclosure2dl.edinet-fsa.go.jp/guide/static/disclosure/WZEK0090_001.html.
+27. Updated the V36 README with the verified EDINET v2 request contract, rate guidance, current transport safeguards and the explicit missing retry/backoff limitation. Evidence: commit `09ac4300b441637912e1604d7c9e3b1654b08ae0`, `v36/README.md`.
+28. Compared the implementation against the official API FAQ and confirmed transient HTTP retry/backoff is not implemented; recorded it as outstanding rather than overstating adapter resilience. Evidence: `v36/edinet.py` and README at commit `09ac4300b441637912e1604d7c9e3b1654b08ae0`.
+
 1. Re-resolved repository branch refs and confirmed the active working branch is `v36-super-intelligence`; `main`, `v35-global-engine` and `v36-global-engine` were left untouched. Evidence: GitHub refs API, 2026-12-06.
 2. Audited the V36 recursive tree to confirm the existing regulator, source registry, global discovery and test modules before making changes. Evidence: tree at prior V36 head `6b46024ecd43ed842b7e46ad1088f6dbdcaf43a1`.
 3. Inspected `v36/regulator_adapters.py`; concrete runtime adapters exist for SEC, EDINET and DART only, and require runtime credentials/configuration. Evidence: source file at the prior V36 head.
@@ -28,9 +38,10 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**20 / 100**
+**28 / 100**
 
 ## Outstanding verification
 
 - The source-access documentation commit `f74521b59ad658b53936447787b9aac8aed5f3c5` has green CI in both V36 workflows. The later progress-ledger-only commits are not yet associated with a CI run.
 - Inspect the published Danish OAM production OpenAPI/Scalar schema before implementing any read client. OAuth client credentials, JWT scope and re-use declaration are now documented, but exact routes, query, pagination and payload contracts have not been validated.
+- Implement bounded transient HTTP retry/backoff for EDINET and add deterministic tests; keep daily scheduling below the official service's advised access frequency.
