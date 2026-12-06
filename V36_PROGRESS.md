@@ -94,3 +94,22 @@ This ledger counts completed, independently verifiable work only. A step is not 
 - ASX directory CSV is an official download, not a documented API; automated commercial reuse remains blocked pending explicit permission/licence.
 - EDINET issuer candidates still require independent exchange listing verification and biotech classification.
 - Danish OAM production OpenAPI/Scalar routes, pagination and payload contract remain unverified.
+
+
+39. Verified both V36 GitHub Actions workflows on corrected commit `df583d62cc7f490949df3c1db5d6d14ecff4ac17`: isolated engine tests and Super Intelligence Tests both completed successfully. Evidence: runs `47654118573` and `47654118554`, GitHub Actions, 2026-12-06.
+
+40. Verified SEDAR+ Public Website Terms of Use: automated scraping/searching and building a database or commercial product from Public Website content are prohibited absent separate written permission; public profiles/filings are viewable through the UI but this does not establish a supported bulk/API feed. No SEDAR+ scraper or guessed API was implemented. Evidence: https://systems.securities-administrators.ca/terms-of-use/ and https://systems.securities-administrators.ca/onlinehelp/filings/view-a-filing/find-and-view-a-submitted-filing/, reviewed 2026-12-06.
+
+41. Verified an official UK alternative for issuer identity: Companies House exposes a documented authenticated read-only Public Data REST API with globally unique company resources; its daily company-data bulk snapshot is also officially downloadable. This is corporate-register identity data, not proof of exchange listing, so UK listing status must be joined only from a separately licensed/official listing source. FCA NSM FAQ separately says direct programmatic access to NSM datasets is not permitted; UK FIRDS/FITRS APIs are distinct datasets. Evidence: https://developer.company-information.service.gov.uk/overview, https://developer.company-information.service.gov.uk/authentication/, https://www.gov.uk/guidance/companies-house-data-products, and https://data.fca.org.uk/artefacts/PUBLISHING_HUB_FAQs_v0.1.pdf, reviewed 2026-12-06.
+
+## Cumulative completed steps
+
+**41 / 100**
+
+## Outstanding verification
+
+- Implement a bounded Companies House read-only company identity adapter only after confirming API product scope and runtime credential handling; do not infer listed status from incorporation.
+- SEDAR+ automated ingestion remains blocked absent written permission or a separately documented licensed data product/API.
+- ASX CSV is an official download, not a documented API; automated commercial reuse remains blocked pending explicit permission/licence.
+- EDINET issuer candidates still require independent exchange listing verification and biotech classification.
+- Danish OAM production OpenAPI/Scalar routes, pagination and payload contract remain unverified.
