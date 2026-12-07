@@ -5,7 +5,7 @@ from v36.regulator_adapters import EdinetDailyAdapter,DartDirectoryAdapter
 class Edinet:
     def fetch_batch(self,day):
         assert day==date(2026,12,5)
-        return AdapterBatch("Japan FSA EDINET API v2","JP",
+        return AdapterBatch("Japan FSA EDINET filings","JP",
             datetime(2026,12,5,tzinfo=timezone.utc),"https://api.edinet-fsa.go.jp",())
 
 class Dart:
@@ -45,7 +45,7 @@ def test_edinet_runtime_registry_reaches_common_runner_and_coverage(monkeypatch)
         def fetch_batch(self, day):
             assert day == date(2026, 12, 5)
             return AdapterBatch(
-                "Japan FSA EDINET API v2", "JP",
+                "Japan FSA EDINET filings", "JP",
                 datetime(2026, 12, 5, tzinfo=timezone.utc),
                 "https://api.edinet-fsa.go.jp", (),
             )
@@ -63,4 +63,4 @@ def test_edinet_runtime_registry_reaches_common_runner_and_coverage(monkeypatch)
     assert edinet_coverage.discovered_records == 0
     assert result.errors == ()
     assert len(result.batches) == 1
-    assert result.batches[0].source_name == "Japan FSA EDINET API v2"
+    assert result.batches[0].source_name == "Japan FSA EDINET filings"
