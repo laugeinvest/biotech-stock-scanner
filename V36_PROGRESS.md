@@ -59,7 +59,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**66 / 100**
+**67 / 100**
 
 ## Outstanding verification
 
@@ -102,3 +102,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 65. Verified filings.xbrl.org's documented public JSON:API contract for secondary ESEF discovery: /api/filings, /api/entities, bounded page[size] (maximum 1000), page[number], entity inclusion, country filters, and annual static JSON indexes with Last-Modified/If-Modified-Since support. The provider explicitly says the repository is incomplete, some countries (including Germany and Ireland) are missing, ingestion may lag, and the API may change or be withdrawn. This is a useful secondary index only—not an authoritative replacement for national OAMs and not complete EU coverage. Evidence: https://filings.xbrl.org/docs/api and https://filings.xbrl.org/docs/about (reviewed 2026-12-07); current runtime wiring in v36/global_sources.py and v36/regulator_adapters.py remains disabled for ESEF.
+
+
+67. Re-checked both V36 CI workflows on the exact listing-parser regression-test commit: “V36 Super Intelligence Tests” run 47714805996 and “V36 isolated engine tests” run 47714805979 both completed with conclusion SUCCESS. This validates commit 856f6ff12e34814868ea06c83175733f570eef4e; it does not validate later ledger-only commits. Evidence: GitHub Actions workflow-runs API, event=push, commit 856f6ff12e34814868ea06c83175733f570eef4e (checked 2026-12-07).
