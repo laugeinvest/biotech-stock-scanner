@@ -116,7 +116,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**74 / 100**
+**75 / 100**
 
 71. Re-verified the live official Companies House Public Data API contract against current specifications: `GET /search/companies` requires query parameter `q`, supports bounded `items_per_page` and offset `start_index`, and requires an API key; Basic authentication uses the key as username with an empty password. The official per-application limit is 600 requests per five-minute window and explicitly prohibits bypass attempts. This confirms the existing client’s endpoint/auth/pagination/rate-limit assumptions, but does not make the UK adapter operational: Companies House is an issuer/company identity source only, and no exchange listing is inferred. Evidence: https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference/search/search-companies; https://developer.company-information.service.gov.uk/authentication; https://developer-specs.company-information.service.gov.uk/guides/rateLimiting (reviewed 2026-12-07).
 
@@ -127,3 +127,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 74. Corrected the EDINET adapter/registry source-name contract after both Actions workflows exposed a runtime `FAILED` coverage result despite 800 other regression tests passing: the adapter and fixture now emit the registry's canonical `Japan FSA EDINET filings` name. Fix committed as `dc150f75ff6d77683c23710f15884476797222c6` and regression fixture update as `62d7ca7d0c46806940522662ee27068dc3d25e75`. The prior failing runs were `47912693701` and `47912693678`; no Actions run or status check was visible yet for the corrected head at ledger update time, so validation remains pending.
+
+
+75. Verified both V36 GitHub Actions workflows passed on the EDINET registry identity regression-fix code commit `62d7ca7d0c46806940522662ee27068dc3d25e75`: isolated engine run `47923783557` and Super Intelligence run `47923783333`, both completed with `success` on 2026-12-07. The later branch head `3241cada9266a2f53cc6d6aa0fe58ad6ea251eb9` is a ledger-only commit and has no separate push-triggered run; the passing CI evidence applies to the exact code commit above.
