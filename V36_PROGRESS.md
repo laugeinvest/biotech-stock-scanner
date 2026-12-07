@@ -59,7 +59,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**68 / 100**
+**69 / 100**
 
 ## Outstanding verification
 
@@ -108,3 +108,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 68. Audited ESEF runtime wiring after registration: the EU source exists only as a catalog entry; `configured_regulator_factories()` has no ESEF factory, runtime registry does not enable ESEF, and the registry test explicitly asserts no default connectors are enabled. Therefore the documented filings.xbrl.org index is not yet a running adapter. Evidence: branch files `v36/global_sources.py` blob 21ab2fb6dffdc9379988e2a05d80126534cb6a70, `v36/regulator_adapters.py` blob e3975a3c8387cb0a4817fefe36d9365b15b9a9cc, `tests/test_v36_global_sources.py` blob b0c237b398e3b2b88dda2c0afcc0aebb503595cf (inspected 2026-12-07).
+
+
+69. Re-verified the current filings.xbrl.org operating guidance against the provider's 22 October 2026 API update: for recurring full-index maintenance the provider recommends period-based static JSON indexes with Last-Modified conditional requests rather than aggressive repeated API pagination; it requests an identifying User-Agent (contact email or URL), and explicitly notes the index/API ingestion is incomplete/lagged. This changes the preferred future integration design to conditional index sync plus incremental reconciliation, while retaining national OAMs as authoritative and avoiding a false claim of complete EU coverage. No adapter enabled and no network client added because runtime contract/tests and user-specific contact identity are not yet configured. Evidence: https://lists.xbrl.org/mailman3/hyperkitty/list/fxo-users%40lists.xbrl.org/thread/DWZ47VFUHIXC6FUGPJAGMVLQWDJVKMWLT/; https://filings.xbrl.org/docs/about; https://filings.xbrl.org/docs/api#index-files (reviewed 2026-12-07).
