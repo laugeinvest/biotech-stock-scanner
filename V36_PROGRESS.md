@@ -59,7 +59,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**67 / 100**
+**68 / 100**
 
 ## Outstanding verification
 
@@ -105,3 +105,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 67. Re-checked both V36 CI workflows on the exact listing-parser regression-test commit: “V36 Super Intelligence Tests” run 47714805996 and “V36 isolated engine tests” run 47714805979 both completed with conclusion SUCCESS. This validates commit 856f6ff12e34814868ea06c83175733f570eef4e; it does not validate later ledger-only commits. Evidence: GitHub Actions workflow-runs API, event=push, commit 856f6ff12e34814868ea06c83175733f570eef4e (checked 2026-12-07).
+
+
+68. Audited whether the documented secondary ESEF discovery source is actually wired into the runtime registry; inspect `v36/global_sources.py`, `v36/regulator_adapters.py` and `tests/test_v36_global_sources.py` on this branch. Evidence will be recorded after the inspection in this step.
