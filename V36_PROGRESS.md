@@ -56,7 +56,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Cumulative completed steps
 
-**62 / 100**
+**64 / 100**
 
 ## Outstanding verification
 
@@ -91,3 +91,8 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 62. Verified JPX/TSE's official listed-company discovery options for independent EDINET listing validation: the Listed Company Search exposes security code, ISIN, market segment, industry and exchange fields, while JPX documents CSV export through its Company Search UI. JPX directs users needing API/SFTP-level access to separate data services; no anonymous public listing API contract or stable downloadable CSV URL is documented on the official pages reviewed. Therefore the CSV is a manual/UI download, not an enabled automated adapter; the JPX DataCube / J-Quants data products are the documented programmatic/commercial route to evaluate separately. Evidence: https://www.jpx.co.jp/english/listing/co-search/01.html; https://clientportal.jpx.co.jp/ClientPortalEN/s/recipe2024040504; https://www.jpx.co.jp/english/markets/data-catalog/index.html; https://www.jpx.co.jp/english/markets/other-data-services/j-quants-datacube/index.html (reviewed 2026-12-07).
 
+
+
+63. Verified the current J-Quants API v2 listed-issue master contract: GET https://api.jquants.com/v2/equities/master, required `x-api-key`, optional `code` and `date`, and documented response fields including five-character issue Code, English/Japanese company names, sector and TSE market segment. The API covers TSE-listed issues, not all Japanese exchanges; it does not supply ISIN/FIGI or listing/delisting dates. This is a genuine documented API suitable for independent TSE listing verification, but the code must remain a JPX security identifier rather than being mistaken for EDINET/JCN identity. Evidence: https://jpx-jquants.com/en/spec/eq-master (reviewed 2026-12-07).
+
+64. Verified the zero-cost J-Quants Free plan exposes the Listed Issue Master through API with a 12-week delay and a 5-requests/minute limit; registration and a runtime API key are still required. The service terms limit use to the registered user's own use and exclude commercial use or third-party distribution, and require disposal of data after subscription ends. Therefore it can be considered only for the user's own internal scanner under the accepted terms; no shared/public data redistribution or key sharing. No runtime credential was present, so no live smoke test was attempted. Evidence: https://jpx-jquants.com/en/spec/data-spec; https://jpx-jquants.com/en/spec/migration-v1-v2; https://jpx-jquants.com/en/termsofservice (reviewed 2026-12-07).
