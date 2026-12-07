@@ -52,9 +52,11 @@ This ledger counts completed, independently verifiable work only. A step is not 
 57. Audited the existing ESEF normalization contract: parsed Inline XBRL facts retain source URL, retrieval time, contexts, units and raw/numeric values, while issuer-specific concepts are explicitly not semantically mapped. This is a parser/normalizer, not a discovery or issuer-listing adapter. Evidence: `v36/esef.py` and `tests/test_v36_esef.py` at branch head `a0af05baa66cea21440508723f4dd1658dfe35e6`, reviewed 2026-12-06.
 58. Re-verified runtime registry wiring: only SEC, EDINET and DART factories are currently supplied by `configured_regulator_factories()`; the ESEF, Danish OAM, ASX, SEDAR+ and UK catalog entries remain disabled without injected adapters. This confirms no accidental market-coverage claim from catalog presence. Evidence: `v36/regulator_adapters.py`, `v36/global_sources.py`, `v36/source_registry.py` and `tests/test_v36_global_sources.py` at branch head `a0af05baa66cea21440508723f4dd1658dfe35e6`, reviewed 2026-12-06.
 
+61. Verified the European Securities and Markets Authority's own ESEF Toolkit README identifies filings.xbrl.org as its underlying filing metadata source, but explicitly warns that the index is best-efforts and not complete; it directs users to national OAMs for authoritative original filings. The index documentation states no current use restrictions, so it may be evaluated only as a secondary discovery aid, never as complete official EU coverage. Evidence: https://github.com/European-Securities-Markets-Authority/esef_toolkit/blob/main/README.md and https://filings.xbrl.org/docs/about (reviewed 2026-12-07).
+
 ## Cumulative completed steps
 
-**60 / 100**
+**61 / 100**
 
 ## Outstanding verification
 
