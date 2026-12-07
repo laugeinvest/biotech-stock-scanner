@@ -116,6 +116,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**70 / 100**
+**71 / 100**
 
 71. Re-verified the live official Companies House Public Data API contract against current specifications: `GET /search/companies` requires query parameter `q`, supports bounded `items_per_page` and offset `start_index`, and requires an API key; Basic authentication uses the key as username with an empty password. The official per-application limit is 600 requests per five-minute window and explicitly prohibits bypass attempts. This confirms the existing client’s endpoint/auth/pagination/rate-limit assumptions, but does not make the UK adapter operational: Companies House is an issuer/company identity source only, and no exchange listing is inferred. Evidence: https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference/search/search-companies; https://developer.company-information.service.gov.uk/authentication; https://developer-specs.company-information.service.gov.uk/guides/rateLimiting (reviewed 2026-12-07).
