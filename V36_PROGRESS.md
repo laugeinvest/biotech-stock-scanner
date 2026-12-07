@@ -57,11 +57,9 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 66. Audited the ESEF metric resolver against its candidate contract: latest-period selection refuses mixed periods, mixed/missing units and conflicting values; currency metrics require an uppercase three-letter ISO 4217 unit. Even a unique value is emitted only as CANDIDATE with an explicit warning to verify dimensions, consolidated scope, taxonomy and filing context. This is a conservative resolution layer, not issuer discovery or a verified financial fact. Evidence: v36/esef_resolution.py and v36/esef_metrics.py at branch head f6ea623c078ea02111ea90a7ef672e99dac3f506; source URL https://github.com/laugeinvest/biotech-stock-scanner/blob/v36-super-intelligence/v36/esef_resolution.py (reviewed 2026-12-07).
 
-70. Re-verified the FCA National Storage Mechanism after its October 2026 interface refresh: the current official FCA page (updated 23 October 2026) describes free browser search, document viewing/download and CSV export, but explicitly presents machine-readable bulk API access as a future capability under FCA MIRA. The new CSV export is a user-interface export, not evidence of a supported automated API; NSM remains a disclosure-document source and must not be conflated with an official issuer/listing master. Evidence: https://www.fca.org.uk/markets/primary-markets/regulatory-disclosures/national-storage-mechanism (reviewed 2026-12-07).
-
 ## Cumulative completed steps
 
-**70 / 100**
+**69 / 100**
 
 ## Outstanding verification
 
@@ -113,3 +111,9 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 69. Re-verified the current filings.xbrl.org operating guidance against the provider's 22 October 2026 API update: for recurring full-index maintenance the provider recommends period-based static JSON indexes with Last-Modified conditional requests rather than aggressive repeated API pagination; it requests an identifying User-Agent (contact email or URL), and explicitly notes the index/API ingestion is incomplete/lagged. This changes the preferred future integration design to conditional index sync plus incremental reconciliation, while retaining national OAMs as authoritative and avoiding a false claim of complete EU coverage. No adapter enabled and no network client added because runtime contract/tests and user-specific contact identity are not yet configured. Evidence: https://lists.xbrl.org/mailman3/hyperkitty/list/fxo-users%40lists.xbrl.org/thread/DWZ47VFUHIXC6FUGPJAGMVLQWDJVKMWLT/; https://filings.xbrl.org/docs/about; https://filings.xbrl.org/docs/api#index-files (reviewed 2026-12-07).
+
+70. Re-verified the FCA National Storage Mechanism after its October 2026 interface refresh: the current official FCA page (updated 23 October 2026) describes free browser search, document viewing/download and CSV export, but explicitly presents machine-readable bulk API access as a future capability under FCA MIRA. The new CSV export is a user-interface export, not evidence of a supported automated API; NSM remains a disclosure-document source and must not be conflated with an official issuer/listing master. Evidence: https://www.fca.org.uk/markets/primary-markets/regulatory-disclosures/national-storage-mechanism (reviewed 2026-12-07).
+
+## Current cumulative completed steps
+
+**70 / 100**
