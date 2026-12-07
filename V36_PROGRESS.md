@@ -116,7 +116,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**73 / 100**
+**74 / 100**
 
 71. Re-verified the live official Companies House Public Data API contract against current specifications: `GET /search/companies` requires query parameter `q`, supports bounded `items_per_page` and offset `start_index`, and requires an API key; Basic authentication uses the key as username with an empty password. The official per-application limit is 600 requests per five-minute window and explicitly prohibits bypass attempts. This confirms the existing client’s endpoint/auth/pagination/rate-limit assumptions, but does not make the UK adapter operational: Companies House is an issuer/company identity source only, and no exchange listing is inferred. Evidence: https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference/search/search-companies; https://developer.company-information.service.gov.uk/authentication; https://developer-specs.company-information.service.gov.uk/guides/rateLimiting (reviewed 2026-12-07).
 
@@ -124,3 +124,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 72. Audited the EDINET-to-global-registry vertical path and its fixture contract: `EdinetDailyAdapter` is covered as a wrapper and runtime factory, but it is enabled only when an EDINET API key is injected; the common runner additionally requires exact source-name and official-host agreement. The existing tests do not yet exercise the complete configured-registry → runner → persisted coverage path for EDINET. This identifies the next concrete integration-test target without claiming live market coverage. Evidence: `tests/test_v36_regulator_adapters.py`, `v36/regulator_adapters.py`, `v36/global_sources.py`, `v36/source_runner.py` at V36 head `443dc1159b26b96aa7ca41ab9c447eeb63d479ce` (reviewed 2026-12-07).
 
 73. Added an end-to-end fixture regression that builds the runtime global registry with an injected EDINET credential, executes the configured EDINET adapter through the common source runner, and asserts Japan coverage/provenance state and error isolation. Test code committed at `5eb7fe88218ea168d388369c87146183ada63d44`; GitHub Actions runs `47912693701` and `47912693678` were queued against that exact commit at verification time, so test success is pending and no live EDINET API call was made.
+
+
+74. Corrected the EDINET adapter/registry source-name contract after both Actions workflows exposed a runtime `FAILED` coverage result despite 800 other regression tests passing: the adapter and fixture now emit the registry's canonical `Japan FSA EDINET filings` name. Fix committed as `dc150f75ff6d77683c23710f15884476797222c6` and regression fixture update as `62d7ca7d0c46806940522662ee27068dc3d25e75`. The prior failing runs were `47912693701` and `47912693678`; no Actions run or status check was visible yet for the corrected head at ledger update time, so validation remains pending.
