@@ -54,9 +54,12 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 61. Verified the European Securities and Markets Authority's own ESEF Toolkit README identifies filings.xbrl.org as its underlying filing metadata source, but explicitly warns that the index is best-efforts and not complete; it directs users to national OAMs for authoritative original filings. The index documentation states no current use restrictions, so it may be evaluated only as a secondary discovery aid, never as complete official EU coverage. Evidence: https://github.com/European-Securities-Markets-Authority/esef_toolkit/blob/main/README.md and https://filings.xbrl.org/docs/about (reviewed 2026-12-07).
 
+
+66. Audited the ESEF metric resolver against its candidate contract: latest-period selection refuses mixed periods, mixed/missing units and conflicting values; currency metrics require an uppercase three-letter ISO 4217 unit. Even a unique value is emitted only as CANDIDATE with an explicit warning to verify dimensions, consolidated scope, taxonomy and filing context. This is a conservative resolution layer, not issuer discovery or a verified financial fact. Evidence: v36/esef_resolution.py and v36/esef_metrics.py at branch head f6ea623c078ea02111ea90a7ef672e99dac3f506; source URL https://github.com/laugeinvest/biotech-stock-scanner/blob/v36-super-intelligence/v36/esef_resolution.py (reviewed 2026-12-07).
+
 ## Cumulative completed steps
 
-**65 / 100**
+**66 / 100**
 
 ## Outstanding verification
 
