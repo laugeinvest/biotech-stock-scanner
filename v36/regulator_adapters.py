@@ -6,7 +6,7 @@ from .dart import DartClient
 from .edinet import EdinetClient
 
 class EdinetDailyAdapter:
-    source_name="Japan FSA EDINET API v2"
+    source_name="Japan FSA EDINET filings"
     market="JP"
     def __init__(self,client: EdinetClient,filing_date: date | None=None):
         self.client=client
