@@ -98,3 +98,11 @@ def test_danish_oam_public_api_is_catalogued_but_not_enabled_without_adapter():
     assert source.official_source_url == "https://api.finanstilsynet.dk/ESAP_PublicAPI/v1"
     assert source.enabled is False
     assert source.adapter_factory is None
+
+
+def test_runtime_registry_can_enable_companies_house_identity_without_claiming_listing():
+    from v36.global_sources import build_runtime_global_registry
+    registry = build_runtime_global_registry(
+        companies_house_api_key="runtime-key", companies_house_query="biotech")
+    assert [item.source_id for item in registry.enabled()] == ["uk-companies-house"]
+    assert registry.get("uk-companies-house").market == "GB"
