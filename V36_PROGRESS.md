@@ -188,8 +188,9 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 91. Re-checked the official FCA FIRDS machine-to-machine download contract. The FCA spec explicitly distinguishes the rate-limited search/index API from the individual file-download service, and shows each `download_link` as a fully qualified URL; the response example nests the fields under `hits.hits[]._source`. The future downloader should therefore validate every returned URL against the documented FCA artefact host and HTTPS before fetching, apply its own finite timeout/byte cap to the ZIP stream, and not assume index rate limits or index pagination automatically govern the separate file service. Historical examples can contain legacy ESMA HTTP links, which must not be accepted as UK FCA artefact URLs. Evidence: FCA official technical specification §§1.1, 3.5 and 3.7, https://www.fca.org.uk/publication/systems-information/fca-firds-tech-spec_0.pdf#page=12; FCA current instrument reference page https://www.fca.org.uk/markets/transaction-reporting/instrument-reference-data (reviewed 2026-12-08).
 
+
+92. Independently re-checked the official FCA FIRDS machine-interface example and separated the documented index host from the artefact host: the index is queried at api.data.fca.org.uk, while the returned ZIP example uses https://data.fca.org.uk/artefacts/FIRDS/… . The technical specification explicitly says the individual file links are served separately from the rate-limited index/UI. This supports a strict downloader policy: accept only HTTPS URLs on data.fca.org.uk under /artefacts/FIRDS/, reject redirects to other hosts, and enforce independent byte/time limits; do not treat the index's pagination or throttling as download safeguards. Evidence: FCA official technical specification §§1.1 and 3.7, https://www.fca.org.uk/publication/systems-information/fca-firds-tech-spec_0.pdf#page=12 and #page=4 (reviewed 2026-12-09; corroborated by the official response example).
+
 ## Current cumulative completed steps
 
-**91 / 100**
-
-
+**92 / 100**
