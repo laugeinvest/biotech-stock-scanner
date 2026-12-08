@@ -141,6 +141,10 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 79. Tightened the ASIC access finding against the current official API page: although ASIC supports automated access for its separate regulatory-updates JSON feed, this is not a companies-register API. For company-register APIs, ASIC currently states it is not accepting new Digital Service Provider applications and expects applications to reopen in 2027 under RegistryConnect. Thus the earlier ASIC API finding must not be interpreted as presently obtainable general company-register access for a new scanner. The weekly data.gov.au CSV/XLSX remains a distinct downloadable dataset route; before automation, its exact dataset, update metadata and reuse licence must be checked separately. No ASX listing status can be inferred from ASIC company identity. Evidence: https://www.asic.gov.au/online-services/information-for-intermediaries/application-programming-interfaces-apis (retrieved 2026-12-08); https://www.asic.gov.au/about-asic/dealing-with-asic/asics-digital-transformation/registryconnect-stabilising-and-uplifting-asic-business-registers (retrieved 2026-12-08).
 
+
+
+80. Re-verified ASX's current Company Directory and legal terms. The directory exposes an “All ASX Listed Companies .csv” download in its browser UI, but ASX terms prohibit spiders, screen scrapers, robots or similar processes from accessing, monitoring, downloading or copying site content unless expressly permitted by the terms or ASX's prior written consent. The CSV link therefore proves a manual download option, not automated ingestion permission. ASX separately offers licensed market/reference-data products and vendor delivery routes; a future automated listing adapter must use a licensed product or obtain written permission. No scraper or adapter was added. Evidence: https://www.asx.com.au/markets/trade-our-cash-market/directory; https://www.asx.com.au/legals/terms-of-use (reviewed 2026-12-08).
+
 ## Current cumulative completed steps
 
-**79 / 100**
+**80 / 100**
