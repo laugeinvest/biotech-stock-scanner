@@ -182,4 +182,9 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**89 / 100**
+90. Audited the existing transport implementations before designing FCA FIRDS ingestion. Companies House and EDINET clients enforce finite timeouts and bounded response reads; DART also caps archive bytes. In contrast, the SEC-specific `sec_get_json` currently calls an unbounded `response.read()` and is hard-restricted to sec.gov hosts, so it must not be reused as a generic FIRDS transport or treated as satisfying the shared bounded-ingestion requirement. Reuse should target the bounded-client patterns, not the SEC-only helper. This is a source-code audit; no adapter or runtime coverage is claimed. Evidence: `v36/sec_http.py` blob `8a4d4558eaaebcc0a04b3fb315c220774d14e8f7`; `v36/companies_house.py`; `v36/edinet.py`; `v36/dart.py` at V36 head `0d5d2cbf092e8214ee43f100369eb0d45257ff76`.
+
+## Current cumulative completed steps
+
+**90 / 100**
+
