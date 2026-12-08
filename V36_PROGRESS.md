@@ -186,5 +186,10 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**90 / 100**
+91. Re-checked the official FCA FIRDS machine-to-machine download contract. The FCA spec explicitly distinguishes the rate-limited search/index API from the individual file-download service, and shows each `download_link` as a fully qualified URL; the response example nests the fields under `hits.hits[]._source`. The future downloader should therefore validate every returned URL against the documented FCA artefact host and HTTPS before fetching, apply its own finite timeout/byte cap to the ZIP stream, and not assume index rate limits or index pagination automatically govern the separate file service. Historical examples can contain legacy ESMA HTTP links, which must not be accepted as UK FCA artefact URLs. Evidence: FCA official technical specification §§1.1, 3.5 and 3.7, https://www.fca.org.uk/publication/systems-information/fca-firds-tech-spec_0.pdf#page=12; FCA current instrument reference page https://www.fca.org.uk/markets/transaction-reporting/instrument-reference-data (reviewed 2026-12-08).
+
+## Current cumulative completed steps
+
+**91 / 100**
+
 
