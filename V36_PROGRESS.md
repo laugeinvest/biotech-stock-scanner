@@ -116,7 +116,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**75 / 100**
+**76 / 100**
 
 71. Re-verified the live official Companies House Public Data API contract against current specifications: `GET /search/companies` requires query parameter `q`, supports bounded `items_per_page` and offset `start_index`, and requires an API key; Basic authentication uses the key as username with an empty password. The official per-application limit is 600 requests per five-minute window and explicitly prohibits bypass attempts. This confirms the existing client’s endpoint/auth/pagination/rate-limit assumptions, but does not make the UK adapter operational: Companies House is an issuer/company identity source only, and no exchange listing is inferred. Evidence: https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference/search/search-companies; https://developer.company-information.service.gov.uk/authentication; https://developer-specs.company-information.service.gov.uk/guides/rateLimiting (reviewed 2026-12-07).
 
@@ -130,3 +130,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 75. Verified both V36 GitHub Actions workflows passed on the EDINET registry identity regression-fix code commit `62d7ca7d0c46806940522662ee27068dc3d25e75`: isolated engine run `47923783557` and Super Intelligence run `47923783333`, both completed with `success` on 2026-12-07. The later branch head `3241cada9266a2f53cc6d6aa0fe58ad6ea251eb9` is a ledger-only commit and has no separate push-triggered run; the passing CI evidence applies to the exact code commit above.
+
+
+76. Re-verified the official J-Quants v2 Listed Issue Master contract and its limits against current JPXI documentation. The endpoint is `GET /v2/equities/master` with mandatory `x-api-key`; it identifies TSE issues with a five-character issue Code and market segment, but does not provide ISIN/FIGI, listing/delisting dates, delisted-issue lists, or corporate-action/name-successor history. It is therefore suitable only as a separate TSE listing-evidence input paired with EDINET/JCN issuer identity—not as an all-Japan exchange master or a complete historical security master. The current docs describe a single `data` result for the master, so no pagination contract was assumed. The Free plan is 12 weeks delayed and capped at 5 requests/minute; registration/key required. Terms restrict data to the registered user's own use and exclude commercial use or third-party distribution, so this cannot support a public/shared scanner without a separately licensed arrangement. Evidence: https://jpx-jquants.com/en/spec/eq-master; https://jpx-jquants.com/en/spec/data-spec; https://jpx-jquants.com/en/spec/migration-v1-v2; https://jpx-jquants.com/en/termsofservice (reviewed 2026-12-08).
