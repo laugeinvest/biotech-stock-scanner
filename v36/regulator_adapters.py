@@ -28,8 +28,16 @@ class CompaniesHouseIdentityAdapter:
             )
             for item in candidates
         )
+        # Preserve the source client's observation time. The common runner may
+        # execute with an injected/frozen clock; using wall-clock time here can
+        # incorrectly make an otherwise valid batch appear to come from the future.
+        retrieved_at = candidates[0].retrieved_at if candidates else datetime.now(timezone.utc)
+        if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
+            raise ValueError("Companies House candidate retrieval time must be timezone-aware")
+        if any(item.retrieved_at != retrieved_at for item in candidates):
+            raise ValueError("Companies House candidates must share one retrieval timestamp")
         return AdapterBatch(
-            self.source_name, self.market, datetime.now(timezone.utc),
+            self.source_name, self.market, retrieved_at,
             "https://api.company-information.service.gov.uk/search/companies",
             issuers, warnings=("Company-register identity only; exchange listing is not verified.",),
             discovered_records=len(candidates),
