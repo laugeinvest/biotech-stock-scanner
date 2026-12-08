@@ -3,7 +3,7 @@ from v36.global_sources import build_default_global_registry
 
 def test_default_registry_exposes_global_source_catalog_but_does_not_claim_connectors():
     registry=build_default_global_registry()
-    assert len(registry.all())==10
+    assert len(registry.all())==11
     assert {item.source_id for item in registry.all()} >= {
         "sec-edgar","asx-directory","sedar-plus","uk-fca-rns",
         "esef-eu","dk-oam-public-api","edinet-jp","dart-kr","hkexnews","clinicaltrials-global"
