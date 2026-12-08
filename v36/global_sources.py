@@ -11,6 +11,7 @@ _SOURCE_CATALOG=(
     ("sec-edgar","SEC EDGAR company_tickers_exchange","US","https://www.sec.gov/edgar"),
     ("asx-directory","Australian Securities Exchange listed companies","AU","https://www.asx.com.au"),
     ("sedar-plus","Canadian SEDAR+ issuer filings","CA","https://www.sedarplus.ca"),
+    ("uk-companies-house","UK Companies House company identity","GB","https://api.company-information.service.gov.uk"),
     ("uk-fca-rns","United Kingdom FCA and issuer announcements","GB","https://www.fca.org.uk/markets/primary-markets"),
     ("esef-eu","European Single Electronic Format filings","EU","https://www.esma.europa.eu"),
     ("dk-oam-public-api","Danish FSA OAM public read API","DK","https://api.finanstilsynet.dk/ESAP_PublicAPI/v1"),
@@ -58,9 +59,13 @@ def build_default_global_registry(adapter_factories: dict | None=None,
 
 def build_runtime_global_registry(edinet_api_key: str | None=None,
                                  dart_api_key: str | None=None,
+                                 companies_house_api_key: str | None=None,
+                                 companies_house_query: str | None=None,
                                  edinet_filing_date=None,
                                  sec_user_agent: str | None=None) -> SourceRegistry:
     """Build source inventory with only credential-configured regulator adapters enabled."""
     from .regulator_adapters import configured_regulator_factories
-    factories=configured_regulator_factories(edinet_api_key,dart_api_key,edinet_filing_date,sec_user_agent)
+    factories=configured_regulator_factories(edinet_api_key=edinet_api_key,dart_api_key=dart_api_key,
+        companies_house_api_key=companies_house_api_key,companies_house_query=companies_house_query,
+        edinet_filing_date=edinet_filing_date,sec_user_agent=sec_user_agent)
     return build_default_global_registry(factories)
