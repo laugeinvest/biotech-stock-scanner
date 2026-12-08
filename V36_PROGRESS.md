@@ -150,4 +150,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**81 / 100**
+**82 / 100**
+
+
+82. Verified the Companies House observation-time regression fix on the exact active V36 branch head `1f33fd05238be8541a72e8832f5edcf0cbb86b72`: the test now asserts the source runner preserves the adapter's fixed UTC `retrieved_at` value, preventing wall-clock drift from turning a valid result into a future-observation failure. Both required GitHub Actions workflows completed successfully on this exact SHA: V36 Super Intelligence Tests run `48023920827` and V36 isolated engine tests run `48023920670`. No live Companies House request was made because no runtime API key was available; UK listing is still not established by Companies House identity data. Evidence: commit `1f33fd05238be8541a72e8832f5edcf0cbb86b72`, test `tests/test_v36_regulator_adapters.py`, Actions runs above (checked 2026-12-08).
