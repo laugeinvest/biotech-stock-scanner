@@ -120,7 +120,7 @@ def test_companies_house_runtime_registry_reaches_common_runner_and_coverage(mon
     assert uk.source_name == "UK Companies House company identity"
     assert uk.state == "PARTIAL"
     assert uk.discovered_records == 1
-    assert uk.accepted_records == 1
+    assert uk.accepted_issuers == 1
     assert result.errors == ()
     assert len(result.batches) == 1
     assert result.batches[0].issuers[0].issuer_id == "gb-companies-house-SC123456"
