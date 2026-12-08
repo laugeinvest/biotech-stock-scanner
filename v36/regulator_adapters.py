@@ -3,7 +3,38 @@ from __future__ import annotations
 from datetime import date,datetime,timezone
 from .adapters import AdapterBatch
 from .dart import DartClient
+from .companies_house import CompaniesHouseClient
+from .issuers import Issuer
 from .edinet import EdinetClient
+
+class CompaniesHouseIdentityAdapter:
+    """UK corporate-register identity candidates; never asserts an exchange listing."""
+    source_name = "UK Companies House company identity"
+    market = "GB"
+
+    def __init__(self, client: CompaniesHouseClient, query: str):
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("Companies House query is required")
+        self.client = client
+        self.query = query.strip()
+
+    def fetch_issuers(self) -> AdapterBatch:
+        candidates = self.client.search_companies(self.query)
+        issuers = tuple(
+            Issuer(
+                issuer_id=f"gb-companies-house-{item.company_number}",
+                legal_name=item.title,
+                domicile="GB",
+            )
+            for item in candidates
+        )
+        return AdapterBatch(
+            self.source_name, self.market, datetime.now(timezone.utc),
+            "https://api.company-information.service.gov.uk/search/companies",
+            issuers, warnings=("Company-register identity only; exchange listing is not verified.",),
+            discovered_records=len(candidates),
+        )
+
 
 class EdinetDailyAdapter:
     source_name="Japan FSA EDINET filings"
@@ -26,6 +57,8 @@ class DartDirectoryAdapter:
 
 def configured_regulator_factories(edinet_api_key: str | None=None,
                                    dart_api_key: str | None=None,
+                                   companies_house_api_key: str | None=None,
+                                   companies_house_query: str | None=None,
                                    edinet_filing_date: date | None=None,
                                    sec_user_agent: str | None=None) -> dict:
     """Return zero-argument adapter factories only for credentials supplied at runtime."""
@@ -33,6 +66,11 @@ def configured_regulator_factories(edinet_api_key: str | None=None,
     if isinstance(sec_user_agent,str) and sec_user_agent.strip():
         from .sec_edgar import SecEdgarAdapter
         factories["sec-edgar"]=lambda: SecEdgarAdapter(user_agent=sec_user_agent)
+    if isinstance(companies_house_api_key, str) and companies_house_api_key.strip():
+        if not isinstance(companies_house_query, str) or not companies_house_query.strip():
+            raise ValueError("Companies House query is required when its API key is configured")
+        factories["uk-companies-house"] = lambda: CompaniesHouseIdentityAdapter(
+            CompaniesHouseClient(companies_house_api_key), companies_house_query)
     if isinstance(edinet_api_key,str) and edinet_api_key.strip():
         factories["edinet-jp"]=lambda: EdinetDailyAdapter(
             EdinetClient(edinet_api_key),edinet_filing_date)
