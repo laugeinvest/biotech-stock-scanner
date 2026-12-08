@@ -126,6 +126,7 @@ def test_companies_house_runtime_registry_reaches_common_runner_and_coverage(mon
     assert result.batches[0].issuers[0].issuer_id == "gb-companies-house-SC123456"
     assert result.batches[0].issuers[0].listings == ()
     assert "exchange listing is not verified" in result.batches[0].warnings[0]
+    assert result.batches[0].retrieved_at == datetime(2026, 12, 8, tzinfo=timezone.utc)
 
 def test_companies_house_requires_runtime_query_and_enables_only_uk_identity():
     from v36.regulator_adapters import configured_regulator_factories
