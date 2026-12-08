@@ -145,6 +145,9 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 80. Re-verified ASX's current Company Directory and legal terms. The directory exposes an “All ASX Listed Companies .csv” download in its browser UI, but ASX terms prohibit spiders, screen scrapers, robots or similar processes from accessing, monitoring, downloading or copying site content unless expressly permitted by the terms or ASX's prior written consent. The CSV link therefore proves a manual download option, not automated ingestion permission. ASX separately offers licensed market/reference-data products and vendor delivery routes; a future automated listing adapter must use a licensed product or obtain written permission. No scraper or adapter was added. Evidence: https://www.asx.com.au/markets/trade-our-cash-market/directory; https://www.asx.com.au/legals/terms-of-use (reviewed 2026-12-08).
 
+
+81. Verified both V36 GitHub Actions workflows on the exact current V36 code head after the Companies House runtime wiring and registry-catalog test update: “V36 Super Intelligence Tests” run 47985611861 and “V36 isolated engine tests” run 47985611857 both completed with conclusion SUCCESS on commit ce56bbc899a56bdd67f0296d672a85313e3baf7d. This validates the current branch code state, including the UK identity-source wiring and catalog assertion; it does not establish a live Companies House API smoke test because no runtime key was supplied. Evidence: GitHub Actions runs for exact head SHA ce56bbc899a56bdd67f0296d672a85313e3baf7d, checked 2026-12-08.
+
 ## Current cumulative completed steps
 
-**80 / 100**
+**81 / 100**
