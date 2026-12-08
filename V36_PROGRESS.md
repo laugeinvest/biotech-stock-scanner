@@ -164,6 +164,9 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 85. Verified that the current FCA FIRDS technical specification includes a separate weekly cancellations file in addition to weekly full and daily delta files. The current schema table identifies full records as `auth.017.001.02_ESMAUG_FULINS_1.1.0.xsd`, delta records as `auth.036.001.03_ESMAUG_DLTINS_1.2.0.xsd`, and cancellations as `auth.102.001.01_ESMAUG_CANINS_1.2.0.xsd`, with shared `head.003.001.01` envelope and `head.001.001.01` business header. This adds a distinct cancellation/tombstone ingestion path to the future adapter contract; a full+delta-only implementation would retain cancelled instruments incorrectly. Evidence: FCA technical specification https://www.fca.org.uk/publication/systems-information/fca-firds-tech-spec_0.pdf#page=6; ESMA schema reference https://www.esma.europa.eu/document/firds-reference-data-xml-schema-v120 and ESMA MiFIR schema index https://www.esma.europa.eu/data-reporting/mifir-reporting (reviewed 2026-12-08).
 
+
+86. Reconciled FCA and ESMA FIRDS publication schedules instead of applying the ESMA schedule to the UK feed: the current FCA technical specification says its UK full file and cancellations file are weekly (Saturday by 09:00 UTC), while its delta file is daily (by 09:00 UTC). ESMA's separate public-feed instructions specify weekly full files but daily delta and cancellations files. The cancellation message/schema is shared, but cadence is jurisdiction/feed-specific; the UK adapter must not schedule FCA cancellations daily based on ESMA documentation. This also confirms the FCA cancellation stream is a weekly tombstone source to reconcile with deltas. Evidence: FCA specification https://www.fca.org.uk/publication/systems-information/fca-firds-tech-spec_0.pdf#page=6 (reviewed 2026-12-08); ESMA instructions https://www.esma.europa.eu/sites/default/files/library/esma65-8-5014_firds_-_instructions_for_download_of_full_and_delta_reference_files.pdf#page=7 (reviewed 2026-12-08).
+
 ## Current cumulative completed steps
 
-**85 / 100**
+**86 / 100**
