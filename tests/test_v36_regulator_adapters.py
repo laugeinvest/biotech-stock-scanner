@@ -1,4 +1,5 @@
 from datetime import date,datetime,timezone
+import pytest
 from v36.adapters import AdapterBatch
 from v36.regulator_adapters import EdinetDailyAdapter,DartDirectoryAdapter
 
@@ -64,3 +65,35 @@ def test_edinet_runtime_registry_reaches_common_runner_and_coverage(monkeypatch)
     assert result.errors == ()
     assert len(result.batches) == 1
     assert result.batches[0].source_name == "Japan FSA EDINET filings"
+
+
+def test_companies_house_identity_adapter_never_invents_listing():
+    from v36.regulator_adapters import CompaniesHouseIdentityAdapter
+    from v36.companies_house import CompaniesHouseCandidate
+
+    class FakeClient:
+        def search_companies(self, query):
+            assert query == "biotech"
+            return (CompaniesHouseCandidate(
+                "SC123456", "Example Therapeutics Ltd", "active", "ltd",
+                "https://api.company-information.service.gov.uk/company/SC123456",
+                "https://api.company-information.service.gov.uk/search/companies?q=biotech",
+                datetime(2026, 12, 8, tzinfo=timezone.utc),
+            ),)
+
+    batch = CompaniesHouseIdentityAdapter(FakeClient(), "biotech").fetch_issuers()
+    assert batch.market == "GB"
+    assert batch.issuers[0].issuer_id == "gb-companies-house-SC123456"
+    assert batch.issuers[0].listings == ()
+    assert "listing is not verified" in batch.warnings[0]
+    assert batch.source_url == "https://api.company-information.service.gov.uk/search/companies"
+
+
+def test_companies_house_requires_runtime_query_and_enables_only_uk_identity():
+    from v36.regulator_adapters import configured_regulator_factories
+    with pytest.raises(ValueError, match="query"):
+        configured_regulator_factories(companies_house_api_key="runtime-key")
+    factories = configured_regulator_factories(
+        companies_house_api_key="runtime-key", companies_house_query="biotech")
+    assert set(factories) == {"uk-companies-house"}
+    assert factories["uk-companies-house"]().market == "GB"
