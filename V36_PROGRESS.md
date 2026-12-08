@@ -58,7 +58,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 66. Audited the ESEF metric resolver against its candidate contract: latest-period selection refuses mixed periods, mixed/missing units and conflicting values; currency metrics require an uppercase three-letter ISO 4217 unit. Even a unique value is emitted only as CANDIDATE with an explicit warning to verify dimensions, consolidated scope, taxonomy and filing context. This is a conservative resolution layer, not issuer discovery or a verified financial fact. Evidence: v36/esef_resolution.py and v36/esef_metrics.py at branch head f6ea623c078ea02111ea90a7ef672e99dac3f506; source URL https://github.com/laugeinvest/biotech-stock-scanner/blob/v36-super-intelligence/v36/esef_resolution.py (reviewed 2026-12-07).
 
 ## Cumulative completed steps
-
 **69 / 100**
 
 ## Outstanding verification
@@ -117,7 +116,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 ## Current cumulative completed steps
 
 **79 / 100**
-
 71. Re-verified the live official Companies House Public Data API contract against current specifications: `GET /search/companies` requires query parameter `q`, supports bounded `items_per_page` and offset `start_index`, and requires an API key; Basic authentication uses the key as username with an empty password. The official per-application limit is 600 requests per five-minute window and explicitly prohibits bypass attempts. This confirms the existing client’s endpoint/auth/pagination/rate-limit assumptions, but does not make the UK adapter operational: Companies House is an issuer/company identity source only, and no exchange listing is inferred. Evidence: https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference/search/search-companies; https://developer.company-information.service.gov.uk/authentication; https://developer-specs.company-information.service.gov.uk/guides/rateLimiting (reviewed 2026-12-07).
 
 
@@ -179,3 +177,9 @@ This ledger counts completed, independently verifiable work only. A step is not 
 ## Current cumulative completed steps
 
 **88 / 100**
+
+89. Cross-checked the official FCA FIRDS publication schedule and message schema against ESMA's public-feed instructions and the official MiFIR schema index. Confirmed the UK FCA feed publishes weekly FULINS and weekly cancellation data, with daily DLTINS; ESMA's public feed instead publishes weekly FULINS and daily DLTINS plus daily cancellations. The FCA payload contract must therefore model jurisdiction-specific cadence separately even where ISO 20022 message families overlap. Confirmed ESMA's schema index identifies the 2019/2020 reference-data schema changes and the cancellation message family; do not infer UK feed filenames or cadence from ESMA's feed. This is source-contract verification only; no adapter or runtime coverage is claimed. Evidence: FCA instructions https://www.fca.org.uk/publication/systems-information/fca-firds-tech-spec_0.pdf#page=6; ESMA download instructions https://www.esma.europa.eu/sites/default/files/library/esma65-8-5014_firds_-_instructions_for_download_of_full_and_delta_reference_files.pdf#page=7; ESMA MiFIR schema index https://www.esma.europa.eu/data-reporting/mifir-reporting (reviewed 2026-12-08).
+
+## Current cumulative completed steps
+
+**89 / 100**
