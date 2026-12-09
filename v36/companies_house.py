@@ -14,10 +14,17 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API_ROOT = "https://api.company-information.service.gov.uk"
 SEARCH_PATH = "/search/companies"
+
+
+class _RejectRedirects(HTTPRedirectHandler):
+    """Do not forward Companies House API credentials across redirects."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 @dataclass(frozen=True)
@@ -61,7 +68,9 @@ class CompaniesHouseClient:
         self._authorization = "Basic " + base64.b64encode((api_key.strip() + ":").encode()).decode("ascii")
         self.timeout, self.max_pages, self.page_size = float(timeout), max_pages, page_size
         self.max_response_bytes, self.retry_attempts = max_response_bytes, retry_attempts
-        self.retry_max_seconds, self.opener, self.sleep = float(retry_max_seconds), opener or urlopen, sleep
+        self.retry_max_seconds = float(retry_max_seconds)
+        self.opener = opener or build_opener(_RejectRedirects()).open
+        self.sleep = sleep
 
     def _retry_delay(self, error: HTTPError, attempt: int) -> float:
         raw = error.headers.get("Retry-After") if error.headers else None
