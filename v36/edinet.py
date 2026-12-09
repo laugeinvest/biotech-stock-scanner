@@ -13,6 +13,7 @@ import threading
 import math
 import re
 from urllib.parse import urlparse
+from urllib.request import HTTPRedirectHandler
 
 _EDINET_LOCK=threading.Lock()
 _EDINET_LAST_REQUEST=0.0
@@ -20,7 +21,7 @@ _EDINET_LAST_REQUEST=0.0
 EDINET_DOCUMENTS_URL = "https://api.edinet-fsa.go.jp/api/v2/documents.json"
 
 
-class _RejectEdinetRedirects(__import__("urllib.request", fromlist=["HTTPRedirectHandler"]).HTTPRedirectHandler):
+class _RejectEdinetRedirects(HTTPRedirectHandler):
     """Never forward an EDINET Subscription-Key through an HTTP redirect."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
