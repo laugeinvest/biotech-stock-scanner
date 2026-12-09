@@ -106,6 +106,19 @@ def test_permanent_http_error_is_not_retried():
     assert len(calls) == 1
 
 
+def test_candidate_identity_is_trimmed_before_deduplication_and_url_encoding():
+    client = CompaniesHouseClient("key", opener=lambda *a, **k: Response(payload([
+        item(" SC123456 ", " Example Therapeutics Ltd "),
+        item("SC123456", "Example Therapeutics Ltd"),
+        item("SC/654321", "Second Bio Ltd"),
+    ], total=3)))
+    results = client.search_companies("bio")
+    assert [candidate.company_number for candidate in results] == ["SC123456", "SC/654321"]
+    assert results[0].title == "Example Therapeutics Ltd"
+    assert results[0].company_profile_url.endswith("/company/SC123456")
+    assert results[1].company_profile_url.endswith("/company/SC%2F654321")
+
+
 def test_invalid_candidate_rows_are_not_promoted_to_company_identity():
     client = CompaniesHouseClient("key", opener=lambda *a, **k: Response(
         payload([{"company_number": "", "title": "Bad"}, None, item()])))
