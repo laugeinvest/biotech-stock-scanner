@@ -9,6 +9,29 @@ import pytest
 from v36.companies_house import CompaniesHouseClient, _RejectRedirects
 
 
+
+def test_search_does_not_trust_boolean_total_results_as_pagination_metadata():
+    pages = [
+        {"items": [{"company_number": "A1", "title": "Alpha Bio Ltd"}], "total_results": True},
+        {"items": [{"company_number": "B2", "title": "Beta Bio Ltd"}], "total_results": 2},
+    ]
+    calls = []
+
+    def opener(request, timeout):
+        from urllib.parse import parse_qs, urlparse
+        start = int(parse_qs(urlparse(request.full_url).query)["start_index"][0])
+        calls.append(start)
+        return Response(json.dumps(pages[len(calls) - 1]).encode())
+
+    client = CompaniesHouseClient(
+        "fixture-key", opener=opener, page_size=1, max_pages=3, retry_attempts=0
+    )
+    candidates = client.search_companies("biotech")
+
+    assert calls == [0, 1]
+    assert [candidate.company_number for candidate in candidates] == ["A1", "B2"]
+
+
 def payload(items, total=1):
     return json.dumps({"items": items, "total_results": total}).encode()
 
