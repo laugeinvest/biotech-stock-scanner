@@ -379,3 +379,17 @@ def test_edinet_client_stops_after_configured_transient_retry_budget(monkeypatch
     retry_delays=[delay for delay in delays if delay < 3.5]
     assert retry_delays==[0.5,1.0]
     assert sum(delay >= 3.5 for delay in delays)==2
+
+def test_edinet_default_opener_rejects_redirects_before_forwarding_subscription_key():
+    from urllib.request import Request
+    from v36.edinet import EdinetClient, _RejectEdinetRedirects
+
+    client = EdinetClient("runtime-secret")
+    bound_opener = client.opener.__self__
+    assert any(isinstance(handler, _RejectEdinetRedirects) for handler in bound_opener.handlers)
+    handler = _RejectEdinetRedirects()
+    request = Request("https://api.edinet-fsa.go.jp/api/v2/documents.json?Subscription-Key=secret")
+    assert handler.redirect_request(
+        request, None, 302, "Found", {}, "https://evil.example/collect"
+    ) is None
+
