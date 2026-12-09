@@ -1,20 +1,6 @@
 name: V36 US SEC Daily Intake
 
 on:
-  push:
-    branches: [v36-us-daily-runner, v36-super-intelligence]
-    paths:
-      - "v36_us_daily_scan.py"
-      - "v36/**"
-      - "tests/test_v36_us_daily_scan.py"
-      - ".github/workflows/v36-us-sec-daily.yml"
-  pull_request:
-    branches: [v36-super-intelligence, main]
-    paths:
-      - "v36_us_daily_scan.py"
-      - "v36/**"
-      - "tests/test_v36_us_daily_scan.py"
-      - ".github/workflows/v36-us-sec-daily.yml"
   schedule:
     # GitHub cron is UTC. Run at both possible UTC offsets; the script accepts
     # only the invocation that lands in the 07:00 Europe/Copenhagen hour.
@@ -33,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout V36 runner branch
+      - name: Checkout the workflow's V36 ref
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
