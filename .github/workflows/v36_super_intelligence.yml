@@ -1,0 +1,41 @@
+name: V36 Super Intelligence Tests
+
+on:
+  push:
+    branches: [v36-super-intelligence]
+    paths:
+      - "v36/**"
+      - "tests/test_v36_*.py"
+      - ".github/workflows/v36_super_intelligence.yml"
+  pull_request:
+    branches: [v36-super-intelligence]
+    paths:
+      - "v36/**"
+      - "tests/test_v36_*.py"
+      - ".github/workflows/v36_super_intelligence.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: v36-intelligence-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test runner
+        run: python -m pip install --upgrade pip pytest
+      - name: Run V36 unit tests
+        run: python -m unittest discover -s v36/tests -v
+      - name: Run V36 regression tests
+        run: python -m pytest -q tests/test_v36_*.py
+      - name: Compile V36
+        run: python -m compileall -q v36 tests/test_v36_*.py
