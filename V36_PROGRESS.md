@@ -245,3 +245,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 112. Hardened the FCA FIRDS transport boundary after code review: official API/download URLs must reject non-standard ports and embedded credentials; the default client rejects redirects rather than following an untrusted destination. Added regression tests for URL authority validation. Evidence: `v36/fca_firds.py`, `tests/test_v36_fca_firds.py`; targeted and CI validation to follow.
 
+
+
+113. Corrected the FCA FIRDS URL-validation error contract after exact-commit CI exposed five regex-only assertion mismatches (security rejection itself remained active): retain the legacy “official FCA API/data host” wording while also including the canonical-authority phrase required by the newer regression cases. Evidence: failing exact-commit isolated engine run 48360792169 and super-intelligence run 48360792329; correction committed separately on the active V36 branch.
