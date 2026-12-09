@@ -256,3 +256,14 @@ V36 now has an evidence-first issuer profile assembler and atomic identity inges
 
 
 **Production safety:** V36 is developed on the isolated `v36-super-intelligence` branch. This development block has not changed the V34 production scanner or its morning schedule, and V36 is not connected to automated trading. Global API clients are read-only and require separately configured runtime credentials where applicable.
+
+
+## V36 operational migration status (9 Dec 2026)
+
+- The legacy V34 scheduled workflow is disabled in this migration branch; the historical V34 scanner source remains for audit/reference and is not the V36 engine.
+- `v36_us_daily_scan.py` adds a read-only daily SEC issuer/ticker-universe intake snapshot using the V36 SEC EDGAR adapter.
+- The intake report is deliberately not labelled a biotech-only shortlist: SEC ticker associations do not establish biotech classification, domicile, clinical status, runway, dilution or investment merit.
+- The scheduled workflow targets 07:00 Europe/Copenhagen and uses a dual-UTC cron with a local-time daylight-saving guard.
+- Before scheduled runs can operate, the repository Actions secret `SEC_USER_AGENT` must be configured with an identifying application name and a monitored contact email.
+- GitHub scheduled workflows only run from the repository default branch. The V36 workflow must therefore be merged into `main` before the schedule is active.
+- V36 remains under development; a successful SEC universe intake is not a release gate for the full global biotech intelligence scanner.
