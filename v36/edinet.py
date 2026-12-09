@@ -19,6 +19,13 @@ _EDINET_LAST_REQUEST=0.0
 
 EDINET_DOCUMENTS_URL = "https://api.edinet-fsa.go.jp/api/v2/documents.json"
 
+
+class _RejectEdinetRedirects(__import__("urllib.request", fromlist=["HTTPRedirectHandler"]).HTTPRedirectHandler):
+    """Never forward an EDINET Subscription-Key through an HTTP redirect."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
 @dataclass(frozen=True)
 class EdinetDocumentLead:
     document_id: str
@@ -189,7 +196,11 @@ class EdinetClient:
             raise ValueError("EDINET API key must not contain line breaks")
         self.api_key=api_key.strip()
         self.timeout=timeout
-        self.opener=opener
+        if opener is None:
+            from urllib.request import build_opener
+            self.opener=build_opener(_RejectEdinetRedirects()).open
+        else:
+            self.opener=opener
         self.min_interval_seconds=min_interval_seconds
         self.max_response_bytes=max_response_bytes
         if not isinstance(retry_attempts,int) or isinstance(retry_attempts,bool) or not 0<=retry_attempts<=5:
@@ -205,7 +216,7 @@ class EdinetClient:
     def _get(self,url: str,params: dict) -> bytes:
         import time
         from urllib.parse import urlencode
-        from urllib.request import Request,urlopen
+        from urllib.request import Request
         parsed=urlparse(url)
         if (parsed.scheme!="https"
                 or parsed.hostname!="api.edinet-fsa.go.jp"
@@ -237,7 +248,7 @@ class EdinetClient:
                     if wait>0:
                         time.sleep(wait)
                     _EDINET_LAST_REQUEST=request_started+max(0.0,wait)
-                    response=(self.opener or urlopen)(request,timeout=self.timeout)
+                    response=self.opener(request,timeout=self.timeout)
                     try:
                         payload=response.read(self.max_response_bytes+1)
                         if len(payload)>self.max_response_bytes:
