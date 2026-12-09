@@ -58,7 +58,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 66. Audited the ESEF metric resolver against its candidate contract: latest-period selection refuses mixed periods, mixed/missing units and conflicting values; currency metrics require an uppercase three-letter ISO 4217 unit. Even a unique value is emitted only as CANDIDATE with an explicit warning to verify dimensions, consolidated scope, taxonomy and filing context. This is a conservative resolution layer, not issuer discovery or a verified financial fact. Evidence: v36/esef_resolution.py and v36/esef_metrics.py at branch head f6ea623c078ea02111ea90a7ef672e99dac3f506; source URL https://github.com/laugeinvest/biotech-stock-scanner/blob/v36-super-intelligence/v36/esef_resolution.py (reviewed 2026-12-07).
 
 ## Cumulative completed steps
-**69 / 100**
+**103 / 200**
 
 ## Outstanding verification
 
@@ -216,3 +216,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 102. Audited GitHub Actions against the exact active V36 branch head `3c24c565bb91a233ef31eaf2afa3a90db7e833ce`. No workflow run is associated with this ledger-only head; the two latest completed green V36 workflows are both on code commit `92d6ec1128bc7d2a9a164b914f8a6d256bd2d1ac` (runs `48271040683 and 48271040768`). This confirms the code-validation evidence does not extend to the current branch head; a new code-changing commit must receive its own CI result before being treated as validated. Evidence: GitHub branch API and Actions runs API, checked 2026-12-09.
+
+
+103. Re-verified the FCA FIRDS machine interface at the field/schema level. The official specification defines the index response as Elasticsearch JSON with `hits.total` and `hits.hits[]._source` fields `download_link`, `file_type`, `file_name`, `publication_date` and `last_refreshed`; supported file types are `FULINS`, `DLTINS` and `FULCAN`. The documented `from`/`size` controls permit pagination, with examples using size 100. Crucially, the spec says the API `timeout` parameter is ignored, so a client must enforce its own network timeout and bounded page/file counts; the ZIP payload uses distinct XML schemas for full, delta and cancellation records. This supports a narrowly scoped index client contract, but no live API response or ZIP schema parsing has yet been validated in this run. Evidence: FCA official FIRDS technical specification §§3.2, 3.6–3.8, https://www.fca.org.uk/publication/systems-information/fca-firds-tech-spec_0.pdf (reviewed 2026-12-09; pp. 5, 9–13).
