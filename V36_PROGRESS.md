@@ -193,4 +193,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**92 / 100**
+**93 / 100**
+
+
+93. Resolved a contradictory pagination note in the FCA FIRDS technical specification before adapter implementation. The supported-parameter table explicitly marks `from` and `size` as supported and mandatory, and the worked API URLs use those names; a later legacy prose sentence still says to use `start` and `row`, which belong to the ESMA/Solr comparison format shown in the same document. The FCA client contract must therefore use `from`/`size` only and must not silently fall back to Solr-style parameters. Evidence: FCA FIRDS specification §§3.5–3.7 and comparison example, https://www.fca.org.uk/publication/systems-information/fca-firds-tech-spec.pdf#page=10 (retrieved 2026-12-09; lines 129–160, 482–487 in the rendered official PDF).
