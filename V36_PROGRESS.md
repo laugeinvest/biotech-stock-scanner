@@ -261,3 +261,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 118. Hardened the UK Companies House issuer adapter's pagination contract: malformed non-boolean `total_results` values (negative, fractional, string, list, object) now fail closed rather than silently continuing pagination. Boolean values remain explicitly excluded from integer pagination semantics. Added parameterized regression coverage in `tests/test_v36_companies_house.py`. Implementation commit: `cc6bb46547d4d958c61791c58d30922cb9637ea3`; test commit: `7de5e6cba087159cbbfb37d6595f4796b72ef8cd`. Exact-commit CI validation pending. No exchange-listing inference added.
+
+
+119. Verified the Companies House pagination-hardening test commit `7de5e6cba087159cbbfb37d6595f4796b72ef8cd` against its exact GitHub Actions check-runs: `V36 isolated engine tests` (run 48420458821) and `V36 Super Intelligence Tests` (run 48420458789) both completed successfully. This closes the CI gate for the malformed `total_results` regression tests; it does not establish exchange-listing coverage or a complete UK market feed. Evidence: https://github.com/laugeinvest/biotech-stock-scanner/actions/runs/48420458821 ; https://github.com/laugeinvest/biotech-stock-scanner/actions/runs/48420458789 .
