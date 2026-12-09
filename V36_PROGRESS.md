@@ -193,10 +193,13 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**94 / 100**
+**95 / 100**
 
 
 93. Resolved a contradictory pagination note in the FCA FIRDS technical specification before adapter implementation. The supported-parameter table explicitly marks `from` and `size` as supported and mandatory, and the worked API URLs use those names; a later legacy prose sentence still says to use `start` and `row`, which belong to the ESMA/Solr comparison format shown in the same document. The FCA client contract must therefore use `from`/`size` only and must not silently fall back to Solr-style parameters. Evidence: FCA FIRDS specification §§3.5–3.7 and comparison example, https://www.fca.org.uk/publication/systems-information/fca-firds-tech-spec.pdf#page=10 (retrieved 2026-12-09; lines 129–160, 482–487 in the rendered official PDF).
 
 
 94. Verified the official ESMA FIRDS publication contract and lifecycle semantics against the current ESMA document page and its linked rev.3 PDF. ESMA explicitly documents a machine-to-machine Solr query endpoint with bounded `start`/`rows` pagination, XML/JSON response formats and `download_link` extraction; it publishes full files weekly and delta plus cancellation files daily. Delta records distinguish new, modified, terminated and cancelled ISIN/MIC pairs, so an EU ingestion pipeline must preserve instrument-plus-venue identity and apply lifecycle events rather than merely append rows. This is an ESMA/EU contract and must remain separate from FCA's `from`/`size` API contract. Evidence: official ESMA document page https://www.esma.europa.eu/document/firds-instructions-access-and-download-full-and-delta-reference-data-files and linked PDF https://www.esma.europa.eu/sites/default/files/library/esma65-8-5014_firds_-_instructions_for_download_of_full_and_delta_reference_files.pdf (retrieved 2026-12-09; PDF pp. 5–9, 12–13).
+
+
+95. Verified the official Danish OAM Public API contract boundary: Finanstilsynet states that the public OAM site’s submitted information is also available through a dedicated web service and links a separate Scalar endpoint. This is a genuine official discovery source for Danish OAM records, distinct from the submission API. The submission API’s OAuth client-credentials requirements must not be copied onto the Public API without its own contract evidence. The Scalar host was not accessible to the research client, so endpoint parameters, authentication, pagination and reuse terms remain unverified; no adapter is claimed operational. Evidence: official DFSA technical page, https://www.techinfo.dfsa.dk/web-service-specifications/public-api (retrieved 2026-12-09; lines 15–28); separate submission API security documentation, https://www.techinfo.dfsa.dk/web-service-specifications/submission-api.
