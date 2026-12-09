@@ -16,6 +16,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .adapters import AdapterBatch
+from .issuers import Issuer
+
 API_ROOT = "https://api.company-information.service.gov.uk"
 SEARCH_PATH = "/search/companies"
 
@@ -158,3 +161,53 @@ class CompaniesHouseClient:
             if not items or (isinstance(total, int) and start_index + len(items) >= total):
                 break
         return tuple(candidates.values())
+
+
+class CompaniesHouseIssuerAdapter:
+    """Convert official registrar search results to shared issuer records.
+
+    Companies House establishes legal-entity identity only. This adapter never
+    infers an exchange, ticker, security, or primary listing from a company name.
+    """
+
+    source_name = "UK Companies House Public Data API"
+    market = "GB"
+
+    def __init__(self, client: CompaniesHouseClient, query: str):
+        if not isinstance(client, CompaniesHouseClient):
+            raise TypeError("client must be a CompaniesHouseClient")
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("company search query is required")
+        self.client = client
+        self.query = query.strip()
+
+    def fetch_issuers(self) -> AdapterBatch:
+        candidates = self.client.search_companies(self.query)
+        retrieved_at = (
+            max(candidate.retrieved_at for candidate in candidates)
+            if candidates else datetime.now(timezone.utc)
+        )
+        source_url = API_ROOT + SEARCH_PATH + "?" + urlencode({
+            "q": self.query,
+            "items_per_page": self.client.page_size,
+            "start_index": 0,
+        })
+        issuers = tuple(
+            Issuer(
+                issuer_id="GB:COMPANIES_HOUSE:" + candidate.company_number,
+                legal_name=candidate.title,
+                domicile="GB",
+            )
+            for candidate in candidates
+        )
+        return AdapterBatch(
+            source_name=self.source_name,
+            market=self.market,
+            retrieved_at=retrieved_at,
+            source_url=source_url,
+            issuers=issuers,
+            warnings=(
+                "Companies House confirms registrar company identity only; exchange listing and primary-listing status require separate official verification.",
+            ),
+            discovered_records=len(candidates),
+        )
