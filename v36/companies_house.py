@@ -158,7 +158,7 @@ class CompaniesHouseClient:
                     retrieved_at=retrieved_at,
                 ))
             total = payload.get("total_results")
-            if not items or (isinstance(total, int) and start_index + len(items) >= total):
+            if not items or (isinstance(total, int) and not isinstance(total, bool) and total >= 0 and start_index + len(items) >= total):
                 break
         return tuple(candidates.values())
 
