@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlparse
+from urllib.parse import quote, urlencode, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API_ROOT = "https://api.company-information.service.gov.uk"
@@ -139,12 +139,18 @@ class CompaniesHouseClient:
                 number, title = item.get("company_number"), item.get("title")
                 if not isinstance(number, str) or not number.strip() or not isinstance(title, str) or not title.strip():
                     continue
-                candidates.setdefault(number, CompaniesHouseCandidate(
-                    company_number=number.strip(),
-                    title=title.strip(),
+                # Normalize before deduplication: padded representations of the
+                # same registrar identity must not become separate candidates.
+                normalized_number = number.strip()
+                normalized_title = title.strip()
+                candidates.setdefault(normalized_number, CompaniesHouseCandidate(
+                    company_number=normalized_number,
+                    title=normalized_title,
                     company_status=item.get("company_status") if isinstance(item.get("company_status"), str) else None,
                     company_type=item.get("company_type") if isinstance(item.get("company_type"), str) else None,
-                    company_profile_url=API_ROOT + "/company/" + number.strip(),
+                    # Treat the registrar-supplied identifier as one URL path
+                    # segment; never let untrusted response text alter the URL.
+                    company_profile_url=API_ROOT + "/company/" + quote(normalized_number, safe=""),
                     source_url=url,
                     retrieved_at=retrieved_at,
                 ))
