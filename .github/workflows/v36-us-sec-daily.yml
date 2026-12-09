@@ -1,6 +1,20 @@
 name: V36 US SEC Daily Intake
 
 on:
+  push:
+    branches: [v36-us-daily-runner, v36-super-intelligence]
+    paths:
+      - "v36_us_daily_scan.py"
+      - "v36/**"
+      - "tests/test_v36_us_daily_scan.py"
+      - ".github/workflows/v36-us-sec-daily.yml"
+  pull_request:
+    branches: [v36-super-intelligence, main]
+    paths:
+      - "v36_us_daily_scan.py"
+      - "v36/**"
+      - "tests/test_v36_us_daily_scan.py"
+      - ".github/workflows/v36-us-sec-daily.yml"
   schedule:
     # GitHub cron is UTC. Run at both possible UTC offsets; the script accepts
     # only the invocation that lands in the 07:00 Europe/Copenhagen hour.
@@ -22,7 +36,7 @@ jobs:
       - name: Checkout V36 runner branch
         uses: actions/checkout@v4
         with:
-          ref: v36-us-daily-runner
+          ref: ${{ github.ref }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
