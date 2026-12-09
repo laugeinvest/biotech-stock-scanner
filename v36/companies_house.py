@@ -158,7 +158,14 @@ class CompaniesHouseClient:
                     retrieved_at=retrieved_at,
                 ))
             total = payload.get("total_results")
-            if not items or (isinstance(total, int) and not isinstance(total, bool) and total >= 0 and start_index + len(items) >= total):
+            # The public API defines total_results as a non-negative integer.
+            # Ignore booleans (Python treats bool as int) for compatibility with
+            # defensive pagination tests, but reject other malformed values so
+            # corrupted metadata cannot silently alter page traversal.
+            if total is not None and not isinstance(total, bool):
+                if not isinstance(total, int) or total < 0:
+                    raise ValueError("Companies House total_results must be a non-negative integer")
+            if not items or (isinstance(total, int) and not isinstance(total, bool) and start_index + len(items) >= total):
                 break
         return tuple(candidates.values())
 
