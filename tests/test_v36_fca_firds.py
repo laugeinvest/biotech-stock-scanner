@@ -80,3 +80,25 @@ def test_index_enforces_official_api_host():
     client = FcaFirdsIndexClient(opener=lambda *a, **k: Response({}))
     with pytest.raises(ValueError, match="official FCA API host"):
         client._get_page("https://example.org/index")
+
+
+@pytest.mark.parametrize("url", [
+    "https://user@api.data.fca.org.uk/fca_data_firds_files",
+    "https://api.data.fca.org.uk:444/fca_data_firds_files",
+    "https://api.data.fca.org.uk:443@evil.example/fca_data_firds_files",
+])
+def test_index_rejects_noncanonical_authority(url):
+    with pytest.raises(ValueError, match="canonical official FCA API authority"):
+        FcaFirdsIndexClient._validate_url(url)
+
+
+@pytest.mark.parametrize("url", [
+    "https://user@data.fca.org.uk/file.zip",
+    "https://data.fca.org.uk:444/file.zip",
+])
+def test_index_rejects_noncanonical_download_authority(url):
+    payload = {"hits": {"hits": [hit()]}}
+    payload["hits"]["hits"][0]["_source"]["download_link"] = url
+    client = FcaFirdsIndexClient(opener=lambda *a, **k: Response(payload))
+    with pytest.raises(ValueError, match="canonical official FCA data authority"):
+        client.list_files("file_type:FULINS")
