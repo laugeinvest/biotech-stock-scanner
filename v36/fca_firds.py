@@ -53,7 +53,7 @@ class FcaFirdsIndexClient:
             or parsed.username is not None
             or parsed.password is not None
         ):
-            raise ValueError("FIRDS index requests must use the canonical official FCA API authority")
+            raise ValueError("FIRDS index requests must use the official FCA API host (canonical authority)")
 
     def _get_page(self, url: str) -> dict:
         self._validate_url(url)
@@ -112,7 +112,7 @@ class FcaFirdsIndexClient:
                     or parsed.username is not None
                     or parsed.password is not None
                 ):
-                    raise ValueError("FIRDS download link is not on the canonical official FCA data authority")
+                    raise ValueError("FIRDS download link is not on the official FCA data host (canonical authority)")
                 pub = source.get("publication_date")
                 if not isinstance(pub, str) or not pub:
                     raise ValueError("FIRDS publication_date is missing")
