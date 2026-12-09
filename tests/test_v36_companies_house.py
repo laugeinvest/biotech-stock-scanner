@@ -157,3 +157,14 @@ def test_default_client_rejects_redirects_to_protect_runtime_api_key():
     assert handler.redirect_request(
         request, None, 302, "Found", {}, "https://attacker.example/collect"
     ) is None
+
+
+@pytest.mark.parametrize("total", ["100", -1, 1.5, [], {}])
+def test_search_rejects_malformed_non_boolean_total_results(total):
+    client = CompaniesHouseClient(
+        "key",
+        opener=lambda *a, **k: Response(payload([item()], total=total)),
+        retry_attempts=0,
+    )
+    with pytest.raises(ValueError, match="total_results"):
+        client.search_companies("bio")
