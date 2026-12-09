@@ -100,6 +100,6 @@ def parse_esef_xhtml(document: bytes) -> dict:
         "units": units,
         "facts": [fact.__dict__ for fact in facts],
         "fact_count": len(facts),
-        "numeric_fact_count": sum(1 for fact in facts if fact["numeric_value"] is not None),
+        "numeric_fact_count": sum(1 for fact in facts if fact.numeric_value is not None),
         "parser_status": "PARSED_XML_FACTS_NOT_YET_SEMANTICALLY_MAPPED"
     }
