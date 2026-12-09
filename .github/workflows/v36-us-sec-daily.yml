@@ -1,0 +1,50 @@
+name: V36 US SEC Daily Intake
+
+on:
+  schedule:
+    # GitHub cron is UTC. Run at both possible UTC offsets; the script accepts
+    # only the invocation that lands in the 07:00 Europe/Copenhagen hour.
+    - cron: "0 5,6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v36-us-sec-daily
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the workflow's V36 ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run V36 US SEC intake
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: |
+          if [ -z "$SEC_USER_AGENT" ]; then
+            echo "Missing repository secret SEC_USER_AGENT (must include monitored contact email)." >&2
+            exit 1
+          fi
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python v36_us_daily_scan.py --scheduled
+          else
+            python v36_us_daily_scan.py
+          fi
+      - name: Upload V36 scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v36-us-sec-daily-${{ github.run_id }}
+          path: reports/v36-us-daily/
+          if-no-files-found: warn
+          retention-days: 30
