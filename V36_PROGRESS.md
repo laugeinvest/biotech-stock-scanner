@@ -248,3 +248,5 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 113. Corrected the FCA FIRDS URL-validation error contract after exact-commit CI exposed five regex-only assertion mismatches (security rejection itself remained active): retain the legacy “official FCA API/data host” wording while also including the canonical-authority phrase required by the newer regression cases. Evidence: failing exact-commit isolated engine run 48360792169 and super-intelligence run 48360792329; correction committed separately on the active V36 branch.
+
+114. Audited EDINET API-key transport against the FCA redirect hardening and found the default `urllib.request.urlopen` redirect handler still followed HTTP redirects. Because EDINET places `Subscription-Key` in the query string, redirect rejection is required to prevent credential forwarding to a different authority. Implementing a default redirect-denying opener while preserving injectable fixture openers; evidence: `v36/edinet.py` and new redirect regression test planned on this V36 work package.
