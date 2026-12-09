@@ -2,10 +2,11 @@ import base64
 import json
 from email.message import Message
 from urllib.error import HTTPError
+from urllib.request import Request
 
 import pytest
 
-from v36.companies_house import CompaniesHouseClient
+from v36.companies_house import CompaniesHouseClient, _RejectRedirects
 
 
 def payload(items, total=1):
@@ -110,3 +111,13 @@ def test_invalid_candidate_rows_are_not_promoted_to_company_identity():
         payload([{"company_number": "", "title": "Bad"}, None, item()])))
     results = client.search_companies("bio")
     assert [x.company_number for x in results] == ["SC123456"]
+
+
+def test_default_client_rejects_redirects_to_protect_runtime_api_key():
+    client = CompaniesHouseClient("runtime-key")
+    opener = client.opener.__self__
+    handler = next(item for item in opener.handlers if isinstance(item, _RejectRedirects))
+    request = Request("https://api.company-information.service.gov.uk/search/companies?q=bio")
+    assert handler.redirect_request(
+        request, None, 302, "Found", {}, "https://attacker.example/collect"
+    ) is None
