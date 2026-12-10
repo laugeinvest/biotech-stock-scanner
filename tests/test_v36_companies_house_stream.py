@@ -78,3 +78,15 @@ def test_line_type_and_size_configuration_are_validated():
         parse_stream_line(object())
     with pytest.raises(ValueError):
         parse_stream_line(event(), max_line_bytes=True)
+
+
+@pytest.mark.parametrize("resource_uri", [
+    "//evil.example/collect",
+    "/\\\\evil.example\\collect",
+    "/company/SC123456\\r\\nHost: evil.example",
+])
+def test_resource_uri_rejects_network_paths_backslashes_and_controls(resource_uri):
+    payload = json.loads(event())
+    payload["resource_uri"] = resource_uri
+    with pytest.raises(ValueError, match="safe relative"):
+        parse_stream_line(json.dumps(payload).encode())
