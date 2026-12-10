@@ -110,6 +110,7 @@ def test_index_rejects_noncanonical_download_authority(url):
     "https://data.fca.org.uk/artefacts/FIRDS/%2e%2e/other.zip",
     "https://data.fca.org.uk/artefacts/FIRDS/example.zip?redirect=https://evil.example",
     "https://data.fca.org.uk/artefacts/FIRDS/example.zip#external",
+    r"https://data.fca.org.uk/artefacts/FIRDS/foo\bar.zip",
 ])
 def test_index_rejects_noncanonical_firds_artifact_paths(url):
     payload = {"hits": {"hits": [hit()]}}
