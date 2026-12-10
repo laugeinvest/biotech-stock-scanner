@@ -102,3 +102,18 @@ def test_index_rejects_noncanonical_download_authority(url):
     client = FcaFirdsIndexClient(opener=lambda *a, **k: Response(payload))
     with pytest.raises(ValueError, match="canonical official FCA data authority"):
         client.list_files("file_type:FULINS")
+
+
+@pytest.mark.parametrize("url", [
+    "https://data.fca.org.uk/other/example.zip",
+    "https://data.fca.org.uk/artefacts/FIRDS/../other.zip",
+    "https://data.fca.org.uk/artefacts/FIRDS/%2e%2e/other.zip",
+    "https://data.fca.org.uk/artefacts/FIRDS/example.zip?redirect=https://evil.example",
+    "https://data.fca.org.uk/artefacts/FIRDS/example.zip#external",
+])
+def test_index_rejects_noncanonical_firds_artifact_paths(url):
+    payload = {"hits": {"hits": [hit()]}}
+    payload["hits"]["hits"][0]["_source"]["download_link"] = url
+    client = FcaFirdsIndexClient(opener=lambda *a, **k: Response(payload))
+    with pytest.raises(ValueError, match="canonical HTTPS FCA artefact authority"):
+        client.list_files("file_type:FULINS")
