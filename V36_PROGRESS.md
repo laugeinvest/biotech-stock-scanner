@@ -303,7 +303,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**139 / 200**
+**140 / 200**
 
 133. Audited the active V36 SEC daily entrypoint and scheduled workflow: `v36_us_daily_scan.py` invokes only `SecEdgarAdapter.fetch_issuers()`, writes the SEC issuer/listing snapshot, and explicitly emits no biotech filter, clinical enrichment, financial runway, dilution or opportunity/risk scoring. The workflow uploads that snapshot artifact only; it is not an end-to-end biotech analysis job. Evidence: `v36_us_daily_scan.py` blob `4363732d9f3988cf13284bd244c0ba5e5a34891b`; `.github/workflows/v36-us-sec-daily.yml` blob `82506bf246cd7cd88d18e9757d19cc25495390db`, active V36 branch review 2026-12-10.
 
@@ -320,3 +320,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 139. Re-checked the V36 Super Intelligence full regression workflow after the prior ledger entry: run 48651704935 completed successfully on the exact code/test commit `270a08f8e6bf28fdeb10dec55093dfab628fe269`; the unit-test, regression-test and compile steps all passed. This closes the CI validation gap recorded in step 138. The current branch head is a subsequent progress-ledger-only commit `296f8f9356ec1ce91b06ffbc87b7b7bcdb7af7e3`; no code change is claimed on that ledger commit. Evidence: https://github.com/laugeinvest/biotech-stock-scanner/actions/runs/48651704935 (checked 2026-12-10).
+
+
+140. Verified the Australian issuer-identity route at field and access-boundary level. ASIC's official company-register snapshot is published weekly (Tuesday), contains more than 3 million records, includes ACN/company name/status/current-name and historical-name fields, and its CSV is TAB-delimited rather than comma-delimited. ASIC's help file says ZIP resources cannot be queried through the CKAN API; the resource-data API is the supported query route where a DataStore resource is available. Separately, ASIC's company-register DSP API is not accepting new applications until 2027 during RegistryConnect. Decision: treat data.gov.au/CKAN as a candidate legal-entity identity feed only after confirming the live resource's DataStore availability and reuse licence; do not call it ASX listing evidence or claim a live adapter yet. Evidence: ASIC https://www.asic.gov.au/online-services/search-asic-registers/datagovau (reviewed 2026-12-10); ASIC company dataset help file https://www.data.gov.au/data/dataset/7b8656f9-606d-4337-af29-66b89b2eeefb/resource/9430b6b2-b28c-4b1a-a58a-a88b54912853/download/company-dataset-help-file.pdf (dated 2025-03-07, pp. 2–3); ASIC API access page https://www.asic.gov.au/online-services/information-for-intermediaries/application-programming-interfaces-apis (reviewed 2026-12-10).
