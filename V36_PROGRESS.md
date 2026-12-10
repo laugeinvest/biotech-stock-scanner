@@ -303,4 +303,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**132 / 200**
+**133 / 200**
+
+133. Audited the active V36 SEC daily entrypoint and scheduled workflow: `v36_us_daily_scan.py` invokes only `SecEdgarAdapter.fetch_issuers()`, writes the SEC issuer/listing snapshot, and explicitly emits no biotech filter, clinical enrichment, financial runway, dilution or opportunity/risk scoring. The workflow uploads that snapshot artifact only; it is not an end-to-end biotech analysis job. Evidence: `v36_us_daily_scan.py` blob `4363732d9f3988cf13284bd244c0ba5e5a34891b`; `.github/workflows/v36-us-sec-daily.yml` blob `82506bf246cd7cd88d18e9757d19cc25495390db`, active V36 branch review 2026-12-10.
