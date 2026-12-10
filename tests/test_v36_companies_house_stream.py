@@ -66,6 +66,12 @@ def test_oversized_line_is_rejected_before_json_parsing():
         parse_stream_line(b" " * 20, max_line_bytes=10)
 
 
+def test_oversized_crlf_padding_is_rejected_before_trimming():
+    # Regression: raw CR/LF terminators must count toward the transport cap.
+    with pytest.raises(ValueError, match="size limit"):
+        parse_stream_line(b"\r\n" * 6, max_line_bytes=10)
+
+
 def test_resource_uri_must_be_relative_and_cannot_supply_external_host():
     payload = json.loads(event())
     payload["resource_uri"] = "https://evil.example/collect"
