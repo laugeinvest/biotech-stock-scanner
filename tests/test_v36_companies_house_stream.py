@@ -84,6 +84,10 @@ def test_line_type_and_size_configuration_are_validated():
     "//evil.example/collect",
     "/\\\\evil.example\\collect",
     "/company/SC123456\\r\\nHost: evil.example",
+    "/company/%2e%2e/admin",
+    "/company/%2E%2E/admin",
+    "/company/SC123456?next=https://evil.example",
+    "/company/SC123456#fragment",
 ])
 def test_resource_uri_rejects_network_paths_backslashes_and_controls(resource_uri):
     payload = json.loads(event())
