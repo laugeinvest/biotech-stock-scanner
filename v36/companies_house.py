@@ -142,9 +142,14 @@ class CompaniesHouseClient:
                 number, title = item.get("company_number"), item.get("title")
                 if not isinstance(number, str) or not number.strip() or not isinstance(title, str) or not title.strip():
                     continue
+                normalized_number = number.strip()
+                # Registrar identifiers are untrusted response data. Reject
+                # control characters and unreasonable lengths before they enter
+                # stable issuer IDs or provenance-derived profile URLs.
+                if len(normalized_number) > 64 or any(ord(char) < 32 or ord(char) == 127 for char in normalized_number):
+                    continue
                 # Normalize before deduplication: padded representations of the
                 # same registrar identity must not become separate candidates.
-                normalized_number = number.strip()
                 normalized_title = title.strip()
                 candidates.setdefault(normalized_number, CompaniesHouseCandidate(
                     company_number=normalized_number,
