@@ -69,8 +69,12 @@ def parse_stream_line(line: bytes | str, *, max_line_bytes: int = 1_000_000) -> 
                          ("resource_uri", resource_uri), ("published_at", published_at)):
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"Companies House stream {field} is required")
-    if not resource_uri.startswith("/"):
-        raise ValueError("Companies House stream resource_uri must be a relative API path")
+    # A leading double slash is a network-path reference (//host/path), not a safe API-relative path.
+    # Reject backslashes too: URL parsers and proxies may normalize them as separators.
+    if (not resource_uri.startswith("/") or resource_uri.startswith("//")
+            or "\\" in resource_uri or "://" in resource_uri
+            or any(ord(char) < 32 or ord(char) == 127 for char in resource_uri)):
+        raise ValueError("Companies House stream resource_uri must be a safe relative API path")
     data = payload.get("data")
     if event_type == "changed" and not isinstance(data, dict):
         raise ValueError("changed Companies House stream event requires object data")
