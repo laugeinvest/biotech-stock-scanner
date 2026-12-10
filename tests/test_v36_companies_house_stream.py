@@ -55,8 +55,10 @@ def test_malformed_stream_records_fail_closed(payload):
 
 
 def test_changed_event_requires_data_object():
+    payload = json.loads(event())
+    payload.pop("data")
     with pytest.raises(ValueError, match="requires object data"):
-        parse_stream_line(event(data=None).replace(b'"type": "changed"', b'"type": "changed"'))
+        parse_stream_line(json.dumps(payload).encode())
 
 
 def test_oversized_line_is_rejected_before_json_parsing():
