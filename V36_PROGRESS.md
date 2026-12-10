@@ -303,7 +303,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**138 / 200**
+**139 / 200**
 
 133. Audited the active V36 SEC daily entrypoint and scheduled workflow: `v36_us_daily_scan.py` invokes only `SecEdgarAdapter.fetch_issuers()`, writes the SEC issuer/listing snapshot, and explicitly emits no biotech filter, clinical enrichment, financial runway, dilution or opportunity/risk scoring. The workflow uploads that snapshot artifact only; it is not an end-to-end biotech analysis job. Evidence: `v36_us_daily_scan.py` blob `4363732d9f3988cf13284bd244c0ba5e5a34891b`; `.github/workflows/v36-us-sec-daily.yml` blob `82506bf246cd7cd88d18e9757d19cc25495390db`, active V36 branch review 2026-12-10.
 
@@ -317,3 +317,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 138. Fixed the Companies House stream parser's raw-record size bound: enforce `max_line_bytes` before CR/LF normalization so oversized terminator padding cannot bypass the configured cap. Added a regression test for oversized CR/LF-only records. Evidence: implementation commit `12417e7dbb66858285e01f6c69371b68768af21d`, test commit `270a08f8e6bf28fdeb10dec55093dfab628fe269`; V36 unit-test job passed on the exact test commit, while full regression/compile CI run `48651704935` was still running at ledger update time.
+
+
+139. Re-checked the V36 Super Intelligence full regression workflow after the prior ledger entry: run 48651704935 completed successfully on the exact code/test commit `270a08f8e6bf28fdeb10dec55093dfab628fe269`; the unit-test, regression-test and compile steps all passed. This closes the CI validation gap recorded in step 138. The current branch head is a subsequent progress-ledger-only commit `296f8f9356ec1ce91b06ffbc87b7b7bcdb7af7e3`; no code change is claimed on that ledger commit. Evidence: https://github.com/laugeinvest/biotech-stock-scanner/actions/runs/48651704935 (checked 2026-12-10).
