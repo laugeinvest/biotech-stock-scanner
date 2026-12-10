@@ -170,7 +170,7 @@ def test_search_rejects_malformed_non_boolean_total_results(total):
         client.search_companies("bio")
 
 
-@pytest.mark.parametrize("number", ["SC\\n123456", "SC\\t123456", "X" * 65])
+@pytest.mark.parametrize("number", ["SC" + chr(10) + "123456", "SC" + chr(9) + "123456", "X" * 65])
 def test_search_rejects_control_character_or_oversized_company_number(number):
     client = CompaniesHouseClient(
         "key",
