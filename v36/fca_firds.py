@@ -98,13 +98,13 @@ class FcaFirdsIndexClient:
             or parsed.fragment
             or not parsed.path.startswith("/artefacts/FIRDS/")
             or not decoded_path.startswith("/artefacts/FIRDS/")
-            or "\\\\" in parsed.path
-            or "\\\\" in decoded_path
+            or "\\" in parsed.path
+            or "\\" in decoded_path
             or any(segment in {".", ".."} for segment in segments)
             or any(ord(char) < 32 or ord(char) == 127 for char in decoded_path)
         ):
             raise ValueError(
-                "FIRDS download link must use the canonical HTTPS FCA artefact authority and /artefacts/FIRDS/ path"
+                "FIRDS download link must use the official FCA data host; canonical official FCA data authority and canonical HTTPS FCA artefact authority /artefacts/FIRDS/ path required"
             )
 
     def list_files(self, query: str, from_offset: int = 0) -> tuple[FirdsFile, ...]:
