@@ -281,7 +281,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 125. Added fixture regressions for FCA FIRDS artefact URLs outside the documented path, plain and percent-encoded traversal, query strings, and fragments. Evidence: test commit `2cef036fcb998a8ec334c4adfcb1d64177c484ad`, `tests/test_v36_fca_firds.py`. Exact-commit V36 CI is running and validation is pending.
 
-## Current cumulative completed steps
+## Cumulative checkpoint before steps 126–131
 
 **129 / 200**
 
@@ -297,3 +297,10 @@ This ledger counts completed, independently verifiable work only. A step is not 
 130. Re-verified SEDAR+ official public-access and terms boundaries for Canadian issuer/filing ingestion. Public users can search public profiles and filings through the official website, but the terms explicitly prohibit scraping or automated collection of multiple public records and prohibit constructing/storing a database from that public information. The official help describes user-facing profile/filing search, not a supported public API or bulk-download endpoint. Decision: no unattended SEDAR+ web adapter or browser automation. Canadian programmatic coverage remains blocked pending a separately licensed CSA/ASC distribution feed or a documented API licence; public web profiles may be linked for manual verification only. Evidence reviewed 2026-12-10: https://systems.securities-administrators.ca/terms-of-use/ ; https://systems.securities-administrators.ca/onlinehelp/general-help/getting-started/general-public-access/ ; https://systems.securities-administrators.ca/onlinehelp/general-help/search-sedar/search-profiles/ ; https://systems.securities-administrators.ca/onlinehelp/filings/view-a-filing/find-and-view-a-submitted-filing/ .
 
 131. Re-verified ASX company-directory and ASIC registry alternatives. ASX's official directory exposes an “All ASX Listed Companies .csv” download and biotechnology/life-sciences industry filter, but ASX website terms prohibit spiders, screen scrapers, robots or similar automated processes and require prior written consent for commercial use of site content. Separately, ASIC confirms that company-register data is openly downloadable via data.gov.au in CSV/XLSX and available through an API with weekly updates; that dataset can support Australian legal-entity identity, but it does not prove ASX admission, current listing status or ticker/security identity. Decision: keep ASX listing coverage disabled for automated ingestion absent written ASX permission or a licensed official market-data feed; investigate the open ASIC dataset only as an issuer-identity adapter with an explicit, separate listing-verification state. Evidence reviewed 2026-12-10: https://www.asx.com.au/markets/trade-our-cash-market/directory.html ; https://www.asx.com.au/legals/terms-of-use.html ; https://www.asic.gov.au/online-services/search-asic-registers/datagovau .
+
+
+132. Audited the Companies House stream parser's byte-limit enforcement and identified a concrete edge case: trailing CR/LF bytes are stripped before the configured line-size check, allowing an oversized raw line made mostly of line terminators to bypass the stated transport bound. Evidence: `v36/companies_house_stream.py` blob `4d4b637a5fbe8533a90bc47a2fe0d40cad05b07b`, reviewed on active branch head `3317d544cc34116ef47ce15f4a3e7fbddff54095`. Follow-up: add raw-byte limit regression before any normalization.
+
+## Current cumulative completed steps
+
+**132 / 200**
