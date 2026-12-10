@@ -42,11 +42,13 @@ def parse_stream_line(line: bytes | str, *, max_line_bytes: int = 1_000_000) -> 
         raw = line
     else:
         raise TypeError("stream line must be bytes or str")
+    # Bound the original record before normalization: stripping CR/LF first
+    # would let arbitrarily large heartbeat/terminator padding bypass the cap.
+    if len(raw) > max_line_bytes:
+        raise ValueError("Companies House stream line exceeds configured size limit")
     raw = raw.rstrip(b"\r\n")
     if not raw:
         return None
-    if len(raw) > max_line_bytes:
-        raise ValueError("Companies House stream line exceeds configured size limit")
     try:
         payload = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
