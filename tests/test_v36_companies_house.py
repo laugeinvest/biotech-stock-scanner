@@ -168,3 +168,17 @@ def test_search_rejects_malformed_non_boolean_total_results(total):
     )
     with pytest.raises(ValueError, match="total_results"):
         client.search_companies("bio")
+
+
+@pytest.mark.parametrize("number", ["SC\\n123456", "SC\\t123456", "X" * 65])
+def test_search_rejects_control_character_or_oversized_company_number(number):
+    client = CompaniesHouseClient(
+        "key",
+        opener=lambda *a, **k: Response(payload([
+            item(number, "Untrusted Company Ltd"),
+            item("SC123456", "Valid Company Ltd"),
+        ], total=2)),
+        retry_attempts=0,
+    )
+    results = client.search_companies("bio")
+    assert [candidate.company_number for candidate in results] == ["SC123456"]
