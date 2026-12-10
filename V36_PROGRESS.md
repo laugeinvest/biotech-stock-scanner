@@ -303,6 +303,8 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**133 / 200**
+**134 / 200**
 
 133. Audited the active V36 SEC daily entrypoint and scheduled workflow: `v36_us_daily_scan.py` invokes only `SecEdgarAdapter.fetch_issuers()`, writes the SEC issuer/listing snapshot, and explicitly emits no biotech filter, clinical enrichment, financial runway, dilution or opportunity/risk scoring. The workflow uploads that snapshot artifact only; it is not an end-to-end biotech analysis job. Evidence: `v36_us_daily_scan.py` blob `4363732d9f3988cf13284bd244c0ba5e5a34891b`; `.github/workflows/v36-us-sec-daily.yml` blob `82506bf246cd7cd88d18e9757d19cc25495390db`, active V36 branch review 2026-12-10.
+
+134. Audited the shared SEC transport used by the ticker universe, submissions and companyfacts clients. The transport has official-host validation, pacing, timeout and retry/backoff, but calls `response.read()` without a byte limit; SEC JSON responses therefore lack the bounded-response guarantee required by the scanner contract. Evidence: `v36/sec_http.py` blob `8a4d4558eaaebcc0a04b3fb315c220774d14e8f7`; `tests/test_v36_sec_http.py` blob `bb6222553a1d49e83d8a86cb141f48c000beb106`. Follow-up: add configurable hard byte cap and regression tests without weakening pacing/retry behavior.
