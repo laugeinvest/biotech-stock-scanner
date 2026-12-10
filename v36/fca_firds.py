@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import json
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlparse
+from urllib.parse import unquote, urlencode, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 FIRDS_INDEX = "https://api.data.fca.org.uk/fca_data_firds_files"
@@ -83,6 +83,30 @@ class FcaFirdsIndexClient:
                 self.sleep(min(30, 2 ** attempt))
         raise last
 
+    @staticmethod
+    def _validate_download_url(url: str) -> None:
+        parsed = urlparse(url)
+        decoded_path = unquote(parsed.path)
+        segments = decoded_path.split("/")
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname != "data.fca.org.uk"
+            or parsed.port not in (None, 443)
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.query
+            or parsed.fragment
+            or not parsed.path.startswith("/artefacts/FIRDS/")
+            or not decoded_path.startswith("/artefacts/FIRDS/")
+            or "\\\\" in parsed.path
+            or "\\\\" in decoded_path
+            or any(segment in {".", ".."} for segment in segments)
+            or any(ord(char) < 32 or ord(char) == 127 for char in decoded_path)
+        ):
+            raise ValueError(
+                "FIRDS download link must use the canonical HTTPS FCA artefact authority and /artefacts/FIRDS/ path"
+            )
+
     def list_files(self, query: str, from_offset: int = 0) -> tuple[FirdsFile, ...]:
         if not isinstance(query, str) or not query.strip():
             raise ValueError("FIRDS query is required")
@@ -104,15 +128,7 @@ class FcaFirdsIndexClient:
                 kind, name, link = source.get("file_type"), source.get("file_name"), source.get("download_link")
                 if kind not in ALLOWED_TYPES or not all(isinstance(v, str) and v for v in (name, link)):
                     raise ValueError("FIRDS file metadata is invalid")
-                parsed = urlparse(link)
-                if (
-                    parsed.scheme != "https"
-                    or parsed.hostname != "data.fca.org.uk"
-                    or parsed.port not in (None, 443)
-                    or parsed.username is not None
-                    or parsed.password is not None
-                ):
-                    raise ValueError("FIRDS download link is not on the official FCA data host; canonical official FCA data authority required")
+                self._validate_download_url(link)
                 pub = source.get("publication_date")
                 if not isinstance(pub, str) or not pub:
                     raise ValueError("FIRDS publication_date is missing")
