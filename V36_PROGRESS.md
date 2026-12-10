@@ -283,4 +283,10 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**125 / 200**
+**128 / 200**
+
+126. Diagnosed the first exact-commit FCA FIRDS CI regression: the isolated engine suite reported 855 passed and 3 failed, all caused by changed ValueError wording no longer matching established compatibility assertions; URL rejection itself remained active. Evidence: GitHub Actions run `48641769472`, commit `fc67e6a410ba9d1b9ebd326c215643ef42c04483`, job `149492952082`, log reviewed 2026-12-10.
+
+127. Corrected the FCA FIRDS URL-validation error contract to preserve the established official-host phrases while retaining the stricter artefact-path message. Also corrected a path-validation escape so a single backslash is rejected rather than only a doubled backslash. Evidence: code commit `dca32b6124245d029e455cfb89e6e941e72dca8b`, `v36/fca_firds.py`.
+
+128. Added a fixture regression for a literal backslash in an FCA FIRDS artefact path, alongside the path traversal, encoded traversal, query and fragment cases. Evidence: test commit `4eec5085582a90995a887325dc9de122f725fa03`, `tests/test_v36_fca_firds.py`; exact-commit V36 CI runs `48642193881` and `48642193900` are pending.
