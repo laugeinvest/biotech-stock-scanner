@@ -37,3 +37,22 @@ def test_missing_identifiers_are_reported_not_invented():
     result=ingest_batch_identity(batch(),(),IssuerIdentifierRegistry())
     assert result.identifier_count==0
     assert any("no additional typed identifier" in warning for warning in result.warnings)
+
+
+def test_rejects_malformed_identifier_container_before_registry_access():
+    registry=IssuerIdentifierRegistry()
+    with pytest.raises(TypeError, match="tuple or list"):
+        ingest_batch_identity(batch(), None, registry)
+    assert len(registry)==0
+
+
+def test_rejects_non_identifier_record_before_registry_access():
+    registry=IssuerIdentifierRegistry()
+    with pytest.raises(TypeError, match="IssuerIdentifier"):
+        ingest_batch_identity(batch(), (object(),), registry)
+    assert len(registry)==0
+
+
+def test_rejects_wrong_registry_type_with_clear_error():
+    with pytest.raises(TypeError, match="IssuerIdentifierRegistry"):
+        ingest_batch_identity(batch(), (), object())
