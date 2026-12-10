@@ -275,3 +275,8 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 123. Verified the identity-ingest input-validation test commit `e6dafccb29f28ae6c7bcafc2e721af274199cc37` on its exact GitHub Actions SHA: V36 Super Intelligence Tests run `48495832695` and V36 isolated engine tests run `48495832630` both completed successfully on 2026-12-10. This closes the CI gate for the malformed identifier-container, invalid identifier-element and invalid registry-object regression tests; it does not establish additional market coverage. Evidence: https://github.com/laugeinvest/biotech-stock-scanner/actions/runs/48495832695 ; https://github.com/laugeinvest/biotech-stock-scanner/actions/runs/48495832630.
+
+
+124. Hardened FCA FIRDS artefact URL validation so index metadata can only direct the downloader to the canonical HTTPS `data.fca.org.uk` authority and the documented `/artefacts/FIRDS/` path. Rejects credentials, non-standard ports, query/fragment components, and decoded path traversal/control characters. This remains an index-client boundary only; ZIP/XML parsing and listing identity are not claimed. Evidence: implementation commit `fc67e6a410ba9d1b9ebd326c215643ef42c04483`, `v36/fca_firds.py`; official contract previously verified in steps 91–94.
+
+125. Added fixture regressions for FCA FIRDS artefact URLs outside the documented path, plain and percent-encoded traversal, query strings, and fragments. Evidence: test commit `2cef036fcb998a8ec334c4adfcb1d64177c484ad`, `tests/test_v36_fca_firds.py`. Exact-commit V36 CI is running and validation is pending.
