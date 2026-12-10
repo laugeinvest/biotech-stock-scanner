@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from typing import Iterable, Iterator
+from urllib.parse import unquote, urlsplit
 
 STREAM_URL = "https://stream.companieshouse.gov.uk/companies"
 
@@ -69,10 +70,17 @@ def parse_stream_line(line: bytes | str, *, max_line_bytes: int = 1_000_000) -> 
                          ("resource_uri", resource_uri), ("published_at", published_at)):
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"Companies House stream {field} is required")
-    # A leading double slash is a network-path reference (//host/path), not a safe API-relative path.
-    # Reject backslashes too: URL parsers and proxies may normalize them as separators.
+    # Stream resource URIs must remain origin-relative API paths. Reject URL
+    # authority/query/fragment components and traversal after percent-decoding;
+    # proxies and URL libraries may normalize encoded dot segments differently.
+    parsed_uri = urlsplit(resource_uri)
+    decoded_path = unquote(parsed_uri.path)
+    path_segments = decoded_path.split("/")
     if (not resource_uri.startswith("/") or resource_uri.startswith("//")
-            or "\\" in resource_uri or "://" in resource_uri
+            or parsed_uri.scheme or parsed_uri.netloc or parsed_uri.query or parsed_uri.fragment
+            or "\\" in resource_uri or "\\" in decoded_path
+            or any(segment in {".", ".."} for segment in path_segments)
+            or any(ord(char) < 32 or ord(char) == 127 for char in decoded_path)
             or any(ord(char) < 32 or ord(char) == 127 for char in resource_uri)):
         raise ValueError("Companies House stream resource_uri must be a safe relative API path")
     data = payload.get("data")
