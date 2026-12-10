@@ -303,8 +303,10 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 ## Current cumulative completed steps
 
-**134 / 200**
+**135 / 200**
 
 133. Audited the active V36 SEC daily entrypoint and scheduled workflow: `v36_us_daily_scan.py` invokes only `SecEdgarAdapter.fetch_issuers()`, writes the SEC issuer/listing snapshot, and explicitly emits no biotech filter, clinical enrichment, financial runway, dilution or opportunity/risk scoring. The workflow uploads that snapshot artifact only; it is not an end-to-end biotech analysis job. Evidence: `v36_us_daily_scan.py` blob `4363732d9f3988cf13284bd244c0ba5e5a34891b`; `.github/workflows/v36-us-sec-daily.yml` blob `82506bf246cd7cd88d18e9757d19cc25495390db`, active V36 branch review 2026-12-10.
 
 134. Audited the shared SEC transport used by the ticker universe, submissions and companyfacts clients. The transport has official-host validation, pacing, timeout and retry/backoff, but calls `response.read()` without a byte limit; SEC JSON responses therefore lack the bounded-response guarantee required by the scanner contract. Evidence: `v36/sec_http.py` blob `8a4d4558eaaebcc0a04b3fb315c220774d14e8f7`; `tests/test_v36_sec_http.py` blob `bb6222553a1d49e83d8a86cb141f48c000beb106`. Follow-up: add configurable hard byte cap and regression tests without weakening pacing/retry behavior.
+
+135. Verified a more efficient official SEC issuer-classification source for the US biotech candidate seed: the SEC Financial Statement Data Sets publish a quarterly ZIP with a SUB table containing CIK, registrant name and SIC. The current 2026 Q3 archive is listed at 62.13 MB; the source is “as filed”, quarterly and limited to filers with XBRL financial statements, so SIC must be treated as dated candidate evidence and not a complete current listing universe. This can avoid thousands of per-CIK submissions requests for the initial SIC filter; current daily SEC ticker/listing intake remains the separate listing universe. Official evidence: https://www.sec.gov/dera/data/financial-statement-data-sets.html (2026 Q3 ZIP link https://www.sec.gov/files/dera/data/financial-statement-data-sets/2026q3.zip); SEC data-set definition https://www.sec.gov/files/financial-statement-data-sets.pdf#page=4 (reviewed 2026-12-10).
