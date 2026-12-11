@@ -8,7 +8,7 @@ class FakeResponse:
     def __init__(self, body=b'{"ok":true}'): self.body=body
     def __enter__(self): return self
     def __exit__(self,*args): return False
-    def read(self): return self.body
+    def read(self, size=-1): return self.body if size is None or size < 0 else self.body[:size]
 
 def test_transient_429_retries_and_honours_retry_after(monkeypatch):
     calls=[]; sleeps=[]
@@ -97,3 +97,16 @@ def test_sec_transport_rejects_boolean_retry_count_and_non_callable_opener():
 def test_sec_user_agent_requires_string_contact():
     with pytest.raises(ValueError,match="must be a string"):
         sec_http.sec_user_agent(123)
+
+
+def test_sec_transport_rejects_response_over_10_mib_before_json_parse():
+    payload = b"x" * (sec_http.MAX_RESPONSE_BYTES + 1)
+    sec_http._LAST_REQUEST = 0
+    with pytest.raises(ValueError, match="exceeds"):
+        sec_http.sec_get_json(
+            "https://data.sec.gov/test",
+            "Test contact test@example.org",
+            lambda *a, **k: FakeResponse(payload),
+            min_interval=0.1,
+            retries=0,
+        )
