@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 _LOCK = threading.Lock()
 _LAST_REQUEST = 0.0
+MAX_RESPONSE_BYTES = 10 * 1024 * 1024
 
 
 def sec_user_agent(value: str | None = None) -> str:
@@ -70,8 +71,10 @@ def sec_get_json(url: str, user_agent: str, opener=None, min_interval: float=0.1
             })
             try:
                 with open_url(request,timeout=30) as response:
-                    raw=response.read()
+                    raw=response.read(MAX_RESPONSE_BYTES + 1)
                 _LAST_REQUEST=time.monotonic()
+                if len(raw) > MAX_RESPONSE_BYTES:
+                    raise ValueError(f"SEC response exceeds {MAX_RESPONSE_BYTES} byte limit")
                 return json.loads(raw.decode("utf-8"))
             except HTTPError as exc:
                 _LAST_REQUEST=time.monotonic()
