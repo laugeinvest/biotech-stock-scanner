@@ -5,7 +5,9 @@ class FakeResponse:
     def __init__(self,payload): self.payload=payload
     def __enter__(self): return self
     def __exit__(self,*args): return False
-    def read(self): return json.dumps(self.payload).encode()
+    def read(self, size=-1):
+        data = json.dumps(self.payload).encode()
+        return data if size is None or size < 0 else data[:size]
 def make_client(payload):
     seen=[]
     def opener(request,timeout=0):
@@ -54,7 +56,9 @@ def test_fetch_history_shard_parses_filing_rows_and_builds_urls():
         class Response:
             def __enter__(self): return self
             def __exit__(self,*args): return False
-            def read(self): return json.dumps(payload).encode()
+            def read(self, size=-1):
+        data = json.dumps(payload).encode()
+        return data if size is None or size < 0 else data[:size]
         return Response()
     client=SecSubmissionsClient("V36 test contact test@example.org",opener=opener)
     from v36.sec_submissions import SecHistoryFile
