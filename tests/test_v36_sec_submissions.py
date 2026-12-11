@@ -57,8 +57,8 @@ def test_fetch_history_shard_parses_filing_rows_and_builds_urls():
             def __enter__(self): return self
             def __exit__(self,*args): return False
             def read(self, size=-1):
-        data = json.dumps(payload).encode()
-        return data if size is None or size < 0 else data[:size]
+                data = json.dumps(payload).encode()
+                return data if size is None or size < 0 else data[:size]
         return Response()
     client=SecSubmissionsClient("V36 test contact test@example.org",opener=opener)
     from v36.sec_submissions import SecHistoryFile
