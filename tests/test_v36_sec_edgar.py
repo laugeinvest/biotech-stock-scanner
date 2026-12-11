@@ -7,7 +7,9 @@ class FakeResponse:
         self.payload=payload
     def __enter__(self): return self
     def __exit__(self,*args): return False
-    def read(self): return json.dumps(self.payload).encode()
+    def read(self, size=-1):
+        data = json.dumps(self.payload).encode()
+        return data if size is None or size < 0 else data[:size]
 
 def adapter(payload):
     seen=[]
