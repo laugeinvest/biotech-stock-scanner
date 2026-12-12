@@ -211,3 +211,76 @@ def test_normalizer_rejects_malformed_sponsor_and_status_metadata(mutate):
     mutate(data)
     with pytest.raises(ValueError):
         normalize_clinical_study(data)
+
+
+def test_clinical_trials_retries_429_and_respects_bounded_retry_after():
+    import io, json
+    from urllib.error import HTTPError
+    from v36.clinical_trials import ClinicalTrialsClient
+    calls, waits = [], []
+    class Response:
+        def read(self, size=-1): return json.dumps({"studies": []}).encode()
+        def close(self): pass
+    def opener(request, timeout):
+        calls.append(request.full_url)
+        if len(calls) == 1:
+            raise HTTPError(request.full_url, 429, "rate limited", {"Retry-After": "99"}, io.BytesIO())
+        return Response()
+    client = ClinicalTrialsClient(opener=opener, sleeper=waits.append,
+                                  random_fn=lambda: 0, max_retry_delay=2)
+    assert client.search_sponsor("Example") == ()
+    assert len(calls) == 2 and waits == [2.0]
+
+
+def test_clinical_trials_retries_transient_503_then_succeeds():
+    import io, json
+    from urllib.error import HTTPError
+    from v36.clinical_trials import ClinicalTrialsClient
+    calls, waits = [], []
+    class Response:
+        def read(self, size=-1): return json.dumps({"studies": []}).encode()
+        def close(self): pass
+    def opener(request, timeout):
+        calls.append(1)
+        if len(calls) < 3:
+            raise HTTPError(request.full_url, 503, "unavailable", {}, io.BytesIO())
+        return Response()
+    client = ClinicalTrialsClient(opener=opener, sleeper=waits.append, random_fn=lambda: 0)
+    assert client.search_sponsor("Example") == ()
+    assert len(calls) == 3 and waits == [0.25, 0.5]
+
+
+def test_clinical_trials_retries_network_error_and_stops_at_budget():
+    from urllib.error import URLError
+    from v36.clinical_trials import ClinicalTrialsClient
+    calls, waits = [], []
+    def opener(request, timeout):
+        calls.append(1)
+        raise URLError("temporary network failure")
+    client = ClinicalTrialsClient(opener=opener, sleeper=waits.append,
+                                  random_fn=lambda: 0, max_retries=2)
+    with pytest.raises(URLError):
+        client.search_sponsor("Example")
+    assert len(calls) == 3 and len(waits) == 2
+
+
+def test_clinical_trials_does_not_retry_permanent_http_error():
+    import io
+    from urllib.error import HTTPError
+    from v36.clinical_trials import ClinicalTrialsClient
+    calls, waits = [], []
+    def opener(request, timeout):
+        calls.append(1)
+        raise HTTPError(request.full_url, 403, "forbidden", {}, io.BytesIO())
+    client = ClinicalTrialsClient(opener=opener, sleeper=waits.append)
+    with pytest.raises(HTTPError):
+        client.search_sponsor("Example")
+    assert len(calls) == 1 and waits == []
+
+
+def test_clinical_trials_validates_retry_configuration():
+    from v36.clinical_trials import ClinicalTrialsClient
+    with pytest.raises(ValueError):
+        ClinicalTrialsClient(max_retries=6)
+    with pytest.raises(ValueError):
+        ClinicalTrialsClient(base_delay=2, max_retry_delay=1)
