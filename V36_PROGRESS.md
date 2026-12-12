@@ -58,7 +58,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 66. Audited the ESEF metric resolver against its candidate contract: latest-period selection refuses mixed periods, mixed/missing units and conflicting values; currency metrics require an uppercase three-letter ISO 4217 unit. Even a unique value is emitted only as CANDIDATE with an explicit warning to verify dimensions, consolidated scope, taxonomy and filing context. This is a conservative resolution layer, not issuer discovery or a verified financial fact. Evidence: v36/esef_resolution.py and v36/esef_metrics.py at branch head f6ea623c078ea02111ea90a7ef672e99dac3f506; source URL https://github.com/laugeinvest/biotech-stock-scanner/blob/v36-super-intelligence/v36/esef_resolution.py (reviewed 2026-12-07).
 
 ## Cumulative completed steps
-**152 / 200**
+**163 / 200**
 
 ## Outstanding verification
 
