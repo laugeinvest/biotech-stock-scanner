@@ -23,8 +23,16 @@ class BiotechEvidence:
             "INDUSTRY_CLASSIFICATION","OFFICIAL_COMPANY_DESCRIPTION","PIPELINE_DISCLOSURE",
             "CLINICAL_TRIAL","REGULATORY_PRODUCT"}:
             raise ValueError("supported biotech evidence type is required")
-        if not isinstance(self.source_url,str) or not self.source_url.startswith("https://"):
-            raise ValueError("biotech evidence source must be HTTPS")
+        if not isinstance(self.source_url, str):
+            raise ValueError("biotech evidence source must be an absolute HTTPS URL")
+        parsed_url = urlparse(self.source_url)
+        if (
+            parsed_url.scheme != "https"
+            or not parsed_url.hostname
+            or parsed_url.username is not None
+            or parsed_url.password is not None
+        ):
+            raise ValueError("biotech evidence source must be an absolute HTTPS URL without embedded credentials")
         if not isinstance(self.observed_on,str):
             raise ValueError("observed_on must be an ISO date string")
         try:
