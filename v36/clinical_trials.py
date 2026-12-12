@@ -189,16 +189,60 @@ class ClinicalTrialsClient:
     """Read-only ClinicalTrials.gov API v2 sponsor search with bounded pagination."""
     API_URL="https://clinicaltrials.gov/api/v2/studies"
 
-    def __init__(self,timeout: int=30,opener=None,max_response_bytes: int=25_000_000):
+    def __init__(self,timeout: int=30,opener=None,max_response_bytes: int=25_000_000,
+                 max_retries: int=2,base_delay: float=0.5,max_retry_delay: float=8.0,
+                 sleeper=None,random_fn=None):
+        import random
+        import time
         if not isinstance(timeout,int) or isinstance(timeout,bool) or timeout<=0:
             raise ValueError("timeout must be a positive integer")
         if not isinstance(max_response_bytes,int) or isinstance(max_response_bytes,bool) or max_response_bytes<=0:
             raise ValueError("max_response_bytes must be a positive integer")
         if opener is not None and not callable(opener):
             raise TypeError("ClinicalTrials.gov opener must be callable")
+        if not isinstance(max_retries,int) or isinstance(max_retries,bool) or not 0<=max_retries<=5:
+            raise ValueError("max_retries must be between 0 and 5")
+        if (not isinstance(base_delay,(int,float)) or isinstance(base_delay,bool)
+                or base_delay<0 or not isinstance(max_retry_delay,(int,float))
+                or isinstance(max_retry_delay,bool) or max_retry_delay<base_delay):
+            raise ValueError("retry delays must be non-negative and max_retry_delay >= base_delay")
+        if sleeper is not None and not callable(sleeper):
+            raise TypeError("sleeper must be callable")
+        if random_fn is not None and not callable(random_fn):
+            raise TypeError("random_fn must be callable")
         self.timeout=timeout
         self.opener=opener
         self.max_response_bytes=max_response_bytes
+        self.max_retries=max_retries
+        self.base_delay=float(base_delay)
+        self.max_retry_delay=float(max_retry_delay)
+        self.sleeper=sleeper or time.sleep
+        self.random_fn=random_fn or random.random
+
+    def _open_with_retry(self,request,opener):
+        from urllib.error import HTTPError, URLError
+        import socket
+        for attempt in range(self.max_retries+1):
+            try:
+                return opener(request,timeout=self.timeout)
+            except HTTPError as exc:
+                retryable=exc.code==429 or 500<=exc.code<=599
+                if not retryable or attempt>=self.max_retries:
+                    raise
+                retry_after=exc.headers.get("Retry-After") if exc.headers else None
+                try:
+                    delay=float(retry_after)
+                except (TypeError,ValueError):
+                    delay=min(self.max_retry_delay,self.base_delay*(2**attempt))
+                    delay*=0.5+max(0.0,min(1.0,float(self.random_fn())))
+                self.sleeper(max(0.0,min(self.max_retry_delay,delay)))
+            except (URLError,TimeoutError,socket.timeout,ConnectionError):
+                if attempt>=self.max_retries:
+                    raise
+                delay=min(self.max_retry_delay,self.base_delay*(2**attempt))
+                delay*=0.5+max(0.0,min(1.0,float(self.random_fn())))
+                self.sleeper(max(0.0,min(self.max_retry_delay,delay)))
+        raise RuntimeError("ClinicalTrials.gov retry loop exhausted")
 
     def search_sponsor(self,sponsor_query: str,page_size: int=1000,max_pages: int=20) -> tuple[ClinicalStudyLead,...]:
         import json
@@ -220,7 +264,7 @@ class ClinicalTrialsClient:
                 params["pageToken"]=token
             request=Request(self.API_URL+"?"+urlencode(params),
                 headers={"User-Agent":"V36 biotech scanner; read-only ClinicalTrials.gov client"})
-            response=opener(request,timeout=self.timeout)
+            response=self._open_with_retry(request,opener)
             try:
                 payload_bytes=response.read(self.max_response_bytes+1)
             finally:
