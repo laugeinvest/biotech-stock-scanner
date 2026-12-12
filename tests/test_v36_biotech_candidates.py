@@ -102,3 +102,12 @@ def test_biotech_assessment_rejects_non_string_triage_status_cleanly():
     from v36.biotech_candidates import BiotechCandidateAssessment
     with pytest.raises(ValueError,match="triage status"):
         BiotechCandidateAssessment("issuer-1", [], (), 0, 0, (), "Warning")
+
+
+@pytest.mark.parametrize("url", ["https://", "https:///missing-host", "https://user:pass@issuer.example/pipeline"])
+def test_biotech_evidence_rejects_malformed_or_credential_bearing_https_urls(url):
+    with pytest.raises(ValueError, match="absolute HTTPS URL"):
+        BiotechEvidence(
+            "issuer-1", "PIPELINE_DISCLOSURE", url,
+            "2026-12-01", True, "Pipeline",
+        )
