@@ -58,7 +58,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 66. Audited the ESEF metric resolver against its candidate contract: latest-period selection refuses mixed periods, mixed/missing units and conflicting values; currency metrics require an uppercase three-letter ISO 4217 unit. Even a unique value is emitted only as CANDIDATE with an explicit warning to verify dimensions, consolidated scope, taxonomy and filing context. This is a conservative resolution layer, not issuer discovery or a verified financial fact. Evidence: v36/esef_resolution.py and v36/esef_metrics.py at branch head f6ea623c078ea02111ea90a7ef672e99dac3f506; source URL https://github.com/laugeinvest/biotech-stock-scanner/blob/v36-super-intelligence/v36/esef_resolution.py (reviewed 2026-12-07).
 
 ## Cumulative completed steps
-**165 / 200**
+**166 / 200**
 
 ## Outstanding verification
 
@@ -393,3 +393,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 165. Checked CI evidence on the active V36 head commit `50150dbb7f2375d3bbe14575fbe898b4d9204aca` after step 164: GitHub Actions push-run lookup returned no workflow runs and the commit combined-status endpoint returned no status checks. Therefore the stream parser review is not CI-validated on this head; no test pass is claimed. Evidence: commit workflow-run query (event=push) and combined status for `50150dbb7f2375d3bbe14575fbe898b4d9204aca`, checked 2026-12-13.
+
+
+166. Audited the 2026-12-13 scheduled main-branch SEC run end-to-end. Verified scheduled run `49079433383` checked out `main` at exact SHA `9535fc2b2b5dff2c93e389737055fc4e02a3dafb`; job `150970865869` completed successfully with checkout, Python setup, SEC intake and artifact upload. The artifact `v36-us-sec-daily-49079433383` (`16660933040`, 170,295 bytes) is attached to that exact main SHA and has digest `sha256:a24efa7f58c3e2008fd3707d599f38681368a97212b92a8b734b3ed9ba5032d1`. Full job logs confirm `v36_us_daily_scan.py --scheduled` executed only `US_SEC_ISSUER_UNIVERSE_INTAKE`, reporting 7,815 issuers and 10,189 listings; it does not call SEC submissions/SIC enrichment or biotech candidate triage and emits no opportunity score, clinical conclusion, runway, dilution clearance or trade signal. Gmail Sent search for 2026-12-13 found the already-sent V36 morning report to `superlauge99@gmail.com`; no duplicate was sent. Evidence: Actions run https://github.com/laugeinvest/biotech-stock-scanner/actions/runs/49079433383, artifact ID `16660933040`, job log `150970865869`, SEC entrypoint `v36_us_daily_scan.py` at the active V36 branch, Gmail Sent search (2026-12-13).
+
