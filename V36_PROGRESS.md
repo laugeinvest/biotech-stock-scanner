@@ -58,7 +58,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 66. Audited the ESEF metric resolver against its candidate contract: latest-period selection refuses mixed periods, mixed/missing units and conflicting values; currency metrics require an uppercase three-letter ISO 4217 unit. Even a unique value is emitted only as CANDIDATE with an explicit warning to verify dimensions, consolidated scope, taxonomy and filing context. This is a conservative resolution layer, not issuer discovery or a verified financial fact. Evidence: v36/esef_resolution.py and v36/esef_metrics.py at branch head f6ea623c078ea02111ea90a7ef672e99dac3f506; source URL https://github.com/laugeinvest/biotech-stock-scanner/blob/v36-super-intelligence/v36/esef_resolution.py (reviewed 2026-12-07).
 
 ## Cumulative completed steps
-**163 / 200**
+**165 / 200**
 
 ## Outstanding verification
 
@@ -390,3 +390,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 164. Audited the active V36 Companies House stream parser and its fixture suite as a concrete implementation review. Confirmed `v36/companies_house_stream.py` validates newline-delimited changed/deleted events, rejects boolean/negative/non-integer timepoints, bounds raw line bytes before trimming CR/LF, validates UTF-8/JSON/object shape, rejects external/network-path/query/fragment/backslash/traversal/control-character resource URIs, and requires object data for changed events. Confirmed `tests/test_v36_companies_house_stream.py` exercises these cases, including oversized terminator padding and encoded traversal. This is parser-level evidence only: the module explicitly has no live connection, durable checkpoint, snapshot bootstrap or reconnect loop, and no test execution was performed in this review. Evidence: parser blob `63c4ad370994a3804b0bf46997100989157e006d`; fixture blob `ce86840f11688b998698ce240e38735c3ba22c1f`; active branch file `V36_PROGRESS.md` blob `881afa8b94f2e81347254e2b7187801f3e98314f` (reviewed 2026-12-13).
+
+
+165. Checked CI evidence on the active V36 head commit `50150dbb7f2375d3bbe14575fbe898b4d9204aca` after step 164: GitHub Actions push-run lookup returned no workflow runs and the commit combined-status endpoint returned no status checks. Therefore the stream parser review is not CI-validated on this head; no test pass is claimed. Evidence: commit workflow-run query (event=push) and combined status for `50150dbb7f2375d3bbe14575fbe898b4d9204aca`, checked 2026-12-13.
