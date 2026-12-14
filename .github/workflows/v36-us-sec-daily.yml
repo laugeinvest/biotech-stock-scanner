@@ -2,9 +2,9 @@ name: V36 US SEC Daily Intake
 
 on:
   schedule:
-    # GitHub cron is UTC. Run at both possible UTC offsets; the script accepts
-    # only the invocation that lands in the 07:00 Europe/Copenhagen hour.
-    - cron: "0 5,6 * * *"
+    # One UTC invocation avoids a brittle two-slot local-hour guard.
+    # 07:00 UTC is 08:00 CET and 09:00 CEST; delayed runs remain accepted.
+    - cron: "0 7 * * *"
   workflow_dispatch:
 
 permissions:

@@ -4,10 +4,25 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from v36.issuers import Issuer, Listing
-from v36_us_daily_scan import build_listing_rows, write_snapshot
+from v36_us_daily_scan import build_listing_rows, should_run_scheduled, write_snapshot
 
 
 class V36UsDailyScanTests(unittest.TestCase):
+    def test_scheduled_guard_accepts_cet_eight_and_delayed_invocation(self):
+        self.assertTrue(should_run_scheduled(datetime(2026, 12, 14, 7, 0, tzinfo=timezone.utc)))
+        self.assertTrue(should_run_scheduled(datetime(2026, 12, 14, 10, 30, tzinfo=timezone.utc)))
+
+    def test_scheduled_guard_accepts_cest_nine(self):
+        self.assertTrue(should_run_scheduled(datetime(2026, 7, 14, 7, 0, tzinfo=timezone.utc)))
+
+    def test_scheduled_guard_rejects_before_local_eight(self):
+        self.assertFalse(should_run_scheduled(datetime(2026, 12, 14, 6, 59, tzinfo=timezone.utc)))
+        self.assertFalse(should_run_scheduled(datetime(2026, 7, 14, 5, 59, tzinfo=timezone.utc)))
+
+    def test_scheduled_guard_requires_timezone_aware_datetime(self):
+        with self.assertRaises(ValueError):
+            should_run_scheduled(datetime(2026, 12, 14, 8, 0))
+
     def test_build_listing_rows_preserves_multiple_listings(self):
         issuer = Issuer(
             issuer_id="sec-cik-0000000001",

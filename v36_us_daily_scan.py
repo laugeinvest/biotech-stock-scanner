@@ -19,6 +19,18 @@ from v36.sec_edgar import SecEdgarAdapter
 TZ = ZoneInfo("Europe/Copenhagen")
 
 
+def should_run_scheduled(now: datetime) -> bool:
+    """Accept the daily scheduled invocation at or after 08:00 Copenhagen time.
+
+    GitHub's scheduled event may be delayed. The workflow is scheduled once at
+    07:00 UTC, which is 08:00 CET or 09:00 CEST. A delayed invocation remains
+    valid; the workflow concurrency group prevents overlapping runs.
+    """
+    if now.tzinfo is None:
+        raise ValueError("Scheduled scan time must be timezone-aware")
+    return now.astimezone(TZ).hour >= 8
+
+
 def build_listing_rows(issuers):
     rows = []
     for issuer in issuers:
@@ -89,10 +101,10 @@ def main():
     parser = argparse.ArgumentParser(description="Run V36 US SEC issuer-universe intake")
     parser.add_argument("--output-dir", default="reports/v36-us-daily")
     parser.add_argument("--scheduled", action="store_true",
-                        help="Only execute when local Copenhagen time is 07:00")
+                        help="Scheduled run: execute at or after 08:00 Copenhagen time")
     args = parser.parse_args()
-    if args.scheduled and datetime.now(TZ).hour != 7:
-        print("Skipping duplicate DST guard invocation; this is not the 07:00 Copenhagen slot.")
+    if args.scheduled and not should_run_scheduled(datetime.now(TZ)):
+        print("Skipping scheduled scan before 08:00 Europe/Copenhagen.")
         return
     user_agent = os.getenv("SEC_USER_AGENT", "").strip()
     if not user_agent or "@" not in user_agent:
