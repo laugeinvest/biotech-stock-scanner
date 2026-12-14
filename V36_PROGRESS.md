@@ -58,7 +58,7 @@ This ledger counts completed, independently verifiable work only. A step is not 
 66. Audited the ESEF metric resolver against its candidate contract: latest-period selection refuses mixed periods, mixed/missing units and conflicting values; currency metrics require an uppercase three-letter ISO 4217 unit. Even a unique value is emitted only as CANDIDATE with an explicit warning to verify dimensions, consolidated scope, taxonomy and filing context. This is a conservative resolution layer, not issuer discovery or a verified financial fact. Evidence: v36/esef_resolution.py and v36/esef_metrics.py at branch head f6ea623c078ea02111ea90a7ef672e99dac3f506; source URL https://github.com/laugeinvest/biotech-stock-scanner/blob/v36-super-intelligence/v36/esef_resolution.py (reviewed 2026-12-07).
 
 ## Cumulative completed steps
-**170 / 200**
+**171 / 200**
 
 ## Outstanding verification
 
@@ -421,3 +421,6 @@ This ledger counts completed, independently verifiable work only. A step is not 
 
 
 174. Verified the complete three-workflow CI gate for the scheduled SEC intake time-guard fix on the exact active V36 head `e3ab40637f8cd3af2f9cc8f33cb57c86f55ff9e5`: V36 US SEC Daily Runner Tests run `49286290249`, V36 Super Intelligence Tests run `49286290290`, and V36 isolated engine tests run `49286290345` all completed with SUCCESS. The previously audited scheduled main run remains on main SHA `9535fc2b2b5dff2c93e389737055fc4e02a3dafb` and produced no report artifacts; the existing Gmail Sent report for 2026-12-14 was found, so no duplicate was sent. Count reconciliation: step 173 was a substantive audit but had not been reflected in the prior 168/200 counter; this CI verification is the next completed action, bringing the cumulative total to 170/200. Evidence: https://github.com/laugeinvest/biotech-stock-scanner/actions/runs/49286290249 ; https://github.com/laugeinvest/biotech-stock-scanner/actions/runs/49286290290 ; https://github.com/laugeinvest/biotech-stock-scanner/actions/runs/49286290345 ; https://github.com/laugeinvest/biotech-stock-scanner/actions/runs/49231609450 ; Gmail Sent search dated 2026-12-14.
+
+
+175. Compared the exact active V36 time-guard implementation with main after resolving repository refs: V36 head `5b682102a5c0b273f81dbc3feb41135cb90e8c11` contains the delayed-safe `should_run_scheduled()` guard (`local hour >= 8`) and the single `07:00 UTC` cron; main remains at `9535fc2b2b5dff2c93e389737055fc4e02a3dafb` with the old exact-hour `== 7` guard and two-slot `05:00,06:00 UTC` cron. Thus the fix is present on V36 but not active on main; no merge was attempted. Exact file blobs: V36 scanner `cf38b64a241e2899ba2e05d04b2acddabd6586e6`, main scanner `4363732d9f3988cf13284bd244c0ba5e5a34891b`; V36 workflow and main workflow fetched and compared on 2026-12-14. Current V36 head has no push-triggered Actions runs and no commit status contexts, so the latest ledger-only head is not CI-validated. Evidence: refs API, compare `e3ab40637f8cd3af2f9cc8f33cb57c86f55ff9e5...5b682102a5c0b273f81dbc3feb41135cb90e8c11`, exact V36/main file blobs, Actions runs query and combined status.
