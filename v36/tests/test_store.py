@@ -195,8 +195,6 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(len(store.issuer_financial_facts("issuer-99")),1)
             store.close()
 
-if __name__=="__main__":
-    unittest.main()
 
     def test_clinical_enrichment_snapshot_roundtrip_is_deterministic(self):
         from v36.clinical_enrichment import (
@@ -229,3 +227,6 @@ if __name__=="__main__":
                 store.save_clinical_enrichment(
                     ClinicalTrialsEnrichment((),(),(),(),()),"not-a-date")
             store.close()
+
+if __name__ == "__main__":
+    unittest.main()
