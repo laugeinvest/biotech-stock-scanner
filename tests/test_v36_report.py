@@ -1,0 +1,75 @@
+from datetime import date
+import json
+
+import pytest
+
+from v36.report import build_scan_report, render_markdown, write_scan_report
+
+
+def test_empty_report_is_not_mislabeled_as_successful_scan(tmp_path):
+    report = build_scan_report("2026-12-16", [], {"SEC": "SUCCESS"})
+    assert report["status"] == "NO_CANDIDATES"
+    assert report["candidate_count"] == 0
+    assert "not a successful biotech scan" in render_markdown(report)
+    json_path, md_path = write_scan_report(report, tmp_path)
+    assert json.loads(json_path.read_text()) == report
+    assert md_path.exists()
+
+
+def test_partial_report_preserves_unknowns_and_failed_sources():
+    report = build_scan_report(
+        "2026-12-16",
+        [{
+            "issuer_id": "sec-cik-0000000001",
+            "legal_name": "Example Bio",
+            "ticker": "EXB",
+            "opportunity_score": None,
+            "risk_score": 65,
+            "evidence_confidence": 0.4,
+            "data_coverage": 0.5,
+            "rationale": "One verified pipeline disclosure; manual review required",
+            "source_urls": ["https://www.sec.gov/Archives/example"],
+            "runway_months": None,
+            "dilution_status": "NOT_AVAILABLE",
+        }],
+        {"SEC": "SUCCESS", "ClinicalTrials.gov": "FAILED"},
+        ["Clinical enrichment failed for one or more issuers"],
+    )
+    assert report["status"] == "PARTIAL_ANALYSIS"
+    candidate = report["candidates"][0]
+    assert candidate["opportunity_score"] is None
+    assert candidate["runway_months"] is None
+    assert candidate["dilution_status"] == "NOT_AVAILABLE"
+    assert report["failed_sources"] == ["ClinicalTrials.gov"]
+
+
+def test_candidate_order_and_serialization_are_deterministic():
+    candidates = [
+        {"issuer_id": "issuer-b", "opportunity_score": None, "risk_score": None},
+        {"issuer_id": "issuer-a", "opportunity_score": 70, "risk_score": 30},
+    ]
+    first = build_scan_report("2026-12-16", candidates, {"SEC": "SUCCESS"})
+    second = build_scan_report("2026-12-16", list(reversed(candidates)), {"SEC": "SUCCESS"})
+    assert first == second
+    assert [item["issuer_id"] for item in first["candidates"]] == ["issuer-a", "issuer-b"]
+
+
+@pytest.mark.parametrize("as_of", ["2026-2-1", "2026-02-30", None])
+def test_report_requires_canonical_calendar_date(as_of):
+    with pytest.raises(ValueError, match="as_of"):
+        build_scan_report(as_of, [], {})
+
+
+def test_invalid_scores_are_rejected_instead_of_clamped():
+    with pytest.raises(ValueError, match="opportunity_score"):
+        build_scan_report("2026-12-16", [{
+            "issuer_id": "issuer-a", "opportunity_score": 101,
+        }], {})
+
+
+def test_duplicate_issuer_rows_are_rejected():
+    with pytest.raises(ValueError, match="unique"):
+        build_scan_report("2026-12-16", [
+            {"issuer_id": "issuer-a"},
+            {"issuer_id": "issuer-a"},
+        ], {})
