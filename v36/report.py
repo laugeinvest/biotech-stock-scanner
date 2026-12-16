@@ -1,0 +1,168 @@
+"""Deterministic, evidence-preserving V36 SEC biotech scan report primitives.
+
+This module deliberately does not discover issuers or manufacture scores. It serializes
+only candidate facts supplied by the upstream, evidence-aware pipeline and labels
+missing analysis explicitly.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime
+from decimal import Decimal
+from enum import Enum
+import json
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+
+def _json_value(value: Any) -> Any:
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return str(value)
+    if hasattr(value, "__dataclass_fields__"):
+        from dataclasses import asdict
+        return _json_value(asdict(value))
+    if isinstance(value, Mapping):
+        return {str(key): _json_value(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_json_value(item) for item in value]
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    raise TypeError(f"Unsupported report value: {type(value).__name__}")
+
+
+def _bounded_number(value: Any, name: str, maximum: float) -> None:
+    if value is None:
+        return
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be numeric or None")
+    if not 0 <= value <= maximum:
+        raise ValueError(f"{name} must be between 0 and {maximum}")
+
+
+def build_scan_report(
+    as_of: str,
+    candidates: Sequence[Mapping[str, Any]],
+    source_status: Mapping[str, str],
+    warnings: Sequence[str] = (),
+) -> dict[str, Any]:
+    """Build a reproducible report envelope without filling unknown values.
+
+    Candidate records must originate from the upstream evidence/profile/scoring
+    pipeline. Empty or failed source sets remain explicit and are never called a
+    successful biotech scan.
+    """
+    try:
+        parsed = date.fromisoformat(as_of)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("as_of must be a canonical ISO date") from exc
+    if parsed.isoformat() != as_of:
+        raise ValueError("as_of must be a canonical ISO date")
+    if not isinstance(candidates, (tuple, list)):
+        raise TypeError("candidates must be a sequence")
+    if not isinstance(source_status, Mapping):
+        raise TypeError("source_status must be a mapping")
+    if any(not isinstance(key, str) or not key.strip() or not isinstance(value, str) or not value.strip()
+           for key, value in source_status.items()):
+        raise ValueError("source status keys and values must be non-empty strings")
+    if any(not isinstance(item, str) or not item.strip() for item in warnings):
+        raise ValueError("warnings must contain non-empty strings")
+
+    rows = []
+    seen = set()
+    for candidate in candidates:
+        if not isinstance(candidate, Mapping):
+            raise TypeError("each candidate must be a mapping")
+        issuer_id = candidate.get("issuer_id")
+        if not isinstance(issuer_id, str) or not issuer_id.strip():
+            raise ValueError("each candidate requires a canonical issuer_id")
+        if issuer_id in seen:
+            raise ValueError("candidate issuer_id values must be unique")
+        seen.add(issuer_id)
+        for field in ("opportunity_score", "risk_score"):
+            _bounded_number(candidate.get(field), field, 100)
+        for field in ("evidence_confidence", "data_coverage"):
+            _bounded_number(candidate.get(field), field, 1)
+        rows.append(_json_value(candidate))
+
+    rows.sort(key=lambda item: item["issuer_id"])
+    statuses = sorted(set(source_status.values()))
+    failed_sources = sorted(key for key, value in source_status.items()
+                             if value.upper() in {"FAILED", "ERROR", "UNAVAILABLE"})
+    if not rows:
+        status = "NO_CANDIDATES"
+    elif failed_sources or any(value.upper() not in {"SUCCESS", "COMPLETE"} for value in statuses) or warnings:
+        status = "PARTIAL_ANALYSIS"
+    else:
+        status = "ANALYSIS_GENERATED"
+
+    return {
+        "scanner_version": "V36",
+        "report_type": "US_SEC_BIOTECH_ANALYSIS",
+        "as_of": as_of,
+        "status": status,
+        "candidate_count": len(rows),
+        "source_status": dict(sorted(source_status.items())),
+        "failed_sources": failed_sources,
+        "candidates": rows,
+        "warnings": list(warnings),
+        "limitations": [
+            "Scores are component outputs, not investment advice or return guarantees.",
+            "Missing financial, clinical or instrument data remain unavailable; no values are imputed.",
+            "ClinicalTrials.gov sponsor-name similarity is a review lead, not proof of sponsorship.",
+        ],
+    }
+
+
+def render_markdown(report: Mapping[str, Any]) -> str:
+    """Render a concise human-readable report from the exact JSON report payload."""
+    lines = [
+        f"# V36 US SEC biotech scan — {report['as_of']}",
+        "",
+        f"**Status:** {report['status']}  ",
+        f"**Candidates:** {report['candidate_count']}",
+        "",
+        "## Source coverage",
+        "",
+    ]
+    if report["source_status"]:
+        lines.extend(f"- {name}: {status}" for name, status in report["source_status"].items())
+    else:
+        lines.append("- No source status supplied")
+    lines.extend(["", "## Candidates", ""])
+    if not report["candidates"]:
+        lines.append("No evidence-qualified candidates were produced. This is not a successful biotech scan.")
+    else:
+        for candidate in report["candidates"]:
+            lines.extend([
+                f"### {candidate.get('legal_name') or candidate['issuer_id']}",
+                f"- Issuer: {candidate['issuer_id']}",
+                f"- Ticker: {candidate.get('ticker') or 'NOT_AVAILABLE'}",
+                f"- Opportunity: {candidate.get('opportunity_score') if candidate.get('opportunity_score') is not None else 'UNKNOWN'}",
+                f"- Risk: {candidate.get('risk_score') if candidate.get('risk_score') is not None else 'UNKNOWN'}",
+                f"- Evidence confidence: {candidate.get('evidence_confidence', 'NOT_AVAILABLE')}",
+                f"- Data coverage: {candidate.get('data_coverage', 'NOT_AVAILABLE')}",
+                f"- Rationale: {candidate.get('rationale') or 'NOT_AVAILABLE'}",
+                f"- Evidence: {', '.join(candidate.get('source_urls', [])) or 'NOT_AVAILABLE'}",
+                "",
+            ])
+    if report["warnings"] or report["limitations"]:
+        lines.extend(["## Warnings and limitations", ""])
+        lines.extend(f"- {item}" for item in report["warnings"])
+        lines.extend(f"- {item}" for item in report["limitations"])
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def write_scan_report(report: Mapping[str, Any], output_dir: str | Path) -> tuple[Path, Path]:
+    """Write date-stamped JSON and Markdown artifacts from one immutable payload."""
+    directory = Path(output_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    day = str(report["as_of"])
+    json_path = directory / f"v36_us_sec_biotech_{day}.json"
+    markdown_path = directory / f"v36_us_sec_biotech_{day}.md"
+    json_path.write_text(json.dumps(_json_value(report), indent=2, sort_keys=True, allow_nan=False) + "\n",
+                         encoding="utf-8")
+    markdown_path.write_text(render_markdown(report), encoding="utf-8")
+    return json_path, markdown_path
