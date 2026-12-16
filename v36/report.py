@@ -9,6 +9,8 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
+from math import isfinite
+from urllib.parse import urlparse
 import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -36,8 +38,8 @@ def _json_value(value: Any) -> Any:
 def _bounded_number(value: Any, name: str, maximum: float) -> None:
     if value is None:
         return
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"{name} must be numeric or None")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+        raise ValueError(f"{name} must be a finite number or None")
     if not 0 <= value <= maximum:
         raise ValueError(f"{name} must be between 0 and {maximum}")
 
@@ -87,9 +89,14 @@ def build_scan_report(
             _bounded_number(candidate.get(field), field, 1)
         source_urls = candidate.get("source_urls", [])
         if not isinstance(source_urls, (tuple, list)) or any(
-            not isinstance(url, str) or not url.startswith("https://") for url in source_urls
+            not isinstance(url, str)
+            or urlparse(url).scheme != "https"
+            or not urlparse(url).hostname
+            or urlparse(url).username is not None
+            or urlparse(url).password is not None
+            for url in source_urls
         ):
-            raise ValueError("source_urls must contain HTTPS links")
+            raise ValueError("source_urls must contain absolute HTTPS links without embedded credentials")
         rows.append(_json_value(candidate))
 
     rows.sort(key=lambda item: item["issuer_id"])
@@ -110,7 +117,17 @@ def build_scan_report(
           or warnings or incomplete_candidates):
         status = "PARTIAL_ANALYSIS"
     else:
-        status = "ANALYSIS_GENERATED"
+        evidence_complete = all(
+            bool(item.get("source_urls"))
+            and isinstance(item.get("rationale"), str)
+            and bool(item.get("rationale").strip())
+            for item in rows
+        )
+        sec_confirmed = any(
+            key.casefold() == "sec" and value.upper() in {"SUCCESS", "COMPLETE"}
+            for key, value in source_status.items()
+        )
+        status = "ANALYSIS_GENERATED" if evidence_complete and sec_confirmed else "PARTIAL_ANALYSIS"
 
     return {
         "scanner_version": "V36",
