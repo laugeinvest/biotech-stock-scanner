@@ -73,3 +73,22 @@ def test_duplicate_issuer_rows_are_rejected():
             {"issuer_id": "issuer-a"},
             {"issuer_id": "issuer-a"},
         ], {})
+
+
+def test_unknown_score_dimensions_force_partial_status_even_without_warnings():
+    report = build_scan_report(
+        "2026-12-16",
+        [{"issuer_id": "issuer-a", "opportunity_score": None, "risk_score": None,
+          "evidence_confidence": 0.0, "data_coverage": 0.0}],
+        {"SEC": "SUCCESS"},
+    )
+    assert report["status"] == "PARTIAL_ANALYSIS"
+
+
+def test_non_https_candidate_source_is_rejected():
+    with pytest.raises(ValueError, match="source_urls"):
+        build_scan_report(
+            "2026-12-16",
+            [{"issuer_id": "issuer-a", "source_urls": ["http://example.com"]}],
+            {},
+        )
