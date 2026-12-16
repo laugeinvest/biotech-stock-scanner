@@ -92,3 +92,43 @@ def test_non_https_candidate_source_is_rejected():
             [{"issuer_id": "issuer-a", "source_urls": ["http://example.com"]}],
             {},
         )
+
+
+def test_non_finite_scores_are_rejected_before_serialization():
+    with pytest.raises(ValueError, match="finite"):
+        build_scan_report("2026-12-16", [{
+            "issuer_id": "issuer-a", "opportunity_score": float("nan"),
+        }], {"SEC": "SUCCESS"})
+
+
+def test_numeric_scores_without_sec_evidence_cannot_claim_complete_analysis():
+    report = build_scan_report("2026-12-16", [{
+        "issuer_id": "issuer-a",
+        "opportunity_score": 70,
+        "risk_score": 25,
+        "evidence_confidence": 0.9,
+        "data_coverage": 0.8,
+        "rationale": "Evidence-backed rationale",
+        "source_urls": ["https://www.sec.gov/Archives/example"],
+    }], {"ClinicalTrials.gov": "SUCCESS"})
+    assert report["status"] == "PARTIAL_ANALYSIS"
+
+
+def test_numeric_scores_with_sec_status_but_no_candidate_evidence_are_partial():
+    report = build_scan_report("2026-12-16", [{
+        "issuer_id": "issuer-a",
+        "opportunity_score": 70,
+        "risk_score": 25,
+        "evidence_confidence": 0.9,
+        "data_coverage": 0.8,
+        "rationale": "Rationale without evidence links",
+    }], {"SEC": "SUCCESS"})
+    assert report["status"] == "PARTIAL_ANALYSIS"
+
+
+def test_https_source_with_embedded_credentials_is_rejected():
+    with pytest.raises(ValueError, match="absolute HTTPS"):
+        build_scan_report("2026-12-16", [{
+            "issuer_id": "issuer-a",
+            "source_urls": ["https://user:secret@sec.gov/filing"],
+        }], {"SEC": "SUCCESS"})
