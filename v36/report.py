@@ -85,15 +85,29 @@ def build_scan_report(
             _bounded_number(candidate.get(field), field, 100)
         for field in ("evidence_confidence", "data_coverage"):
             _bounded_number(candidate.get(field), field, 1)
+        source_urls = candidate.get("source_urls", [])
+        if not isinstance(source_urls, (tuple, list)) or any(
+            not isinstance(url, str) or not url.startswith("https://") for url in source_urls
+        ):
+            raise ValueError("source_urls must contain HTTPS links")
         rows.append(_json_value(candidate))
 
     rows.sort(key=lambda item: item["issuer_id"])
+    incomplete_candidates = any(
+        item.get("opportunity_score") is None
+        or item.get("risk_score") is None
+        or item.get("evidence_confidence") is None
+        or item.get("data_coverage") is None
+        for item in rows
+    )
     statuses = sorted(set(source_status.values()))
     failed_sources = sorted(key for key, value in source_status.items()
                              if value.upper() in {"FAILED", "ERROR", "UNAVAILABLE"})
     if not rows:
         status = "NO_CANDIDATES"
-    elif failed_sources or any(value.upper() not in {"SUCCESS", "COMPLETE"} for value in statuses) or warnings:
+    elif (failed_sources
+          or any(value.upper() not in {"SUCCESS", "COMPLETE"} for value in statuses)
+          or warnings or incomplete_candidates):
         status = "PARTIAL_ANALYSIS"
     else:
         status = "ANALYSIS_GENERATED"
