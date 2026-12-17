@@ -242,3 +242,35 @@ def test_markdown_renders_null_confidence_and_coverage_as_unknown():
     assert "- Data coverage: UNKNOWN" in markdown
     assert "- Evidence confidence: None" not in markdown
     assert "- Data coverage: None" not in markdown
+
+
+def test_sec_aggregate_status_is_partial_when_recent_filings_stage_is_missing():
+    report = build_sec_biotech_report(
+        pipeline(
+            (issuer_row(),),
+            source_status={
+                "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+                "SEC_COMPANYFACTS": "SUCCESS",
+                "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+            },
+        ),
+        "2026-12-17",
+    )
+    assert report["source_status"]["SEC"] == "PARTIAL"
+    assert report["status"] == "PARTIAL_ANALYSIS"
+
+
+def test_sec_aggregate_status_is_failed_when_recent_filings_stage_failed():
+    report = build_sec_biotech_report(
+        pipeline(
+            (issuer_row(),),
+            source_status={
+                "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+                "SEC_COMPANYFACTS": "SUCCESS",
+                "SEC_RECENT_FILINGS": "FAILED",
+            },
+        ),
+        "2026-12-17",
+    )
+    assert report["source_status"]["SEC"] == "FAILED"
+    assert report["status"] == "PARTIAL_ANALYSIS"
