@@ -37,6 +37,7 @@ class Submissions:
         )
         return SimpleNamespace(
             cik=cik, sic="2836", sic_description="Biological Products",
+            source_url=f"https://data.sec.gov/submissions/CIK{cik}.json",
             recent_filings=(filing,),
         )
 
