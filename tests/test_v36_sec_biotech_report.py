@@ -274,3 +274,20 @@ def test_sec_aggregate_status_is_failed_when_recent_filings_stage_failed():
     )
     assert report["source_status"]["SEC"] == "FAILED"
     assert report["status"] == "PARTIAL_ANALYSIS"
+
+
+def test_empty_failed_sec_intake_is_not_reported_as_no_candidates():
+    report = build_sec_biotech_report(
+        pipeline(
+            rows=(),
+            source_status={
+                "SEC_SUBMISSIONS_DISCOVERY": "FAILED",
+                "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+                "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+            },
+        ),
+        "2026-12-17",
+    )
+    assert report["candidate_count"] == 0
+    assert report["source_status"]["SEC"] == "FAILED"
+    assert report["status"] == "PARTIAL_ANALYSIS"
