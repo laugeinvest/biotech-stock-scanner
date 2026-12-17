@@ -38,6 +38,22 @@ def test_empty_pipeline_is_explicitly_not_a_biotech_analysis():
     assert report["source_status"]["SEC"] == "SUCCESS"
 
 
+
+def test_sec_aggregate_status_is_failed_when_companyfacts_failed():
+    report = build_sec_biotech_report(
+        pipeline(
+            (issuer_row(),),
+            source_status={
+                "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+                "SEC_COMPANYFACTS": "FAILED",
+            },
+        ),
+        "2026-12-17",
+    )
+    assert report["source_status"]["SEC"] == "FAILED"
+    assert report["status"] == "PARTIAL_ANALYSIS"
+
+
 def test_report_joins_trial_review_lead_without_confirming_sponsorship():
     study = ClinicalStudyLead(
         nct_id="NCT01234567",
