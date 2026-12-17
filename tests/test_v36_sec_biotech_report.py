@@ -116,3 +116,14 @@ def test_partial_clinical_coverage_propagates_to_report_status():
 def test_report_rejects_mismatched_pipeline_date():
     with pytest.raises(ValueError, match="pipeline result date"):
         build_sec_biotech_report(pipeline(), "2026-12-18")
+
+def test_missing_clinical_issuer_coverage_is_partial_not_success():
+    clinical = ClinicalTrialsEnrichment(
+        studies=(), sponsor_matches=(), coverage=(),
+        conflicted_study_ids=(), errors=(),
+    )
+    report = build_sec_biotech_report(
+        pipeline((issuer_row(),)), "2026-12-17", clinical
+    )
+    assert report["source_status"]["CLINICALTRIALS_GOV"] == "PARTIAL"
+    assert report["status"] == "PARTIAL_ANALYSIS"

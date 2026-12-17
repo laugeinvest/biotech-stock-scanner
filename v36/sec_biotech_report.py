@@ -59,8 +59,14 @@ def build_sec_biotech_report(
     else:
         if not isinstance(clinical_result, ClinicalTrialsEnrichment):
             raise TypeError("clinical_result must be ClinicalTrialsEnrichment")
-        failed = any(row.state in {"FAILED", "PARTIAL", "NOT_RUN"} for row in clinical_result.coverage)
-        source_status["CLINICALTRIALS_GOV"] = "PARTIAL" if failed or clinical_result.errors else "SUCCESS"
+        expected_issuer_ids = {row.issuer_id for row in issuers}
+        covered_issuer_ids = {row.issuer_id for row in clinical_result.coverage}
+        incomplete = (
+            covered_issuer_ids != expected_issuer_ids
+            or any(row.state != "SUCCESS" for row in clinical_result.coverage)
+            or bool(clinical_result.errors)
+        )
+        source_status["CLINICALTRIALS_GOV"] = "PARTIAL" if incomplete else "SUCCESS"
         studies_by_id = {study.nct_id: study for study in clinical_result.studies}
         matches_by_issuer = {}
         for match in clinical_result.sponsor_matches:
