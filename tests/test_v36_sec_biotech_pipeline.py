@@ -101,7 +101,7 @@ def test_pipeline_enriches_review_lead_and_calculates_runway_from_sec_xbrl():
     assert submissions.calls == 2
 
 
-def test_partial_companyfacts_failure_does_not_invent_zero_values():
+def test_companyfacts_fetch_failure_is_separate_from_runway_failure():
     result = run_sec_biotech_enrichment(
         universe(), Submissions(), Facts(fail=True), "2026-12-17"
     )
@@ -111,7 +111,7 @@ def test_partial_companyfacts_failure_does_not_invent_zero_values():
     assert row.companyfacts_url is None
     assert row.cash_runway is None
     assert row.recent_filings is not None
-    assert "companyfacts/runway unavailable" in row.warnings[0]
+    assert "companyfacts unavailable" in row.warnings[0]
 
 
 def test_runway_stays_unknown_when_companyfacts_have_no_sufficient_periods():
@@ -123,6 +123,28 @@ def test_runway_stays_unknown_when_companyfacts_have_no_sufficient_periods():
     assert result.issuers[0].cash_runway.status == "UNKNOWN"
     assert result.issuers[0].cash_runway.runway_months is None
     assert result.source_status["SEC_CASH_RUNWAY"] == "UNKNOWN"
+
+
+def test_runway_assessment_exception_is_not_misreported_as_companyfacts_failure(monkeypatch):
+    import v36.sec_biotech_pipeline as pipeline
+
+    def broken_assessment(*_args):
+        raise ValueError("invalid derived observation")
+
+    monkeypatch.setattr(pipeline, "assess_cash_runway", broken_assessment)
+    result = pipeline.run_sec_biotech_enrichment(
+        universe(), Submissions(), Facts(), "2026-12-17"
+    )
+    row = result.issuers[0]
+    assert result.status == "SUCCESS"
+    assert row.companyfacts_count == 3
+    assert row.companyfacts_url is not None
+    assert row.cash_runway.status == "UNKNOWN"
+    assert row.cash_runway.runway_months is None
+    assert row.status == "SUCCESS"
+    assert result.source_status["SEC_COMPANYFACTS"] == "SUCCESS"
+    assert result.source_status["SEC_CASH_RUNWAY"] == "UNKNOWN"
+    assert any("cash runway assessment unavailable" in warning for warning in row.warnings)
 
 
 def test_empty_universe_is_not_reported_as_successful_scan():
