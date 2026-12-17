@@ -173,3 +173,18 @@ def test_companyfacts_observations_with_mismatched_cik_are_rejected_and_not_reta
     assert row.companyfacts_facts is None
     assert row.cash_runway is None
     assert any("CIK mismatch" in warning for warning in row.warnings)
+
+
+
+def test_companyfacts_error_warning_does_not_leak_arbitrary_exception_text():
+    class SensitiveFacts(Facts):
+        def fetch(self, cik):
+            raise ValueError("private response payload must not appear in report")
+
+    result = run_sec_biotech_enrichment(
+        universe(), Submissions(), SensitiveFacts(), "2026-12-17"
+    )
+    row = result.issuers[0]
+    assert result.status == "PARTIAL"
+    assert any("companyfacts unavailable (ValueError)" in warning for warning in row.warnings)
+    assert all("private response payload" not in warning for warning in row.warnings)
