@@ -13,7 +13,7 @@ def pipeline(rows=(), warnings=(), source_status=None):
         as_of="2026-12-17",
         issuers=tuple(rows),
         warnings=tuple(warnings),
-        source_status=source_status or {"SEC_SUBMISSIONS_DISCOVERY": "SUCCESS", "SEC_COMPANYFACTS": "SUCCESS"},
+        source_status=source_status or {"SEC_SUBMISSIONS_DISCOVERY": "SUCCESS", "SEC_COMPANYFACTS": "SUCCESS", "SEC_RECENT_FILINGS": "SUCCESS"},
     )
 
 
