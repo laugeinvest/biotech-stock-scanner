@@ -89,6 +89,7 @@ def test_pipeline_enriches_review_lead_and_calculates_runway_from_sec_xbrl():
     row = result.issuers[0]
     assert row.triage_status == "REVIEW"
     assert row.companyfacts_count == 3
+    assert row.companyfacts_facts == runway_facts()
     assert row.companyfacts_url == "https://data.sec.gov/api/xbrl/companyfacts/CIK0000000001.json"
     assert row.cash_runway.status == "ESTIMATED_HISTORICAL_RUN_RATE"
     assert row.cash_runway.runway_months is not None
@@ -158,3 +159,17 @@ def test_empty_universe_is_not_reported_as_successful_scan():
     assert result.enriched_count == 0
     assert result.source_status["SEC_COMPANYFACTS"] == "NOT_ATTEMPTED"
     assert result.source_status["SEC_CASH_RUNWAY"] == "NOT_ATTEMPTED"
+
+def test_companyfacts_observations_with_mismatched_cik_are_rejected_and_not_retained():
+    from dataclasses import replace
+
+    mismatched = tuple(replace(item, cik="0000000002") for item in runway_facts())
+    result = run_sec_biotech_enrichment(
+        universe(), Submissions(), Facts(values=mismatched), "2026-12-17"
+    )
+    row = result.issuers[0]
+    assert result.status == "PARTIAL"
+    assert row.companyfacts_count is None
+    assert row.companyfacts_facts is None
+    assert row.cash_runway is None
+    assert any("CIK mismatch" in warning for warning in row.warnings)
