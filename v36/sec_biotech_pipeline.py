@@ -84,15 +84,30 @@ def run_sec_biotech_enrichment(
         facts = None
         cash_runway = None
         filings = None
+
+        # Keep source retrieval and derived runway assessment as separate failure
+        # domains: valid CompanyFacts retrieval must not be relabelled as failed
+        # merely because one malformed/unsupported observation blocks runway.
         try:
             facts = companyfacts_client.fetch(cik)
             facts_count = len(facts)
             facts_ok += 1
-            cash_runway = assess_cash_runway(facts, as_of)
-            if cash_runway.status != "UNKNOWN":
-                runway_available += 1
         except Exception as exc:
-            local_warnings.append(f"companyfacts/runway unavailable ({type(exc).__name__})")
+            local_warnings.append(f"companyfacts unavailable ({type(exc).__name__})")
+
+        if facts is not None:
+            try:
+                cash_runway = assess_cash_runway(facts, as_of)
+                if cash_runway.status != "UNKNOWN":
+                    runway_available += 1
+            except Exception as exc:
+                cash_runway = CashRunwayAssessment(
+                    status="UNKNOWN", cash_value=None, average_daily_burn=None,
+                    runway_months=None, cash_period_end=None, burn_period_ends=(),
+                    source_urls=(), reason=f"Runway assessment unavailable ({type(exc).__name__})",
+                )
+                local_warnings.append("cash runway assessment unavailable; value retained as UNKNOWN")
+
         try:
             submission = submissions_client.fetch(cik)
             if str(submission.cik).zfill(10) != cik:
