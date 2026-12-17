@@ -34,6 +34,23 @@ def build_sec_biotech_report(
     if not isinstance(issuers, (tuple, list)):
         raise TypeError("pipeline result must expose an issuer sequence")
     source_status = dict(getattr(pipeline_result, "source_status", {}))
+    # The report envelope requires one aggregate SEC state. Preserve each
+    # component state while deriving SEC only from the actual SEC stages.
+    sec_components = {
+        key: value.upper()
+        for key, value in source_status.items()
+        if key.startswith("SEC_")
+    }
+    if sec_components:
+        required_sec = {"SEC_SUBMISSIONS_DISCOVERY", "SEC_COMPANYFACTS"}
+        if required_sec.issubset(sec_components) and all(
+            sec_components[key] in {"SUCCESS", "COMPLETE"} for key in required_sec
+        ):
+            source_status["SEC"] = "SUCCESS"
+        elif any(value in {"FAILED", "ERROR", "UNAVAILABLE"} for value in sec_components.values()):
+            source_status["SEC"] = "FAILED"
+        else:
+            source_status["SEC"] = "PARTIAL"
     if clinical_result is None:
         source_status["CLINICALTRIALS_GOV"] = "NOT_ATTEMPTED"
         studies_by_id = {}
