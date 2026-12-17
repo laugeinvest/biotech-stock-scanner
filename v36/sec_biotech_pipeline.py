@@ -1,0 +1,140 @@
+"""Vertical SEC biotech enrichment stage: SIC review leads -> companyfacts + filings.
+
+This stage deliberately stops before runway, dilution or opportunity/risk scoring. It
+preserves missing facts and source failures rather than imputing values.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+import re
+
+from .adapters import AdapterBatch
+from .sec_biotech_discovery import discover_sec_biotech_leads
+
+_CIK = re.compile(r"^sec-cik-(\d{10})$")
+
+
+@dataclass(frozen=True)
+class SecIssuerEnrichment:
+    issuer_id: str
+    triage_status: str
+    evidence_urls: tuple[str, ...]
+    companyfacts_url: str | None
+    companyfacts_count: int | None
+    recent_filings: tuple[dict, ...] | None
+    status: str
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class SecBiotechPipelineResult:
+    as_of: str
+    status: str
+    universe_count: int
+    discovery_status: str
+    enriched_count: int
+    issuers: tuple[SecIssuerEnrichment, ...]
+    source_status: dict[str, str]
+    warnings: tuple[str, ...]
+
+
+def run_sec_biotech_enrichment(
+    universe: AdapterBatch,
+    submissions_client,
+    companyfacts_client,
+    as_of: str,
+    max_issuers: int | None = None,
+) -> SecBiotechPipelineResult:
+    """Discover evidence-backed leads, then enrich review leads from SEC facts/filings.
+
+    Network clients are injected so the stage is deterministic in tests. Issuer
+    identity is the SEC CIK, never ticker/name. Companyfacts observations are counted
+    but not interpreted as runway or scores here.
+    """
+    parsed = date.fromisoformat(as_of)
+    if parsed.isoformat() != as_of:
+        raise ValueError("as_of must be a canonical ISO date")
+    if not callable(getattr(companyfacts_client, "fetch", None)):
+        raise ValueError("companyfacts_client must provide fetch(cik)")
+
+    discovery = discover_sec_biotech_leads(
+        universe, submissions_client, as_of, max_issuers=max_issuers
+    )
+    issuer_by_id = {item.issuer_id: item for item in universe.issuers}
+    assessments = {item.issuer_id: item for item in discovery.assessments}
+    enriched = []
+    facts_ok = 0
+    filings_ok = 0
+    warnings = list(discovery.warnings)
+
+    for issuer_id in sorted(assessments):
+        assessment = assessments[issuer_id]
+        if assessment.triage_status not in {"REVIEW", "HIGH_REVIEW_PRIORITY"}:
+            continue
+        match = _CIK.fullmatch(issuer_id)
+        if match is None:
+            continue
+        cik = match.group(1)
+        local_warnings = []
+        facts_count = None
+        facts_url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+        filings = None
+        try:
+            facts = companyfacts_client.fetch(cik)
+            facts_count = len(facts)
+            facts_ok += 1
+        except Exception as exc:
+            local_warnings.append(f"companyfacts unavailable ({type(exc).__name__})")
+        try:
+            submission = submissions_client.fetch(cik)
+            if str(submission.cik).zfill(10) != cik:
+                raise ValueError("SEC submissions CIK mismatch")
+            filings = tuple({
+                "form": item.form,
+                "filing_date": item.filing_date,
+                "accession_number": item.accession_number,
+                "url": item.primary_doc_url,
+            } for item in submission.recent_filings[:20])
+            filings_ok += 1
+        except Exception as exc:
+            local_warnings.append(f"recent filings unavailable ({type(exc).__name__})")
+        status = "SUCCESS" if facts_count is not None and filings is not None else "PARTIAL"
+        enriched.append(SecIssuerEnrichment(
+            issuer_id=issuer_id,
+            triage_status=assessment.triage_status,
+            evidence_urls=assessment.source_urls,
+            companyfacts_url=facts_url if facts_count is not None else None,
+            companyfacts_count=facts_count,
+            recent_filings=filings,
+            status=status,
+            warnings=tuple(local_warnings),
+        ))
+        warnings.extend(f"{issuer_id}: {item}" for item in local_warnings)
+
+    if discovery.status == "FAILED" or (enriched and facts_ok == 0 and filings_ok == 0):
+        status = "FAILED"
+    elif discovery.status != "SUCCESS" or any(item.status != "SUCCESS" for item in enriched):
+        status = "PARTIAL"
+    else:
+        status = "SUCCESS" if enriched else "NO_REVIEW_LEADS"
+
+    source_status = {
+        "SEC_SUBMISSIONS_DISCOVERY": discovery.status,
+        "SEC_COMPANYFACTS": "SUCCESS" if facts_ok == len(enriched) and enriched else (
+            "NOT_ATTEMPTED" if not enriched else "PARTIAL" if facts_ok else "FAILED"
+        ),
+        "SEC_RECENT_FILINGS": "SUCCESS" if filings_ok == len(enriched) and enriched else (
+            "NOT_ATTEMPTED" if not enriched else "PARTIAL" if filings_ok else "FAILED"
+        ),
+    }
+    return SecBiotechPipelineResult(
+        as_of=as_of,
+        status=status,
+        universe_count=len(universe.issuers),
+        discovery_status=discovery.status,
+        enriched_count=len(enriched),
+        issuers=tuple(enriched),
+        source_status=source_status,
+        warnings=tuple(warnings),
+    )
