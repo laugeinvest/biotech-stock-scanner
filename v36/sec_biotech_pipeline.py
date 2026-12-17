@@ -1,7 +1,7 @@
 """Vertical SEC biotech enrichment stage: SIC review leads -> companyfacts + filings.
 
-This stage deliberately stops before runway, dilution or opportunity/risk scoring. It
-preserves missing facts and source failures rather than imputing values.
+Cash runway is derived only from validated, period-specific SEC XBRL facts. Missing
+or insufficient observations remain UNKNOWN; this stage does not score opportunities.
 """
 from __future__ import annotations
 
@@ -11,8 +11,9 @@ import re
 
 from .adapters import AdapterBatch
 from .sec_biotech_discovery import discover_sec_biotech_leads
+from .sec_cash_runway import CashRunwayAssessment, assess_cash_runway
 
-_CIK = re.compile(r"^sec-cik-(\d{10})$")
+_CIK = re.compile(r"^sec-cik-(\\d{10})$")
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,7 @@ class SecIssuerEnrichment:
     evidence_urls: tuple[str, ...]
     companyfacts_url: str | None
     companyfacts_count: int | None
+    cash_runway: CashRunwayAssessment | None
     recent_filings: tuple[dict, ...] | None
     status: str
     warnings: tuple[str, ...]
@@ -46,11 +48,11 @@ def run_sec_biotech_enrichment(
     as_of: str,
     max_issuers: int | None = None,
 ) -> SecBiotechPipelineResult:
-    """Discover evidence-backed leads, then enrich review leads from SEC facts/filings.
+    """Discover evidence-backed leads, enrich SEC facts/filings, and derive runway.
 
     Network clients are injected so the stage is deterministic in tests. Issuer
-    identity is the SEC CIK, never ticker/name. Companyfacts observations are counted
-    but not interpreted as runway or scores here.
+    identity is the SEC CIK, never ticker/name. Runway is computed from the actual
+    SecXbrlFact observations returned by the SEC companyfacts client.
     """
     parsed = date.fromisoformat(as_of)
     if parsed.isoformat() != as_of:
@@ -61,11 +63,11 @@ def run_sec_biotech_enrichment(
     discovery = discover_sec_biotech_leads(
         universe, submissions_client, as_of, max_issuers=max_issuers
     )
-    issuer_by_id = {item.issuer_id: item for item in universe.issuers}
     assessments = {item.issuer_id: item for item in discovery.assessments}
     enriched = []
     facts_ok = 0
     filings_ok = 0
+    runway_available = 0
     warnings = list(discovery.warnings)
 
     for issuer_id in sorted(assessments):
@@ -79,13 +81,18 @@ def run_sec_biotech_enrichment(
         local_warnings = []
         facts_count = None
         facts_url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+        facts = None
+        cash_runway = None
         filings = None
         try:
             facts = companyfacts_client.fetch(cik)
             facts_count = len(facts)
             facts_ok += 1
+            cash_runway = assess_cash_runway(facts, as_of)
+            if cash_runway.status != "UNKNOWN":
+                runway_available += 1
         except Exception as exc:
-            local_warnings.append(f"companyfacts unavailable ({type(exc).__name__})")
+            local_warnings.append(f"companyfacts/runway unavailable ({type(exc).__name__})")
         try:
             submission = submissions_client.fetch(cik)
             if str(submission.cik).zfill(10) != cik:
@@ -106,6 +113,7 @@ def run_sec_biotech_enrichment(
             evidence_urls=assessment.source_urls,
             companyfacts_url=facts_url if facts_count is not None else None,
             companyfacts_count=facts_count,
+            cash_runway=cash_runway,
             recent_filings=filings,
             status=status,
             warnings=tuple(local_warnings),
@@ -126,6 +134,9 @@ def run_sec_biotech_enrichment(
         ),
         "SEC_RECENT_FILINGS": "SUCCESS" if filings_ok == len(enriched) and enriched else (
             "NOT_ATTEMPTED" if not enriched else "PARTIAL" if filings_ok else "FAILED"
+        ),
+        "SEC_CASH_RUNWAY": "NOT_ATTEMPTED" if not enriched else (
+            "AVAILABLE_FOR_SOME" if runway_available else "UNKNOWN"
         ),
     }
     return SecBiotechPipelineResult(
