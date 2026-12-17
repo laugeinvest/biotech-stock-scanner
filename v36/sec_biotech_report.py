@@ -11,6 +11,7 @@ from typing import Any
 
 from .clinical_enrichment import ClinicalTrialsEnrichment
 from .report import build_scan_report
+from .models import IntelligenceCard
 
 
 def build_sec_biotech_report(
@@ -79,6 +80,8 @@ def build_sec_biotech_report(
     if set(cards) - issuer_ids:
         raise ValueError("intelligence cards contain issuer IDs absent from SEC pipeline")
     for issuer_id, card in cards.items():
+        if not isinstance(card, IntelligenceCard):
+            raise TypeError("intelligence cards must be validated IntelligenceCard instances")
         if getattr(card, "issuer_id", None) != issuer_id:
             raise ValueError("intelligence card key must match its issuer_id")
         if getattr(card, "as_of", None) != as_of:
