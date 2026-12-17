@@ -157,3 +157,20 @@ def test_cross_issuer_conflict_does_not_degrade_unaffected_issuer_coverage():
         "issuer-c": "SUCCESS",
     }
     assert {study.nct_id for study in result.studies} == {"NCT87654321"}
+
+
+def test_clinical_enrichment_error_does_not_leak_arbitrary_exception_text():
+    issuer = Issuer(
+        issuer_id="fixture-issuer", legal_name="Example Therapeutics",
+        domicile="US", listings=(),
+    )
+
+    class SensitiveClient:
+        def search_issuer(self, *_args, **_kwargs):
+            raise ValueError("private response payload must not appear in report")
+
+    result = enrich_issuers_with_clinical_trials((issuer,), SensitiveClient())
+    assert result.coverage[0].state == "FAILED"
+    assert "ValueError" in result.errors[0]
+    assert "private response payload" not in result.errors[0]
+    assert "private response payload" not in result.coverage[0].warnings[0]
