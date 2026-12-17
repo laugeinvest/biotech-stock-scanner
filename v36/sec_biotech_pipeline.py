@@ -12,6 +12,7 @@ import re
 from .adapters import AdapterBatch
 from .sec_biotech_discovery import discover_sec_biotech_leads
 from .sec_cash_runway import CashRunwayAssessment, assess_cash_runway
+from .sec_xbrl import SecXbrlFact
 
 _CIK = re.compile(r"^sec-cik-(\d{10})$")
 
@@ -23,6 +24,7 @@ class SecIssuerEnrichment:
     evidence_urls: tuple[str, ...]
     companyfacts_url: str | None
     companyfacts_count: int | None
+    companyfacts_facts: tuple[SecXbrlFact, ...] | None
     cash_runway: CashRunwayAssessment | None
     recent_filings: tuple[dict, ...] | None
     status: str
@@ -84,7 +86,7 @@ def run_sec_biotech_enrichment(
         local_warnings = []
         facts_count = None
         facts_url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
-        facts = None
+        facts: tuple[SecXbrlFact, ...] | None = None
         cash_runway = None
         filings = None
 
@@ -92,7 +94,14 @@ def run_sec_biotech_enrichment(
         # domains: valid CompanyFacts retrieval must not be relabelled as failed
         # merely because one malformed/unsupported observation blocks runway.
         try:
-            facts = companyfacts_client.fetch(cik)
+            fetched_facts = companyfacts_client.fetch(cik)
+            if not isinstance(fetched_facts, (tuple, list)) or any(
+                not isinstance(item, SecXbrlFact) for item in fetched_facts
+            ):
+                raise TypeError("CompanyFacts must return SecXbrlFact observations")
+            if any(item.cik.zfill(10) != cik for item in fetched_facts):
+                raise ValueError("CompanyFacts observation CIK mismatch")
+            facts = tuple(fetched_facts)
             facts_count = len(facts)
             facts_ok += 1
         except Exception as exc:
@@ -134,6 +143,7 @@ def run_sec_biotech_enrichment(
             evidence_urls=assessment.source_urls,
             companyfacts_url=facts_url if facts_count is not None else None,
             companyfacts_count=facts_count,
+            companyfacts_facts=facts,
             cash_runway=cash_runway,
             recent_filings=filings,
             status=status,
