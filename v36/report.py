@@ -113,11 +113,15 @@ def build_scan_report(
     if not rows:
         # An empty candidate list is only clean when every declared source completed.
         # Failed or partial intake must not look like a negative biotech finding.
-        source_incomplete = any(
-            value.upper() not in {"SUCCESS", "COMPLETE"}
-            for value in source_status.values()
+        # With no evidence-qualified issuers, optional downstream enrichments
+        # (for example ClinicalTrials.gov) are not applicable. A clean negative
+        # result requires the aggregate SEC intake/enrichment to have completed.
+        sec_status = next(
+            (value.upper() for key, value in source_status.items() if key.casefold() == "sec"),
+            None,
         )
-        status = "PARTIAL_ANALYSIS" if failed_sources or source_incomplete or warnings else "NO_CANDIDATES"
+        sec_incomplete = sec_status not in {"SUCCESS", "COMPLETE"}
+        status = "PARTIAL_ANALYSIS" if sec_incomplete or warnings else "NO_CANDIDATES"
     elif (failed_sources
           or any(value.upper() not in {"SUCCESS", "COMPLETE"} for value in statuses)
           or warnings or incomplete_candidates):
