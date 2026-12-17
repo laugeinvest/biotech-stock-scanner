@@ -35,6 +35,7 @@ def test_empty_pipeline_is_explicitly_not_a_biotech_analysis():
     assert report["status"] == "NO_CANDIDATES"
     assert report["candidate_count"] == 0
     assert report["source_status"]["CLINICALTRIALS_GOV"] == "NOT_ATTEMPTED"
+    assert report["source_status"]["SEC"] == "SUCCESS"
 
 
 def test_report_joins_trial_review_lead_without_confirming_sponsorship():
@@ -91,6 +92,7 @@ def test_partial_clinical_coverage_propagates_to_report_status():
         pipeline((issuer_row(),)), "2026-12-17", clinical
     )
     assert report["source_status"]["CLINICALTRIALS_GOV"] == "PARTIAL"
+    assert report["source_status"]["SEC"] == "SUCCESS"
     assert report["status"] == "PARTIAL_ANALYSIS"
     assert "ClinicalTrials.gov timeout" in report["warnings"]
 
