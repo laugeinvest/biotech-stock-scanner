@@ -105,7 +105,14 @@ def run_sec_biotech_enrichment(
             facts_count = len(facts)
             facts_ok += 1
         except Exception as exc:
-            local_warnings.append(f"companyfacts unavailable ({type(exc).__name__})")
+            # Preserve the actionable identity-validation reason without leaking
+            # arbitrary transport exception text or response payloads.
+            detail = (
+                "CIK mismatch"
+                if isinstance(exc, ValueError) and "CIK mismatch" in str(exc)
+                else type(exc).__name__
+            )
+            local_warnings.append(f"companyfacts unavailable ({detail})")
 
         if facts is not None:
             try:
