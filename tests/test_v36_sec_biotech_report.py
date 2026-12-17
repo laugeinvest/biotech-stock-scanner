@@ -231,3 +231,14 @@ def test_report_rejects_card_whose_payload_issuer_differs_from_mapping_key():
             "2026-12-17",
             intelligence_cards={"sec-cik-0000000001": card},
         )
+
+
+def test_markdown_renders_null_confidence_and_coverage_as_unknown():
+    from v36.report import render_markdown
+
+    report = build_sec_biotech_report(pipeline((issuer_row(),)), "2026-12-17")
+    markdown = render_markdown(report)
+    assert "- Evidence confidence: UNKNOWN" in markdown
+    assert "- Data coverage: UNKNOWN" in markdown
+    assert "- Evidence confidence: None" not in markdown
+    assert "- Data coverage: None" not in markdown
