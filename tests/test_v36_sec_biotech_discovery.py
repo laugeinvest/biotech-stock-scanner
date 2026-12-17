@@ -1,0 +1,111 @@
+from datetime import datetime, timezone
+from types import SimpleNamespace
+
+import pytest
+
+from v36.adapters import AdapterBatch
+from v36.issuers import Issuer, Listing
+from v36.sec_biotech_discovery import discover_sec_biotech_leads
+
+
+def make_universe(*ids):
+    issuers = tuple(
+        Issuer(
+            issuer_id=issuer_id,
+            legal_name="Issuer " + issuer_id[-4:],
+            domicile="ZZ",
+            listings=(Listing("T" + str(index), "NASDAQ", "US", "USD", is_primary=True),),
+        )
+        for index, issuer_id in enumerate(ids)
+    )
+    return AdapterBatch(
+        "SEC EDGAR company_tickers_exchange",
+        "US",
+        datetime(2026, 12, 17, tzinfo=timezone.utc),
+        "https://www.sec.gov/files/company_tickers_exchange.json",
+        issuers,
+    )
+
+
+class FakeSubmissions:
+    def __init__(self, rows):
+        self.rows = rows
+        self.calls = []
+
+    def fetch(self, cik):
+        self.calls.append(cik)
+        row = self.rows[cik]
+        if isinstance(row, Exception):
+            raise row
+        return SimpleNamespace(
+            cik=cik,
+            sic=row.get("sic"),
+            sic_description=row.get("description"),
+            source_url=f"https://data.sec.gov/submissions/CIK{cik}.json",
+        )
+
+
+def test_sec_sic_creates_review_lead_with_official_source_and_no_name_guess():
+    universe = make_universe("sec-cik-0000000001", "sec-cik-0000000002")
+    client = FakeSubmissions({
+        "0000000001": {"sic": "2836", "description": "Biological Products"},
+        "0000000002": {"sic": "9999", "description": "Unknown industry"},
+    })
+    result = discover_sec_biotech_leads(universe, client, "2026-12-17")
+
+    assert result.status == "SUCCESS"
+    assert result.attempted_issuers == result.successful_issuers == 2
+    assert len(result.evidence) == 1
+    evidence = result.evidence[0]
+    assert evidence.issuer_id == "sec-cik-0000000001"
+    assert evidence.evidence_type == "INDUSTRY_CLASSIFICATION"
+    assert evidence.source_url == "https://data.sec.gov/submissions/CIK0000000001.json"
+    assert evidence.verified is True
+    assert "not a definitive biotech classification" in evidence.detail
+    assessments = {item.issuer_id: item for item in result.assessments}
+    assert assessments["sec-cik-0000000001"].triage_status == "REVIEW"
+    assert assessments["sec-cik-0000000002"].triage_status == "UNKNOWN"
+
+
+def test_failed_issuer_lookup_is_partial_and_not_misclassified():
+    universe = make_universe("sec-cik-0000000001", "sec-cik-0000000002")
+    client = FakeSubmissions({
+        "0000000001": {"sic": "2836"},
+        "0000000002": RuntimeError("network unavailable"),
+    })
+    result = discover_sec_biotech_leads(universe, client, "2026-12-17")
+
+    assert result.status == "PARTIAL"
+    assert result.successful_issuers == 1
+    assert result.failed_issuer_ids == ("sec-cik-0000000002",)
+    assessments = {item.issuer_id: item for item in result.assessments}
+    assert assessments["sec-cik-0000000002"].triage_status == "UNKNOWN"
+
+
+def test_deterministic_bound_reports_skipped_issuers():
+    universe = make_universe("sec-cik-0000000002", "sec-cik-0000000001")
+    client = FakeSubmissions({
+        "0000000001": {"sic": "2836"},
+        "0000000002": {"sic": "2836"},
+    })
+    result = discover_sec_biotech_leads(universe, client, "2026-12-17", max_issuers=1)
+
+    assert result.attempted_issuers == 1
+    assert result.skipped_issuer_ids == ("sec-cik-0000000002",)
+    assert result.status == "PARTIAL"
+    assert client.calls == ["0000000001"]
+
+
+@pytest.mark.parametrize("as_of", ["2026-2-1", "2026-02-30", None])
+def test_as_of_must_be_canonical_date(as_of):
+    with pytest.raises(ValueError, match="as_of"):
+        discover_sec_biotech_leads(make_universe(), FakeSubmissions({}), as_of)
+
+
+def test_non_sec_universe_is_rejected():
+    batch = AdapterBatch(
+        "Other source", "US", datetime(2026, 12, 17, tzinfo=timezone.utc),
+        "https://example.org/universe", (),
+    )
+    with pytest.raises(ValueError, match="SEC"):
+        discover_sec_biotech_leads(batch, FakeSubmissions({}), "2026-12-17")
