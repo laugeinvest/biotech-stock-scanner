@@ -64,6 +64,9 @@ def run_sec_biotech_enrichment(
         universe, submissions_client, as_of, max_issuers=max_issuers
     )
     assessments = {item.issuer_id: item for item in discovery.assessments}
+    # Discovery already fetched and validated each SEC submissions record. Reuse it
+    # here instead of issuing a second request for the same CIK in this scan.
+    submissions_by_issuer = dict(discovery.submissions_by_issuer)
     enriched = []
     facts_ok = 0
     filings_ok = 0
@@ -108,19 +111,22 @@ def run_sec_biotech_enrichment(
                 )
                 local_warnings.append("cash runway assessment unavailable; value retained as UNKNOWN")
 
-        try:
-            submission = submissions_client.fetch(cik)
-            if str(submission.cik).zfill(10) != cik:
-                raise ValueError("SEC submissions CIK mismatch")
-            filings = tuple({
-                "form": item.form,
-                "filing_date": item.filing_date,
-                "accession_number": item.accession_number,
-                "url": item.primary_doc_url,
-            } for item in submission.recent_filings[:20])
-            filings_ok += 1
-        except Exception as exc:
-            local_warnings.append(f"recent filings unavailable ({type(exc).__name__})")
+        submission = submissions_by_issuer.get(issuer_id)
+        if submission is None:
+            local_warnings.append("recent filings unavailable (SEC discovery did not return a validated submissions record)")
+        else:
+            try:
+                if str(submission.cik).zfill(10) != cik:
+                    raise ValueError("SEC submissions CIK mismatch")
+                filings = tuple({
+                    "form": item.form,
+                    "filing_date": item.filing_date,
+                    "accession_number": item.accession_number,
+                    "url": item.primary_doc_url,
+                } for item in submission.recent_filings[:20])
+                filings_ok += 1
+            except Exception as exc:
+                local_warnings.append(f"recent filings unavailable ({type(exc).__name__})")
         status = "SUCCESS" if facts_count is not None and filings is not None else "PARTIAL"
         enriched.append(SecIssuerEnrichment(
             issuer_id=issuer_id,
