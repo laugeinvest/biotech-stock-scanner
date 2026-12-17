@@ -1,0 +1,111 @@
+"""Evidence-preserving bridge from SEC enrichment and trial review leads to report artifacts.
+
+This adapter intentionally does not invent scores or infer trial ownership. It joins
+only canonical issuer IDs, keeps sponsor similarity review-only, and delegates
+serialization/status classification to the existing deterministic report module.
+"""
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+from .clinical_enrichment import ClinicalTrialsEnrichment
+from .report import build_scan_report
+
+
+def build_sec_biotech_report(
+    pipeline_result: Any,
+    as_of: str,
+    clinical_result: ClinicalTrialsEnrichment | None = None,
+    warnings: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Build a report envelope from actual SEC enrichment and optional trial leads.
+
+    Opportunity, risk, confidence and coverage stay UNKNOWN until an independently
+    validated scoring stage supplies them. A sponsor-name match is never upgraded
+    to confirmed attribution.
+    """
+    parsed = date.fromisoformat(as_of)
+    if parsed.isoformat() != as_of:
+        raise ValueError("as_of must be a canonical ISO date")
+    if getattr(pipeline_result, "as_of", None) != as_of:
+        raise ValueError("pipeline result date must match report date")
+    issuers = getattr(pipeline_result, "issuers", None)
+    if not isinstance(issuers, (tuple, list)):
+        raise TypeError("pipeline result must expose an issuer sequence")
+    source_status = dict(getattr(pipeline_result, "source_status", {}))
+    if clinical_result is None:
+        source_status["CLINICALTRIALS_GOV"] = "NOT_ATTEMPTED"
+        studies_by_id = {}
+        matches_by_issuer = {}
+        clinical_warnings = ()
+    else:
+        if not isinstance(clinical_result, ClinicalTrialsEnrichment):
+            raise TypeError("clinical_result must be ClinicalTrialsEnrichment")
+        failed = any(row.state in {"FAILED", "PARTIAL", "NOT_RUN"} for row in clinical_result.coverage)
+        source_status["CLINICALTRIALS_GOV"] = "PARTIAL" if failed or clinical_result.errors else "SUCCESS"
+        studies_by_id = {study.nct_id: study for study in clinical_result.studies}
+        matches_by_issuer = {}
+        for match in clinical_result.sponsor_matches:
+            matches_by_issuer.setdefault(match.issuer_id, []).append(match)
+        clinical_warnings = tuple(clinical_result.errors)
+
+    candidates = []
+    for row in sorted(issuers, key=lambda item: item.issuer_id):
+        urls = list(row.evidence_urls)
+        if row.companyfacts_url:
+            urls.append(row.companyfacts_url)
+        for filing in row.recent_filings or ():
+            url = filing.get("url")
+            if isinstance(url, str):
+                urls.append(url)
+        runway = row.cash_runway
+        if runway is not None:
+            urls.extend(runway.source_urls)
+        trial_rows = []
+        for match in sorted(matches_by_issuer.get(row.issuer_id, ()), key=lambda item: item.nct_id):
+            study = studies_by_id.get(match.nct_id)
+            if study is None:
+                continue
+            urls.append(study.source_url)
+            trial_rows.append({
+                "nct_id": study.nct_id,
+                "title": study.title,
+                "phase": list(study.phase),
+                "overall_status": study.overall_status,
+                "primary_completion_date": study.primary_completion_date,
+                "sponsor_name": study.sponsor_name,
+                "sponsor_match_status": match.status,
+                "sponsor_similarity": match.similarity,
+                "sponsor_attribution": "REVIEW_ONLY_NOT_CONFIRMED",
+                "source_url": study.source_url,
+                "warning": match.warning,
+            })
+        unique_urls = sorted(set(urls))
+        rationale = (
+            f"SEC evidence-backed review lead; triage={row.triage_status}. "
+            "This is not a definitive biotech classification."
+        )
+        candidates.append({
+            "issuer_id": row.issuer_id,
+            "triage_status": row.triage_status,
+            "rationale": rationale,
+            "source_urls": unique_urls,
+            "recent_filings": list(row.recent_filings or ()),
+            "companyfacts_count": row.companyfacts_count,
+            "cash_runway": runway,
+            "clinical_trials": trial_rows,
+            "opportunity_score": None,
+            "risk_score": None,
+            "evidence_confidence": None,
+            "data_coverage": None,
+            "score_status": "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD",
+            "warnings": list(row.warnings),
+        })
+    combined_warnings = tuple(warnings) + tuple(getattr(pipeline_result, "warnings", ())) + clinical_warnings
+    return build_scan_report(
+        as_of=as_of,
+        candidates=candidates,
+        source_status=source_status,
+        warnings=combined_warnings,
+    )
