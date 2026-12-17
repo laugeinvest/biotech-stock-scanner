@@ -210,3 +210,24 @@ def test_report_rejects_untyped_intelligence_card_even_when_attributes_match():
             pipeline((issuer_row(),)), "2026-12-17",
             intelligence_cards={"sec-cik-0000000001": card},
         )
+
+
+
+def test_report_rejects_card_whose_payload_issuer_differs_from_mapping_key():
+    from v36.models import IntelligenceCard
+
+    card = IntelligenceCard(
+        issuer_id="sec-cik-0000000002",
+        ticker="OTHER",
+        as_of="2026-12-17",
+        opportunity_score=10.0,
+        risk_score=90.0,
+        evidence_confidence=0.5,
+        data_coverage=0.5,
+    )
+    with pytest.raises(ValueError, match="key must match its issuer_id"):
+        build_sec_biotech_report(
+            pipeline((issuer_row(),)),
+            "2026-12-17",
+            intelligence_cards={"sec-cik-0000000001": card},
+        )
