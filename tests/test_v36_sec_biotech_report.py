@@ -127,3 +127,65 @@ def test_missing_clinical_issuer_coverage_is_partial_not_success():
     )
     assert report["source_status"]["CLINICALTRIALS_GOV"] == "PARTIAL"
     assert report["status"] == "PARTIAL_ANALYSIS"
+
+
+
+def test_report_includes_only_matching_validated_intelligence_card():
+    from v36.models import IntelligenceCard, Signal, EvidenceLevel
+
+    card = IntelligenceCard(
+        issuer_id="sec-cik-0000000001",
+        ticker="EXMP",
+        as_of="2026-12-17",
+        opportunity_score=72.0,
+        risk_score=35.0,
+        evidence_confidence=0.85,
+        data_coverage=0.75,
+        signals=(Signal(
+            name="clinical_momentum",
+            value=80.0,
+            direction="POSITIVE",
+            evidence_level=EvidenceLevel.VERIFIED,
+            confidence=0.9,
+            rationale="Fixture-backed verified signal",
+            as_of="2026-12-17",
+        ),),
+    )
+    report = build_sec_biotech_report(
+        pipeline((issuer_row(),)), "2026-12-17",
+        intelligence_cards={"sec-cik-0000000001": card},
+    )
+    candidate = report["candidates"][0]
+    assert candidate["opportunity_score"] == 72.0
+    assert candidate["risk_score"] == 35.0
+    assert candidate["evidence_confidence"] == 0.85
+    assert candidate["data_coverage"] == 0.75
+    assert candidate["score_status"] == "VALIDATED_INTELLIGENCE_CARD"
+    assert candidate["intelligence_card"]["signals"][0]["name"] == "clinical_momentum"
+    assert report["status"] == "PARTIAL_ANALYSIS"  # trial coverage remains unattempted
+
+
+def test_report_rejects_card_for_different_issuer_or_date():
+    from v36.models import IntelligenceCard
+
+    card = IntelligenceCard(
+        issuer_id="sec-cik-0000000002", ticker="OTHER",
+        as_of="2026-12-17", opportunity_score=None, risk_score=None,
+        evidence_confidence=0.0, data_coverage=0.0,
+    )
+    with pytest.raises(ValueError, match="issuer IDs absent"):
+        build_sec_biotech_report(
+            pipeline((issuer_row(),)), "2026-12-17",
+            intelligence_cards={"sec-cik-0000000002": card},
+        )
+
+    wrong_date = IntelligenceCard(
+        issuer_id="sec-cik-0000000001", ticker="EXMP",
+        as_of="2026-12-16", opportunity_score=None, risk_score=None,
+        evidence_confidence=0.0, data_coverage=0.0,
+    )
+    with pytest.raises(ValueError, match="date must match"):
+        build_sec_biotech_report(
+            pipeline((issuer_row(),)), "2026-12-17",
+            intelligence_cards={"sec-cik-0000000001": wrong_date},
+        )
