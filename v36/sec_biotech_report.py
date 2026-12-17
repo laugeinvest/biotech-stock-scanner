@@ -18,6 +18,7 @@ def build_sec_biotech_report(
     as_of: str,
     clinical_result: ClinicalTrialsEnrichment | None = None,
     warnings: tuple[str, ...] = (),
+    intelligence_cards: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build a report envelope from actual SEC enrichment and optional trial leads.
 
@@ -73,6 +74,16 @@ def build_sec_biotech_report(
             matches_by_issuer.setdefault(match.issuer_id, []).append(match)
         clinical_warnings = tuple(clinical_result.errors)
 
+    cards = {} if intelligence_cards is None else dict(intelligence_cards)
+    issuer_ids = {row.issuer_id for row in issuers}
+    if set(cards) - issuer_ids:
+        raise ValueError("intelligence cards contain issuer IDs absent from SEC pipeline")
+    for issuer_id, card in cards.items():
+        if getattr(card, "issuer_id", None) != issuer_id:
+            raise ValueError("intelligence card key must match its issuer_id")
+        if getattr(card, "as_of", None) != as_of:
+            raise ValueError("intelligence card date must match report date")
+
     candidates = []
     for row in sorted(issuers, key=lambda item: item.issuer_id):
         urls = list(row.evidence_urls)
@@ -109,6 +120,7 @@ def build_sec_biotech_report(
             f"SEC evidence-backed review lead; triage={row.triage_status}. "
             "This is not a definitive biotech classification."
         )
+        card = cards.get(row.issuer_id)
         candidates.append({
             "issuer_id": row.issuer_id,
             "triage_status": row.triage_status,
@@ -118,11 +130,16 @@ def build_sec_biotech_report(
             "companyfacts_count": row.companyfacts_count,
             "cash_runway": runway,
             "clinical_trials": trial_rows,
-            "opportunity_score": None,
-            "risk_score": None,
-            "evidence_confidence": None,
-            "data_coverage": None,
-            "score_status": "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD",
+            "opportunity_score": card.opportunity_score if card is not None else None,
+            "risk_score": card.risk_score if card is not None else None,
+            "evidence_confidence": card.evidence_confidence if card is not None else None,
+            "data_coverage": card.data_coverage if card is not None else None,
+            "score_status": "VALIDATED_INTELLIGENCE_CARD" if card is not None else "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD",
+            "intelligence_card": ({
+                "methodology_version": card.methodology_version,
+                "signals": card.signals,
+                "warnings": card.warnings,
+            } if card is not None else None),
             "warnings": list(row.warnings),
         })
     combined_warnings = tuple(warnings) + tuple(getattr(pipeline_result, "warnings", ())) + clinical_warnings
