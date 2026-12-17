@@ -111,7 +111,13 @@ def build_scan_report(
     failed_sources = sorted(key for key, value in source_status.items()
                              if value.upper() in {"FAILED", "ERROR", "UNAVAILABLE"})
     if not rows:
-        status = "NO_CANDIDATES"
+        # An empty candidate list is only clean when every declared source completed.
+        # Failed or partial intake must not look like a negative biotech finding.
+        source_incomplete = any(
+            value.upper() not in {"SUCCESS", "COMPLETE"}
+            for value in source_status.values()
+        )
+        status = "PARTIAL_ANALYSIS" if failed_sources or source_incomplete or warnings else "NO_CANDIDATES"
     elif (failed_sources
           or any(value.upper() not in {"SUCCESS", "COMPLETE"} for value in statuses)
           or warnings or incomplete_candidates):
