@@ -44,7 +44,14 @@ def build_sec_biotech_report(
         if key.startswith("SEC_")
     }
     if sec_components:
-        required_sec = {"SEC_SUBMISSIONS_DISCOVERY", "SEC_COMPANYFACTS"}
+        required_sec = {
+            "SEC_SUBMISSIONS_DISCOVERY",
+            "SEC_COMPANYFACTS",
+            "SEC_RECENT_FILINGS",
+        }
+        # A missing SEC stage is not silently treated as a successful aggregate.
+        # Older callers without a filings status remain PARTIAL until the report
+        # can prove that recent filing enrichment was attempted and completed.
         if required_sec.issubset(sec_components) and all(
             sec_components[key] in {"SUCCESS", "COMPLETE"} for key in required_sec
         ):
