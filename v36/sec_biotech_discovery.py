@@ -27,6 +27,7 @@ class SecBiotechDiscovery:
     skipped_issuer_ids: tuple[str, ...]
     status: str
     warnings: tuple[str, ...]
+    submissions_by_issuer: tuple[tuple[str, object], ...]
 
 
 def discover_sec_biotech_leads(
@@ -65,6 +66,7 @@ def discover_sec_biotech_leads(
     failed: list[str] = []
     assessments: list[BiotechCandidateAssessment] = []
     successful = 0
+    submissions_by_issuer: dict[str, object] = {}
     warnings: list[str] = list(universe.warnings)
 
     for issuer in selected:
@@ -79,6 +81,7 @@ def discover_sec_biotech_leads(
             if str(submission.cik).zfill(10) != match.group(1):
                 raise ValueError("SEC submissions response CIK does not match requested issuer")
             successful += 1
+            submissions_by_issuer[issuer.issuer_id] = submission
             classification = classify_sec_sic(submission.sic, submission.sic_description)
             if classification.biotech_candidate:
                 evidence.append(BiotechEvidence(
@@ -121,4 +124,5 @@ def discover_sec_biotech_leads(
         skipped_issuer_ids=skipped,
         status=status,
         warnings=tuple(warnings),
+        submissions_by_issuer=tuple(sorted(submissions_by_issuer.items())),
     )
