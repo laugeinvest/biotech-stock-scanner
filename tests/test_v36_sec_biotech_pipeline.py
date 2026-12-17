@@ -98,7 +98,7 @@ def test_pipeline_enriches_review_lead_and_calculates_runway_from_sec_xbrl():
     assert row.recent_filings[0]["form"] == "10-Q"
     assert row.recent_filings[0]["url"].startswith("https://www.sec.gov/")
     assert facts.calls == ["0000000001"]
-    assert submissions.calls == 2
+    assert submissions.calls == 1  # discovery result is reused; no duplicate SEC request
 
 
 def test_companyfacts_fetch_failure_is_separate_from_runway_failure():
