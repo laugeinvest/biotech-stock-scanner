@@ -1,0 +1,124 @@
+"""SEC-backed biotech lead discovery from issuer SIC classifications.
+
+A matching SIC is verified evidence that the SEC reports that industry code, not proof
+that an issuer is a biotechnology company. Results are review leads only.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+import re
+
+from .adapters import AdapterBatch
+from .biotech_candidates import BiotechEvidence, BiotechCandidateAssessment, assess_biotech_candidate
+from .sec_sic import classify_sec_sic
+
+
+_CIK_ID = re.compile(r"^sec-cik-(\d{10})$")
+
+
+@dataclass(frozen=True)
+class SecBiotechDiscovery:
+    assessments: tuple[BiotechCandidateAssessment, ...]
+    evidence: tuple[BiotechEvidence, ...]
+    attempted_issuers: int
+    successful_issuers: int
+    failed_issuer_ids: tuple[str, ...]
+    skipped_issuer_ids: tuple[str, ...]
+    status: str
+    warnings: tuple[str, ...]
+
+
+def discover_sec_biotech_leads(
+    universe: AdapterBatch,
+    submissions_client,
+    as_of: str,
+    max_issuers: int | None = None,
+) -> SecBiotechDiscovery:
+    """Fetch SEC submissions/SIC for a bounded, deterministic issuer batch.
+
+    Only official SEC SIC allowlist matches become verified *industry evidence*.
+    Ticker and issuer names are never used as biotech evidence. Per-issuer failures
+    are isolated and reflected in coverage; they never become negative classifications.
+    """
+    if not isinstance(universe, AdapterBatch):
+        raise TypeError("universe must be a validated AdapterBatch")
+    if universe.market.upper() != "US" or "SEC" not in universe.source_name.upper():
+        raise ValueError("universe must be a US SEC issuer batch")
+    try:
+        parsed_as_of = date.fromisoformat(as_of)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("as_of must be a canonical ISO date") from exc
+    if parsed_as_of.isoformat() != as_of:
+        raise ValueError("as_of must be a canonical ISO date")
+    if max_issuers is not None and (
+        not isinstance(max_issuers, int) or isinstance(max_issuers, bool) or max_issuers <= 0
+    ):
+        raise ValueError("max_issuers must be a positive integer when supplied")
+    if not callable(getattr(submissions_client, "fetch", None)):
+        raise ValueError("submissions_client must provide fetch(cik)")
+
+    ordered = tuple(sorted(universe.issuers, key=lambda issuer: issuer.issuer_id))
+    selected = ordered if max_issuers is None else ordered[:max_issuers]
+    skipped = tuple(item.issuer_id for item in ordered[len(selected):])
+    evidence: list[BiotechEvidence] = []
+    failed: list[str] = []
+    assessments: list[BiotechCandidateAssessment] = []
+    successful = 0
+    warnings: list[str] = list(universe.warnings)
+
+    for issuer in selected:
+        match = _CIK_ID.fullmatch(issuer.issuer_id)
+        if match is None:
+            failed.append(issuer.issuer_id)
+            warnings.append(f"{issuer.issuer_id}: issuer ID is not a canonical SEC CIK identity")
+            assessments.append(assess_biotech_candidate(issuer.issuer_id, ()))
+            continue
+        try:
+            submission = submissions_client.fetch(match.group(1))
+            if str(submission.cik).zfill(10) != match.group(1):
+                raise ValueError("SEC submissions response CIK does not match requested issuer")
+            successful += 1
+            classification = classify_sec_sic(submission.sic, submission.sic_description)
+            if classification.biotech_candidate:
+                evidence.append(BiotechEvidence(
+                    issuer_id=issuer.issuer_id,
+                    evidence_type="INDUSTRY_CLASSIFICATION",
+                    source_url=submission.source_url,
+                    observed_on=as_of,
+                    verified=True,
+                    detail=(
+                        f"SEC-reported SIC {classification.sic}"
+                        + (f" ({classification.sic_description})" if classification.sic_description else "")
+                        + "; candidate industry group only, not a definitive biotech classification"
+                    ),
+                ))
+            elif classification.confidence == "UNKNOWN":
+                warnings.append(f"{issuer.issuer_id}: SEC SIC is unavailable")
+        except Exception as exc:
+            failed.append(issuer.issuer_id)
+            warnings.append(f"{issuer.issuer_id}: SEC submissions lookup failed ({type(exc).__name__})")
+
+    evidence_by_issuer: dict[str, list[BiotechEvidence]] = {}
+    for item in evidence:
+        evidence_by_issuer.setdefault(item.issuer_id, []).append(item)
+    for issuer in selected:
+        assessments.append(assess_biotech_candidate(
+            issuer.issuer_id, tuple(evidence_by_issuer.get(issuer.issuer_id, ()))
+        ))
+
+    status = "FAILED" if selected and not successful else (
+        "PARTIAL" if failed or skipped or universe.warnings else "SUCCESS"
+    )
+    if skipped:
+        warnings.append(f"{len(skipped)} issuer(s) skipped by deterministic max_issuers bound")
+    return SecBiotechDiscovery(
+        assessments=tuple(sorted(assessments, key=lambda item: item.issuer_id)),
+        evidence=tuple(sorted(evidence, key=lambda item: (item.issuer_id, item.source_url))),
+        attempted_issuers=len(selected),
+        successful_issuers=successful,
+        failed_issuer_ids=tuple(sorted(failed)),
+        skipped_issuer_ids=skipped,
+        status=status,
+        warnings=tuple(warnings),
+    )
