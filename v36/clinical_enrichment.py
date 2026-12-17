@@ -112,7 +112,7 @@ def enrich_issuers_with_clinical_trials(
                 issuer_warnings,
             ))
         except Exception as exc:
-            message = f"{issuer.issuer_id}: {type(exc).__name__}: {exc}"
+            message = f"{issuer.issuer_id}: clinical enrichment unavailable ({type(exc).__name__})"
             errors.append(message)
             coverage.append(ClinicalIssuerCoverage(
                 issuer.issuer_id, "FAILED", 0, 0, (message,)
