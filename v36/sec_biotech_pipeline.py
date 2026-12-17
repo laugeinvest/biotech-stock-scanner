@@ -13,7 +13,7 @@ from .adapters import AdapterBatch
 from .sec_biotech_discovery import discover_sec_biotech_leads
 from .sec_cash_runway import CashRunwayAssessment, assess_cash_runway
 
-_CIK = re.compile(r"^sec-cik-(\\d{10})$")
+_CIK = re.compile(r"^sec-cik-(\d{10})$")
 
 
 @dataclass(frozen=True)
