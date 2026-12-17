@@ -189,3 +189,24 @@ def test_report_rejects_card_for_different_issuer_or_date():
             pipeline((issuer_row(),)), "2026-12-17",
             intelligence_cards={"sec-cik-0000000001": wrong_date},
         )
+
+
+
+def test_report_rejects_untyped_intelligence_card_even_when_attributes_match():
+    card = SimpleNamespace(
+        issuer_id="sec-cik-0000000001",
+        ticker="EXMP",
+        as_of="2026-12-17",
+        opportunity_score=72.0,
+        risk_score=35.0,
+        evidence_confidence=0.85,
+        data_coverage=0.75,
+        signals=(),
+        warnings=(),
+        methodology_version="v36.0.0",
+    )
+    with pytest.raises(TypeError, match="validated IntelligenceCard"):
+        build_sec_biotech_report(
+            pipeline((issuer_row(),)), "2026-12-17",
+            intelligence_cards={"sec-cik-0000000001": card},
+        )
