@@ -188,3 +188,26 @@ def test_companyfacts_error_warning_does_not_leak_arbitrary_exception_text():
     assert result.status == "PARTIAL"
     assert any("companyfacts unavailable (ValueError)" in warning for warning in row.warnings)
     assert all("private response payload" not in warning for warning in row.warnings)
+
+
+def test_sec_pipeline_output_composes_into_report_without_inventing_scores():
+    from v36.sec_biotech_report import build_sec_biotech_report
+
+    result = run_sec_biotech_enrichment(
+        universe(), Submissions(), Facts(), "2026-12-17"
+    )
+    report = build_sec_biotech_report(result, "2026-12-17")
+
+    assert report["candidate_count"] == 1
+    candidate = report["candidates"][0]
+    assert candidate["issuer_id"] == "sec-cik-0000000001"
+    assert candidate["recent_filings"][0]["form"] == "10-Q"
+    assert candidate["cash_runway"].status == "ESTIMATED_HISTORICAL_RUN_RATE"
+    assert candidate["opportunity_score"] is None
+    assert candidate["risk_score"] is None
+    assert candidate["evidence_confidence"] is None
+    assert candidate["data_coverage"] is None
+    assert candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
+    assert report["source_status"]["SEC"] == "SUCCESS"
+    assert report["source_status"]["CLINICALTRIALS_GOV"] == "NOT_ATTEMPTED"
+    assert report["status"] == "PARTIAL_ANALYSIS"
