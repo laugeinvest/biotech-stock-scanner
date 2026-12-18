@@ -213,3 +213,31 @@ def test_sec_pipeline_output_composes_into_report_without_inventing_scores():
     assert report["source_status"]["SEC"] == "SUCCESS"
     assert report["source_status"]["CLINICALTRIALS_GOV"] == "NOT_ATTEMPTED"
     assert report["status"] == "PARTIAL_ANALYSIS"
+
+
+
+def test_bounded_issuer_batch_is_explicitly_partial_when_universe_is_truncated():
+    from dataclasses import replace
+
+    first = universe()
+    second_issuer = replace(
+        first.issuers[0],
+        issuer_id="sec-cik-0000000002",
+        legal_name="Second Example Therapeutics",
+        listings=(Listing("EX2", "NASDAQ", "US", "USD", is_primary=True),),
+    )
+    bounded = AdapterBatch(
+        first.source_name, first.market, first.retrieved_at, first.source_url,
+        (first.issuers[0], second_issuer), first.warnings,
+    )
+
+    result = run_sec_biotech_enrichment(
+        bounded, Submissions(), Facts(), "2026-12-17", max_issuers=1
+    )
+
+    assert result.universe_count == 2
+    assert result.enriched_count == 1
+    assert result.status == "PARTIAL"
+    assert result.discovery_status == "PARTIAL"
+    assert any("skipped by deterministic max_issuers bound" in warning
+               for warning in result.warnings)
