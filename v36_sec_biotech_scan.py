@@ -64,6 +64,16 @@ def run_scan(
                 }
                 for listing in issuer.listings
             ]
+            # Display a ticker only when the SEC universe identifies exactly one
+            # primary listing. Never choose an arbitrary ADR or secondary class.
+            primary_listings = [
+                listing for listing in issuer.listings if listing.is_primary
+            ]
+            candidate["ticker"] = (
+                primary_listings[0].ticker
+                if len(primary_listings) == 1
+                else "NOT_AVAILABLE"
+            )
     json_path, markdown_path = write_scan_report(report, output_dir)
     return report, json_path, markdown_path
 
