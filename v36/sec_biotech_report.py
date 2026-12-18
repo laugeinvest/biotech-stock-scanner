@@ -52,9 +52,20 @@ def build_sec_biotech_report(
         # A missing SEC stage is not silently treated as a successful aggregate.
         # Older callers without a filings status remain PARTIAL until the report
         # can prove that recent filing enrichment was attempted and completed.
-        if required_sec.issubset(sec_components) and all(
-            sec_components[key] in {"SUCCESS", "COMPLETE"} for key in required_sec
+        no_review_leads_after_complete_discovery = (
+            not issuers
+            and getattr(pipeline_result, "status", None) == "NO_REVIEW_LEADS"
+            and isinstance(getattr(pipeline_result, "universe_count", None), int)
+            and pipeline_result.universe_count > 0
+            and sec_components.get("SEC_SUBMISSIONS_DISCOVERY") in {"SUCCESS", "COMPLETE"}
+        )
+        if no_review_leads_after_complete_discovery or (
+            required_sec.issubset(sec_components) and all(
+                sec_components[key] in {"SUCCESS", "COMPLETE"} for key in required_sec
+            )
         ):
+            # CompanyFacts and filing enrichment are not applicable when a complete
+            # SEC discovery pass produced no evidence-qualified review leads.
             source_status["SEC"] = "SUCCESS"
         elif any(value in {"FAILED", "ERROR", "UNAVAILABLE"} for value in sec_components.values()):
             source_status["SEC"] = "FAILED"
