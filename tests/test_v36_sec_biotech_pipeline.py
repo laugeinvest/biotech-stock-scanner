@@ -267,3 +267,39 @@ def test_one_command_runner_writes_dated_json_and_markdown_from_composed_pipelin
     assert report["source_status"]["CLINICALTRIALS_GOV"] == "SUCCESS"
     assert report["status"] == "PARTIAL_ANALYSIS"
     assert "UNKNOWN" in markdown_path.read_text(encoding="utf-8")
+
+
+
+def test_one_command_runner_preserves_bounded_universe_as_partial_report(tmp_path):
+    from dataclasses import replace
+    from v36_sec_biotech_scan import run_scan
+
+    first = universe()
+    second_issuer = replace(
+        first.issuers[0],
+        issuer_id="sec-cik-0000000002",
+        legal_name="Second Example Therapeutics",
+        listings=(Listing("EX2", "NASDAQ", "US", "USD", is_primary=True),),
+    )
+    bounded = AdapterBatch(
+        first.source_name, first.market, first.retrieved_at, first.source_url,
+        (first.issuers[0], second_issuer), first.warnings,
+    )
+
+    class ClinicalStub:
+        def search_issuer(self, issuer, **_kwargs):
+            return (), (), ()
+
+    report, json_path, markdown_path = run_scan(
+        bounded, Submissions(), Facts(), ClinicalStub(),
+        "2026-12-17", tmp_path, max_issuers=1,
+    )
+
+    assert report["candidate_count"] == 1
+    assert report["source_status"]["SEC"] == "PARTIAL"
+    assert report["status"] == "PARTIAL_ANALYSIS"
+    assert any("skipped by deterministic max_issuers bound" in warning
+               for warning in report["warnings"])
+    assert json_path.is_file() and markdown_path.is_file()
+    assert "PARTIAL_ANALYSIS" in json_path.read_text(encoding="utf-8")
+    assert "PARTIAL_ANALYSIS" in markdown_path.read_text(encoding="utf-8")
