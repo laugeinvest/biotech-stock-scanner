@@ -241,3 +241,29 @@ def test_bounded_issuer_batch_is_explicitly_partial_when_universe_is_truncated()
     assert result.discovery_status == "PARTIAL"
     assert any("skipped by deterministic max_issuers bound" in warning
                for warning in result.warnings)
+
+
+def test_one_command_runner_writes_dated_json_and_markdown_from_composed_pipeline(tmp_path):
+    from v36_sec_biotech_scan import run_scan
+
+    class ClinicalStub:
+        def search_issuer(self, issuer, **_kwargs):
+            return (), (), ()
+
+    report, json_path, markdown_path = run_scan(
+        universe(), Submissions(), Facts(), ClinicalStub(),
+        "2026-12-17", tmp_path,
+    )
+
+    assert json_path.name == "v36_us_sec_biotech_2026-12-17.json"
+    assert markdown_path.name == "v36_us_sec_biotech_2026-12-17.md"
+    assert json_path.is_file() and markdown_path.is_file()
+    candidate = report["candidates"][0]
+    assert candidate["legal_name"] == "Example Therapeutics"
+    assert candidate["listings"][0]["ticker"] == "EXM"
+    assert candidate["opportunity_score"] is None
+    assert candidate["risk_score"] is None
+    assert candidate["cash_runway"]["status"] == "ESTIMATED_HISTORICAL_RUN_RATE"
+    assert report["source_status"]["CLINICALTRIALS_GOV"] == "SUCCESS"
+    assert report["status"] == "PARTIAL_ANALYSIS"
+    assert "UNKNOWN" in markdown_path.read_text(encoding="utf-8")
