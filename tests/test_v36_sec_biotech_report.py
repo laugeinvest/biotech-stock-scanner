@@ -129,6 +129,10 @@ def test_report_joins_trial_review_lead_without_confirming_sponsorship():
     assert candidate["evidence_confidence"] is None
     assert candidate["data_coverage"] is None
     assert candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
+    assert candidate["fda_catalysts"] == []
+    assert candidate["fda_catalyst_status"] == "NOT_ASSESSED_NO_FDA_SOURCE_IN_PIPELINE"
+    assert candidate["dilution"]["status"] == "NOT_ASSESSED_NO_DOCUMENTED_INSTRUMENT_RECONCILIATION"
+    assert candidate["dilution"]["instruments"] == []
     assert "https://clinicaltrials.gov/study/NCT01234567" in candidate["source_urls"]
 
 
