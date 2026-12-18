@@ -151,6 +151,12 @@ def build_sec_biotech_report(
             "companyfacts_count": row.companyfacts_count,
             "cash_runway": runway,
             "clinical_trials": trial_rows,
+            "fda_catalysts": [],
+            "fda_catalyst_status": "NOT_ASSESSED_NO_FDA_SOURCE_IN_PIPELINE",
+            "dilution": {
+                "status": "NOT_ASSESSED_NO_DOCUMENTED_INSTRUMENT_RECONCILIATION",
+                "instruments": [],
+            },
             "opportunity_score": card.opportunity_score if card is not None else None,
             "risk_score": card.risk_score if card is not None else None,
             "evidence_confidence": card.evidence_confidence if card is not None else None,
