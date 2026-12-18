@@ -261,6 +261,8 @@ def test_one_command_runner_writes_dated_json_and_markdown_from_composed_pipelin
     candidate = report["candidates"][0]
     assert candidate["legal_name"] == "Example Therapeutics"
     assert candidate["listings"][0]["ticker"] == "EXM"
+    # The report's top-level display ticker must come only from one primary listing.
+    assert candidate["ticker"] == "EXM"
     assert candidate["opportunity_score"] is None
     assert candidate["risk_score"] is None
     assert candidate["cash_runway"]["status"] == "ESTIMATED_HISTORICAL_RUN_RATE"
