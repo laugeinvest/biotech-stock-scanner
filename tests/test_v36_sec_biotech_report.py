@@ -39,6 +39,40 @@ def test_empty_pipeline_is_explicitly_not_a_biotech_analysis():
 
 
 
+
+def test_complete_sec_discovery_with_no_review_leads_is_not_partial():
+    result = pipeline(
+        rows=(),
+        source_status={
+            "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+            "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+            "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+        },
+    )
+    result.status = "NO_REVIEW_LEADS"
+    result.universe_count = 7803
+    report = build_sec_biotech_report(result, "2026-12-17")
+    assert report["candidate_count"] == 0
+    assert report["source_status"]["SEC"] == "SUCCESS"
+    assert report["status"] == "NO_CANDIDATES"
+
+
+def test_empty_sec_universe_is_not_mistaken_for_completed_negative_discovery():
+    result = pipeline(
+        rows=(),
+        source_status={
+            "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+            "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+            "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+        },
+    )
+    result.status = "NO_REVIEW_LEADS"
+    result.universe_count = 0
+    report = build_sec_biotech_report(result, "2026-12-17")
+    assert report["source_status"]["SEC"] == "PARTIAL"
+    assert report["status"] == "PARTIAL_ANALYSIS"
+
+
 def test_sec_aggregate_status_is_failed_when_companyfacts_failed():
     report = build_sec_biotech_report(
         pipeline(
