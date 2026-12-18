@@ -34,7 +34,8 @@ def test_clinical_enrichment_marks_malformed_client_studies_as_failed():
     )
     assert result.coverage[0].state == "FAILED"
     assert result.coverage[0].studies_found == 0
-    assert "ClinicalStudyLead" in result.coverage[0].warnings[0]
+    assert "TypeError" in result.coverage[0].warnings[0]
+    assert "ClinicalStudyLead" not in result.coverage[0].warnings[0]
 
 
 def test_clinical_enrichment_marks_malformed_client_warnings_as_failed():
@@ -42,7 +43,8 @@ def test_clinical_enrichment_marks_malformed_client_warnings_as_failed():
         (issuer(),), Client(((), "warning", ()))
     )
     assert result.coverage[0].state == "FAILED"
-    assert "collection of strings" in result.coverage[0].warnings[0]
+    assert "TypeError" in result.coverage[0].warnings[0]
+    assert "collection of strings" not in result.coverage[0].warnings[0]
 
 
 def test_clinical_enrichment_marks_malformed_conflict_ids_as_failed():
@@ -50,7 +52,8 @@ def test_clinical_enrichment_marks_malformed_conflict_ids_as_failed():
         (issuer(),), Client(((), (), [None]))
     )
     assert result.coverage[0].state == "FAILED"
-    assert "non-empty strings" in result.coverage[0].warnings[0]
+    assert "TypeError" in result.coverage[0].warnings[0]
+    assert "non-empty strings" not in result.coverage[0].warnings[0]
 
 
 def test_clinical_enrichment_preserves_issuer_level_fault_isolation():
