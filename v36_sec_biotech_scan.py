@@ -1,0 +1,103 @@
+"""One-command, read-only SEC biotech scan that writes dated JSON and Markdown.
+
+This command composes the existing SEC universe, submissions/SIC triage,
+CompanyFacts/runway, ClinicalTrials.gov review leads and report serializers.
+It does not fabricate intelligence scores or claim a complete scan when bounded.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from v36.clinical_enrichment import enrich_issuers_with_clinical_trials
+from v36.clinical_trials import ClinicalTrialsClient
+from v36.report import write_scan_report
+from v36.sec_biotech_pipeline import run_sec_biotech_enrichment
+from v36.sec_biotech_report import build_sec_biotech_report
+from v36.sec_edgar import SecEdgarAdapter
+from v36.sec_submissions import SecSubmissionsClient
+from v36.sec_xbrl import SecCompanyFactsClient
+
+_TZ = ZoneInfo("Europe/Copenhagen")
+
+
+def run_scan(
+    batch,
+    submissions_client,
+    companyfacts_client,
+    clinical_client,
+    as_of: str,
+    output_dir: str | Path,
+    max_issuers: int | None = None,
+):
+    """Run the composed pipeline with injectable clients for deterministic tests."""
+    result = run_sec_biotech_enrichment(
+        batch, submissions_client, companyfacts_client, as_of,
+        max_issuers=max_issuers,
+    )
+    candidate_ids = {row.issuer_id for row in result.issuers}
+    issuer_by_id = {issuer.issuer_id: issuer for issuer in batch.issuers}
+    clinical_issuers = tuple(
+        issuer_by_id[key] for key in sorted(candidate_ids) if key in issuer_by_id
+    )
+    clinical = enrich_issuers_with_clinical_trials(
+        clinical_issuers, clinical_client
+    )
+    report = build_sec_biotech_report(result, as_of, clinical)
+    # Restore identity/display metadata from the canonical SEC universe. These
+    # fields are descriptive only; they are not used as biotech evidence.
+    for candidate in report["candidates"]:
+        issuer = issuer_by_id.get(candidate["issuer_id"])
+        if issuer is not None:
+            candidate["legal_name"] = issuer.legal_name
+            candidate["listings"] = [
+                {
+                    "ticker": listing.ticker,
+                    "exchange": listing.exchange,
+                    "country": listing.country,
+                    "currency": listing.currency,
+                    "security_type": listing.security_type,
+                    "is_primary": listing.is_primary,
+                }
+                for listing in issuer.listings
+            ]
+    json_path, markdown_path = write_scan_report(report, output_dir)
+    return report, json_path, markdown_path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Run a read-only V36 US SEC biotech scan and write JSON/Markdown."
+    )
+    parser.add_argument("--as-of", default=datetime.now(_TZ).date().isoformat())
+    parser.add_argument("--output-dir", default="reports/v36-us-biotech")
+    parser.add_argument("--max-issuers", type=int, default=None,
+                        help="Optional deterministic test/batch bound; report remains PARTIAL.")
+    args = parser.parse_args()
+    user_agent = os.getenv("SEC_USER_AGENT", "").strip()
+    if not user_agent or "@" not in user_agent:
+        parser.error("SEC_USER_AGENT must identify the application and a monitored contact email")
+
+    batch = SecEdgarAdapter(user_agent=user_agent).fetch_issuers()
+    report, json_path, markdown_path = run_scan(
+        batch,
+        SecSubmissionsClient(user_agent=user_agent),
+        SecCompanyFactsClient(user_agent=user_agent),
+        ClinicalTrialsClient(),
+        args.as_of,
+        args.output_dir,
+        args.max_issuers,
+    )
+    print(
+        f"V36 SEC biotech report: status={report['status']} "
+        f"candidates={report['candidate_count']} "
+        f"json={json_path} markdown={markdown_path}"
+    )
+    return 0 if report["status"] in {"ANALYSIS_GENERATED", "NO_CANDIDATES"} else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
