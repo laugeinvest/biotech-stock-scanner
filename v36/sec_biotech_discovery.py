@@ -110,8 +110,10 @@ def discover_sec_biotech_leads(
             issuer.issuer_id, tuple(evidence_by_issuer.get(issuer.issuer_id, ()))
         ))
 
-    status = "FAILED" if selected and not successful else (
-        "PARTIAL" if failed or skipped or universe.warnings else "SUCCESS"
+    status = "EMPTY_UNIVERSE" if not ordered else (
+        "FAILED" if selected and not successful else (
+            "PARTIAL" if failed or skipped or universe.warnings else "SUCCESS"
+        )
     )
     if skipped:
         warnings.append(f"{len(skipped)} issuer(s) skipped by deterministic max_issuers bound")
