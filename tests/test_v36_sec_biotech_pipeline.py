@@ -155,7 +155,9 @@ def test_empty_universe_is_not_reported_as_successful_scan():
         "https://www.sec.gov/files/company_tickers_exchange.json", (),
     )
     result = run_sec_biotech_enrichment(empty, Submissions(), Facts(), "2026-12-17")
-    assert result.status == "NO_REVIEW_LEADS"
+    assert result.status == "PARTIAL"
+    assert result.discovery_status == "EMPTY_UNIVERSE"
+    assert result.source_status["SEC_SUBMISSIONS_DISCOVERY"] == "EMPTY_UNIVERSE"
     assert result.enriched_count == 0
     assert result.source_status["SEC_COMPANYFACTS"] == "NOT_ATTEMPTED"
     assert result.source_status["SEC_CASH_RUNWAY"] == "NOT_ATTEMPTED"
