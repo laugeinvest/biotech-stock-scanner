@@ -202,7 +202,7 @@ def test_sec_pipeline_output_composes_into_report_without_inventing_scores():
     candidate = report["candidates"][0]
     assert candidate["issuer_id"] == "sec-cik-0000000001"
     assert candidate["recent_filings"][0]["form"] == "10-Q"
-    assert candidate["cash_runway"].status == "ESTIMATED_HISTORICAL_RUN_RATE"
+    assert candidate["cash_runway"]["status"] == "ESTIMATED_HISTORICAL_RUN_RATE"
     assert candidate["opportunity_score"] is None
     assert candidate["risk_score"] is None
     assert candidate["evidence_confidence"] is None
