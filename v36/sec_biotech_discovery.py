@@ -14,7 +14,7 @@ from .biotech_candidates import BiotechEvidence, BiotechCandidateAssessment, ass
 from .sec_sic import classify_sec_sic
 
 
-_CIK_ID = re.compile(r"^sec-cik-(\\d{10})$")
+_CIK_ID = re.compile(r"^sec-cik-(\d{10})$")
 
 
 @dataclass(frozen=True)
