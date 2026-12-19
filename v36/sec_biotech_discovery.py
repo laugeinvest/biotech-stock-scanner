@@ -105,7 +105,20 @@ def discover_sec_biotech_leads(
             successful += 1
             submissions_by_issuer[issuer.issuer_id] = submission
             skipped_documents = getattr(submission, "skipped_primary_documents", 0)
-            if isinstance(skipped_documents, int) and skipped_documents > 0:
+            if (
+                not isinstance(skipped_documents, int)
+                or isinstance(skipped_documents, bool)
+                or skipped_documents < 0
+            ):
+                # A malformed coverage counter cannot be interpreted as zero:
+                # keep the issuer's discovery result, but mark its document
+                # coverage partial rather than silently claiming completeness.
+                partial_issuers.append(issuer.issuer_id)
+                warnings.append(
+                    f"{issuer.issuer_id}: SEC submissions returned an invalid "
+                    "skipped-primary-document count"
+                )
+            elif skipped_documents > 0:
                 partial_issuers.append(issuer.issuer_id)
                 unsafe_primary_document_rows += skipped_documents
                 unsafe_primary_document_issuers.append(issuer.issuer_id)
