@@ -52,6 +52,12 @@ class SecHistoryFile:
     source_url: str
 
 @dataclass(frozen=True)
+@dataclass(frozen=True)
+class SecHistoryFetch:
+    filings: tuple[SecFiling, ...]
+    skipped_primary_documents: int = 0
+
+
 class SecSubmissions:
     cik: str
     company_name: str
@@ -121,7 +127,7 @@ class SecSubmissionsClient:
             str(sic).zfill(4) if sic is not None and str(sic).isdigit() else None,
             payload.get("sicDescription"),tuple(older),skipped_primary_documents)
 
-    def fetch_history_file(self, cik: str | int, history_file: SecHistoryFile) -> tuple[SecFiling, ...]:
+    def fetch_history_file(self, cik: str | int, history_file: SecHistoryFile) -> SecHistoryFetch:
         """Fetch one validated SEC older-history shard and parse its filing rows."""
         digits=str(cik).strip()
         if not digits.isdigit() or not 1<=int(digits)<=9999999999:
@@ -137,11 +143,17 @@ class SecSubmissionsClient:
         if len(set(lengths))>1:
             raise ValueError("SEC history filing columns have inconsistent lengths")
         filings=[]
+        skipped_primary_documents = 0
         for accession,form,filing_date,document in zip(*(recent.get(key,[]) for key in columns)):
             if not isinstance(accession,str) or not _ACCESSION.fullmatch(accession):
                 raise ValueError("Invalid SEC accession number in history shard")
             if not isinstance(form,str) or not form.strip():
                 raise ValueError("SEC filing form must be a non-empty string")
-            doc_url = _primary_document_url(normalized, accession, document)
+            try:
+                doc_url = _primary_document_url(normalized, accession, document)
+            except ValueError:
+                # Preserve valid sibling filings while making the coverage loss explicit.
+                skipped_primary_documents += 1
+                continue
             filings.append(SecFiling(normalized,accession,form,filing_date,document,doc_url))
-        return tuple(filings)
+        return SecHistoryFetch(tuple(filings), skipped_primary_documents)
