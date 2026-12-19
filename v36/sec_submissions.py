@@ -7,11 +7,32 @@ silently treating them as fetched or reconciled filing data.
 from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from urllib.parse import quote
 import re
 from .sec_http import sec_get_json, sec_user_agent
 
-_ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
-_SAFE_DOCUMENT = re.compile(r"^[A-Za-z0-9._-]+$")
+_ACCESSION = re.compile(r"^\\d{10}-\\d{2}-\\d{6}$")
+
+
+def _primary_document_url(cik: str, accession: str, document: object) -> str:
+    """Build an SEC archive URL from one validated, encoded path segment.
+
+    SEC primaryDocument values are filenames, not pre-escaped URLs. Permit
+    ordinary filename punctuation and spaces, but never path separators,
+    control characters, or dot-segments. Percent-encode the complete segment
+    so characters such as spaces, '#', and '?' cannot change URL structure.
+    """
+    if not isinstance(document, str) or not document or document in (".", ".."):
+        raise ValueError("Unsafe SEC primary document name")
+    if "/" in document or "\\\\" in document or any(ord(char) < 32 or ord(char) == 127 for char in document):
+        raise ValueError("Unsafe SEC primary document name")
+    accession_path = accession.replace("-", "")
+    encoded_document = quote(document, safe="._-")
+    return (
+        f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/"
+        f"{accession_path}/{encoded_document}"
+    )
+
 
 @dataclass(frozen=True)
 class SecFiling:
@@ -65,19 +86,16 @@ class SecSubmissionsClient:
         filings=[]
         for accession,form,filing_date,document in zip(*(recent.get(key,[]) for key in columns)):
             if not isinstance(accession,str) or not _ACCESSION.fullmatch(accession):
-                raise ValueError(f"Invalid SEC accession number: {accession!r}")
-            if not isinstance(document,str) or not _SAFE_DOCUMENT.fullmatch(document) or document in (".",".."):
-                raise ValueError(f"Unsafe SEC primary document name: {document!r}")
+                raise ValueError("Invalid SEC accession number")
             if not isinstance(form,str) or not form.strip():
                 raise ValueError("SEC filing form must be a non-empty string")
-            accession_path=accession.replace("-","")
-            doc_url=f"https://www.sec.gov/Archives/edgar/data/{int(normalized)}/{accession_path}/{document}"
+            doc_url = _primary_document_url(normalized, accession, document)
             filings.append(SecFiling(normalized,accession,form,filing_date,document,doc_url))
 
         older=[]
         for item in payload.get("filings",{}).get("files",[]) or []:
             name=item.get("name")
-            if not isinstance(name,str) or not re.fullmatch(r"CIK\d{10}-submissions-\d{3}\.json",name):
+            if not isinstance(name,str) or not re.fullmatch(rf"CIK{normalized}-submissions-\\d{{3}}\\.json",name):
                 continue
             count=item.get("filingCount",0)
             if not isinstance(count,int) or count<0:
@@ -100,7 +118,7 @@ class SecSubmissionsClient:
         if not digits.isdigit() or not 1<=int(digits)<=9999999999:
             raise ValueError("CIK must be a positive integer with at most 10 digits")
         normalized=f"{int(digits):010d}"
-        expected=re.fullmatch(rf"CIK{normalized}-submissions-\d{{3}}\.json",history_file.name)
+        expected=re.fullmatch(rf"CIK{normalized}-submissions-\\d{{3}}\\.json",history_file.name)
         if not expected or history_file.source_url != f"https://data.sec.gov/submissions/{history_file.name}":
             raise ValueError("History shard does not belong to this CIK or has an invalid source URL")
         payload=sec_get_json(history_file.source_url,self.user_agent,self.opener,self.min_interval)
@@ -112,12 +130,9 @@ class SecSubmissionsClient:
         filings=[]
         for accession,form,filing_date,document in zip(*(recent.get(key,[]) for key in columns)):
             if not isinstance(accession,str) or not _ACCESSION.fullmatch(accession):
-                raise ValueError(f"Invalid SEC accession number in history shard: {accession!r}")
-            if not isinstance(document,str) or not _SAFE_DOCUMENT.fullmatch(document) or document in (".",".."):
-                raise ValueError(f"Unsafe SEC primary document name in history shard: {document!r}")
+                raise ValueError("Invalid SEC accession number in history shard")
             if not isinstance(form,str) or not form.strip():
                 raise ValueError("SEC filing form must be a non-empty string")
-            accession_path=accession.replace("-","")
-            doc_url=f"https://www.sec.gov/Archives/edgar/data/{int(normalized)}/{accession_path}/{document}"
+            doc_url = _primary_document_url(normalized, accession, document)
             filings.append(SecFiling(normalized,accession,form,filing_date,document,doc_url))
         return tuple(filings)
