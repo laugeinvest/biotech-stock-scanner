@@ -59,6 +59,7 @@ class SecHistoryFetch:
     skipped_primary_documents: int = 0
 
 
+@dataclass(frozen=True)
 class SecSubmissions:
     cik: str
     company_name: str
