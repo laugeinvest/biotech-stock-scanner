@@ -83,6 +83,7 @@ def discover_sec_biotech_leads(
     skipped = tuple(item.issuer_id for item in ordered[len(selected):])
     evidence: list[BiotechEvidence] = []
     failed: list[str] = []
+    partial_issuers: list[str] = []
     assessments: list[BiotechCandidateAssessment] = []
     successful = 0
     submissions_by_issuer: dict[str, object] = {}
@@ -101,6 +102,12 @@ def discover_sec_biotech_leads(
                 raise ValueError("SEC submissions response CIK does not match requested issuer")
             successful += 1
             submissions_by_issuer[issuer.issuer_id] = submission
+            skipped_documents = getattr(submission, "skipped_primary_documents", 0)
+            if isinstance(skipped_documents, int) and skipped_documents > 0:
+                partial_issuers.append(issuer.issuer_id)
+                warnings.append(
+                    f"{issuer.issuer_id}: {skipped_documents} unsafe SEC primary-document row(s) skipped"
+                )
             classification = classify_sec_sic(submission.sic, submission.sic_description)
             if classification.biotech_candidate:
                 evidence.append(BiotechEvidence(
@@ -132,7 +139,7 @@ def discover_sec_biotech_leads(
 
     status = "EMPTY_UNIVERSE" if not ordered else (
         "FAILED" if selected and not successful else (
-            "PARTIAL" if failed or skipped or universe.warnings else "SUCCESS"
+            "PARTIAL" if failed or skipped or partial_issuers or universe.warnings else "SUCCESS"
         )
     )
     if skipped:
