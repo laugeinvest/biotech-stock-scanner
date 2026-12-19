@@ -72,6 +72,7 @@ def run_sec_biotech_enrichment(
     enriched = []
     facts_ok = 0
     filings_ok = 0
+    filings_partial = 0
     runway_available = 0
     warnings = list(discovery.warnings)
 
@@ -141,9 +142,21 @@ def run_sec_biotech_enrichment(
                     "url": item.primary_doc_url,
                 } for item in submission.recent_filings[:20])
                 filings_ok += 1
+                skipped_documents = getattr(submission, "skipped_primary_documents", 0)
+                if isinstance(skipped_documents, int) and skipped_documents > 0:
+                    filings_partial += 1
+                    local_warnings.append(
+                        f"{skipped_documents} unsafe SEC primary-document row(s) skipped; filing coverage is partial"
+                    )
             except Exception as exc:
                 local_warnings.append(f"recent filings unavailable ({type(exc).__name__})")
-        status = "SUCCESS" if facts_count is not None and filings is not None else "PARTIAL"
+        status = (
+            "SUCCESS"
+            if facts_count is not None and filings is not None
+            and not (isinstance(getattr(submission, "skipped_primary_documents", 0), int)
+                     and getattr(submission, "skipped_primary_documents", 0) > 0)
+            else "PARTIAL"
+        )
         enriched.append(SecIssuerEnrichment(
             issuer_id=issuer_id,
             triage_status=assessment.triage_status,
@@ -170,9 +183,9 @@ def run_sec_biotech_enrichment(
         "SEC_COMPANYFACTS": "SUCCESS" if facts_ok == len(enriched) and enriched else (
             "NOT_ATTEMPTED" if not enriched else "PARTIAL" if facts_ok else "FAILED"
         ),
-        "SEC_RECENT_FILINGS": "SUCCESS" if filings_ok == len(enriched) and enriched else (
+        "SEC_RECENT_FILINGS": "PARTIAL" if filings_partial else ("SUCCESS" if filings_ok == len(enriched) and enriched else (
             "NOT_ATTEMPTED" if not enriched else "PARTIAL" if filings_ok else "FAILED"
-        ),
+        )),
         "SEC_CASH_RUNWAY": "NOT_ATTEMPTED" if not enriched else (
             "AVAILABLE_FOR_SOME" if runway_available else "UNKNOWN"
         ),
