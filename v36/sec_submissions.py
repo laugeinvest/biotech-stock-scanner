@@ -11,7 +11,7 @@ from urllib.parse import quote
 import re
 from .sec_http import sec_get_json, sec_user_agent
 
-_ACCESSION = re.compile(r"^\\d{10}-\\d{2}-\\d{6}$")
+_ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
 
 
 def _primary_document_url(cik: str, accession: str, document: object) -> str:
@@ -24,7 +24,7 @@ def _primary_document_url(cik: str, accession: str, document: object) -> str:
     """
     if not isinstance(document, str) or not document or document in (".", ".."):
         raise ValueError("Unsafe SEC primary document name")
-    if "/" in document or "\\\\" in document or any(ord(char) < 32 or ord(char) == 127 for char in document):
+    if "/" in document or "\\" in document or any(ord(char) < 32 or ord(char) == 127 for char in document):
         raise ValueError("Unsafe SEC primary document name")
     accession_path = accession.replace("-", "")
     encoded_document = quote(document, safe="._-")
@@ -95,7 +95,7 @@ class SecSubmissionsClient:
         older=[]
         for item in payload.get("filings",{}).get("files",[]) or []:
             name=item.get("name")
-            if not isinstance(name,str) or not re.fullmatch(rf"CIK{normalized}-submissions-\\d{{3}}\\.json",name):
+            if not isinstance(name,str) or not re.fullmatch(rf"CIK{normalized}-submissions-\d{{3}}\\.json",name):
                 continue
             count=item.get("filingCount",0)
             if not isinstance(count,int) or count<0:
@@ -118,7 +118,7 @@ class SecSubmissionsClient:
         if not digits.isdigit() or not 1<=int(digits)<=9999999999:
             raise ValueError("CIK must be a positive integer with at most 10 digits")
         normalized=f"{int(digits):010d}"
-        expected=re.fullmatch(rf"CIK{normalized}-submissions-\\d{{3}}\\.json",history_file.name)
+        expected=re.fullmatch(rf"CIK{normalized}-submissions-\d{{3}}\\.json",history_file.name)
         if not expected or history_file.source_url != f"https://data.sec.gov/submissions/{history_file.name}":
             raise ValueError("History shard does not belong to this CIK or has an invalid source URL")
         payload=sec_get_json(history_file.source_url,self.user_agent,self.opener,self.min_interval)
