@@ -32,10 +32,17 @@ def test_older_history_shard_references_are_preserved_but_not_fetched():
     shard=result.older_history_files[0]
     assert shard.filing_count==42 and shard.filing_from=="2010-01-01"
     assert shard.source_url=="https://data.sec.gov/submissions/CIK0001234567-submissions-001.json"
-def test_invalid_accession_and_path_traversal_document_rejected():
-    for accession,document in [("bad-accession","report.htm"),("0001234567-26-000001","../secret")]:
-        payload={"filings":{"recent":{"accessionNumber":[accession],"form":["10-Q"],"filingDate":["2026-11-01"],"primaryDocument":[document]}}}
-        with pytest.raises(ValueError): make_client(payload)[0].fetch(1234567)
+def test_invalid_accession_is_rejected():
+    payload={"filings":{"recent":{"accessionNumber":["bad-accession"],"form":["10-Q"],"filingDate":["2026-11-01"],"primaryDocument":["report.htm"]}}}
+    with pytest.raises(ValueError, match="Invalid SEC accession number"):
+        make_client(payload)[0].fetch(1234567)
+
+
+def test_path_traversal_document_is_skipped_and_counted():
+    payload={"filings":{"recent":{"accessionNumber":["0001234567-26-000001"],"form":["10-Q"],"filingDate":["2026-11-01"],"primaryDocument":["../secret"]}}}
+    result=make_client(payload)[0].fetch(1234567)
+    assert result.recent_filings == ()
+    assert result.skipped_primary_documents == 1
 def test_invalid_cik_rejected_before_network():
     client,_=make_client({})
     with pytest.raises(ValueError): client.fetch("not-a-cik")
@@ -97,8 +104,9 @@ def test_primary_document_rejects_path_separators_and_control_characters(documen
         "filingDate":["2026-12-01"],
         "primaryDocument":[document],
     }}}
-    with pytest.raises(ValueError, match="Unsafe SEC primary document name"):
-        make_client(payload)[0].fetch(1234567)
+    result = make_client(payload)[0].fetch(1234567)
+    assert result.recent_filings == ()
+    assert result.skipped_primary_documents == 1
 
 
 
