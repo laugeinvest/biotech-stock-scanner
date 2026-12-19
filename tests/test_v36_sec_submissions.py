@@ -74,3 +74,28 @@ def test_fetch_history_shard_rejects_foreign_cik_and_forged_url():
     shard=SecHistoryFile("CIK0001234567-submissions-001.json",1,"","", "https://attacker.example/file.json")
     with pytest.raises(ValueError):
         client.fetch_history_file(1234567,shard)
+
+
+def test_primary_document_filename_with_spaces_and_punctuation_is_encoded():
+    payload={"filings":{"recent":{
+        "accessionNumber":["0001234567-26-000001"],
+        "form":["8-K"],
+        "filingDate":["2026-12-01"],
+        "primaryDocument":["annual report (final).htm"],
+    }}}
+    result=make_client(payload)[0].fetch(1234567)
+    assert result.recent_filings[0].primary_doc_url.endswith(
+        "/000123456726000001/annual%20report%20%28final%29.htm"
+    )
+
+
+@pytest.mark.parametrize("document", ["../secret", r"..\\secret", "bad\\x00name", "bad\\nname"])
+def test_primary_document_rejects_path_separators_and_control_characters(document):
+    payload={"filings":{"recent":{
+        "accessionNumber":["0001234567-26-000001"],
+        "form":["8-K"],
+        "filingDate":["2026-12-01"],
+        "primaryDocument":[document],
+    }}}
+    with pytest.raises(ValueError, match="Unsafe SEC primary document name"):
+        make_client(payload)[0].fetch(1234567)
