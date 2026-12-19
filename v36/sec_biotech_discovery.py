@@ -96,7 +96,6 @@ def discover_sec_biotech_leads(
         if match is None:
             failed.append(issuer.issuer_id)
             warnings.append(f"{issuer.issuer_id}: issuer ID is not a canonical SEC CIK identity")
-            assessments.append(assess_biotech_candidate(issuer.issuer_id, ()))
             continue
         try:
             submission = submissions_client.fetch(match.group(1))
