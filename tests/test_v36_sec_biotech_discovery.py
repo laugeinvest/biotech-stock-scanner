@@ -176,3 +176,14 @@ def test_invalid_skipped_primary_document_count_keeps_coverage_partial(invalid_c
         "invalid skipped-primary-document count" in warning
         for warning in result.warnings
     )
+
+
+def test_noncanonical_issuer_id_produces_exactly_one_unknown_assessment():
+    universe = make_universe("invalid-sec-issuer-id")
+    result = discover_sec_biotech_leads(universe, FakeSubmissions({}), "2026-12-19")
+
+    assert result.status == "FAILED"
+    assert result.failed_issuer_ids == ("invalid-sec-issuer-id",)
+    assert len(result.assessments) == 1
+    assert result.assessments[0].issuer_id == "invalid-sec-issuer-id"
+    assert result.assessments[0].triage_status == "UNKNOWN"
