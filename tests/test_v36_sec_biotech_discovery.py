@@ -42,6 +42,7 @@ class FakeSubmissions:
             sic=row.get("sic"),
             sic_description=row.get("description"),
             source_url=f"https://data.sec.gov/submissions/CIK{cik}.json",
+            skipped_primary_documents=row.get("skipped_primary_documents", 0),
         )
 
 
@@ -114,3 +115,19 @@ def test_submissions_value_errors_use_safe_reason_codes_without_payload_echo(err
     warning = next(item for item in result.warnings if "SEC submissions lookup failed" in item)
     assert f"({expected_code})" in warning
     assert "SECRET" not in warning
+
+
+def test_skipped_primary_document_rows_make_discovery_partial_but_keep_sic_evidence():
+    universe = make_universe("sec-cik-0000000001")
+    client = FakeSubmissions({
+        "0000000001": {
+            "sic": "2836",
+            "description": "Biological Products",
+            "skipped_primary_documents": 3,
+        },
+    })
+    result = discover_sec_biotech_leads(universe, client, "2026-12-17")
+    assert result.status == "PARTIAL"
+    assert result.successful_issuers == 1
+    assert len(result.evidence) == 1
+    assert any("3 unsafe SEC primary-document row(s) skipped" in w for w in result.warnings)
