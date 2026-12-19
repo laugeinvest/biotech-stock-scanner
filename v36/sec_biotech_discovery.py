@@ -14,7 +14,7 @@ from .biotech_candidates import BiotechEvidence, BiotechCandidateAssessment, ass
 from .sec_sic import classify_sec_sic
 
 
-_CIK_ID = re.compile(r"^sec-cik-(\d{10})$")
+_CIK_ID = re.compile(r"^sec-cik-(\\d{10})$")
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,25 @@ class SecBiotechDiscovery:
     submissions_by_issuer: tuple[tuple[str, object], ...]
 
 
+def _safe_submissions_failure_code(exc: Exception) -> str:
+    """Map known SEC parser failures to safe, stable codes without echoing payloads."""
+    if not isinstance(exc, ValueError):
+        return type(exc).__name__.lower()
+    message = str(exc)
+    known = (
+        ("SEC submissions response CIK does not match", "cik_mismatch"),
+        ("SEC recent filing columns have inconsistent lengths", "inconsistent_filing_columns"),
+        ("Invalid SEC accession number", "invalid_accession"),
+        ("Unsafe SEC primary document name", "unsafe_primary_document"),
+        ("SEC filing form must be a non-empty string", "empty_filing_form"),
+        ("CIK must be a positive integer", "invalid_cik"),
+    )
+    for prefix, code in known:
+        if message.startswith(prefix):
+            return code
+    return "value_error_unclassified"
+
+
 def discover_sec_biotech_leads(
     universe: AdapterBatch,
     submissions_client,
@@ -38,9 +57,9 @@ def discover_sec_biotech_leads(
 ) -> SecBiotechDiscovery:
     """Fetch SEC submissions/SIC for a bounded, deterministic issuer batch.
 
-    Only official SEC SIC allowlist matches become verified *industry evidence*.
-    Ticker and issuer names are never used as biotech evidence. Per-issuer failures
-    are isolated and reflected in coverage; they never become negative classifications.
+    Only official SEC SIC allowlist matches become verified *industry evidence*. Ticker
+    and issuer names are never used as biotech evidence. Per-issuer failures are
+    isolated and reflected in coverage; they never become negative classifications.
     """
     if not isinstance(universe, AdapterBatch):
         raise TypeError("universe must be a validated AdapterBatch")
@@ -100,7 +119,8 @@ def discover_sec_biotech_leads(
                 warnings.append(f"{issuer.issuer_id}: SEC SIC is unavailable")
         except Exception as exc:
             failed.append(issuer.issuer_id)
-            warnings.append(f"{issuer.issuer_id}: SEC submissions lookup failed ({type(exc).__name__})")
+            code = _safe_submissions_failure_code(exc)
+            warnings.append(f"{issuer.issuer_id}: SEC submissions lookup failed ({code})")
 
     evidence_by_issuer: dict[str, list[BiotechEvidence]] = {}
     for item in evidence:

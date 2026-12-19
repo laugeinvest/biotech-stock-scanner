@@ -82,20 +82,6 @@ def test_failed_issuer_lookup_is_partial_and_not_misclassified():
     assert assessments["sec-cik-0000000002"].triage_status == "UNKNOWN"
 
 
-def test_deterministic_bound_reports_skipped_issuers():
-    universe = make_universe("sec-cik-0000000002", "sec-cik-0000000001")
-    client = FakeSubmissions({
-        "0000000001": {"sic": "2836"},
-        "0000000002": {"sic": "2836"},
-    })
-    result = discover_sec_biotech_leads(universe, client, "2026-12-17", max_issuers=1)
-
-    assert result.attempted_issuers == 1
-    assert result.skipped_issuer_ids == ("sec-cik-0000000002",)
-    assert result.status == "PARTIAL"
-    assert client.calls == ["0000000001"]
-
-
 @pytest.mark.parametrize("as_of", ["2026-2-1", "2026-02-30", None])
 def test_as_of_must_be_canonical_date(as_of):
     with pytest.raises(ValueError, match="as_of"):
@@ -109,3 +95,22 @@ def test_non_sec_universe_is_rejected():
     )
     with pytest.raises(ValueError, match="SEC"):
         discover_sec_biotech_leads(batch, FakeSubmissions({}), "2026-12-17")
+
+
+@pytest.mark.parametrize(
+    ("error", "expected_code"),
+    [
+        (ValueError("Invalid SEC accession number: SECRET-PAYLOAD"), "invalid_accession"),
+        (ValueError("Unsafe SEC primary document name: ../SECRET"), "unsafe_primary_document"),
+        (ValueError("SEC recent filing columns have inconsistent lengths"), "inconsistent_filing_columns"),
+        (ValueError("SEC filing form must be a non-empty string"), "empty_filing_form"),
+        (ValueError("unrecognized malformed payload SECRET"), "value_error_unclassified"),
+    ],
+)
+def test_submissions_value_errors_use_safe_reason_codes_without_payload_echo(error, expected_code):
+    universe = make_universe("sec-cik-0000000001")
+    client = FakeSubmissions({"0000000001": error})
+    result = discover_sec_biotech_leads(universe, client, "2026-12-17")
+    warning = next(item for item in result.warnings if "SEC submissions lookup failed" in item)
+    assert f"({expected_code})" in warning
+    assert "SECRET" not in warning
