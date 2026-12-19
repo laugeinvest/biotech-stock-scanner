@@ -87,3 +87,27 @@ def test_runway_validates_as_of_date_and_fact_types():
         assess_cash_runway([], "17-12-2026")
     with pytest.raises(TypeError):
         assess_cash_runway([object()], "2026-12-17")
+
+
+
+def test_runway_remains_unknown_when_cash_burn_history_is_stale():
+    facts = [
+        fact("CashAndCashEquivalentsAtCarryingValue", 12_000_000, None,
+             "2026-09-30", "2026-11-05"),
+        fact("NetCashProvidedByUsedInOperatingActivities", -3_000_000,
+             "2013-01-01", "2013-03-31", "2013-05-01"),
+        fact("NetCashProvidedByUsedInOperatingActivities", -3_600_000,
+             "2016-01-01", "2016-03-31", "2016-05-01"),
+    ]
+    result = assess_cash_runway(facts, "2026-12-17")
+    assert result.status == "UNKNOWN"
+    assert result.runway_months is None
+    assert "recent" in result.reason
+
+
+def test_runway_validates_max_burn_age_days():
+    import pytest
+    with pytest.raises(ValueError, match="max_burn_age_days"):
+        assess_cash_runway(sample_facts(), "2026-12-17", max_burn_age_days=-1)
+    with pytest.raises(ValueError, match="max_burn_age_days"):
+        assess_cash_runway(sample_facts(), "2026-12-17", max_burn_age_days=True)
