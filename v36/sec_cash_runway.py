@@ -36,6 +36,7 @@ def assess_cash_runway(
     as_of: str,
     *,
     max_cash_age_days: int = 150,
+    max_burn_age_days: int = 240,
     min_quarters: int = 2,
     max_quarters: int = 4,
 ) -> CashRunwayAssessment:
@@ -52,6 +53,9 @@ def assess_cash_runway(
     if (isinstance(max_cash_age_days, bool) or not isinstance(max_cash_age_days, int)
             or max_cash_age_days < 0):
         raise ValueError("max_cash_age_days must be a non-negative integer")
+    if (isinstance(max_burn_age_days, bool) or not isinstance(max_burn_age_days, int)
+            or max_burn_age_days < 0):
+        raise ValueError("max_burn_age_days must be a non-negative integer")
     if (isinstance(min_quarters, bool) or not isinstance(min_quarters, int)
             or min_quarters < 2):
         raise ValueError("min_quarters must be an integer >= 2")
@@ -82,6 +86,7 @@ def assess_cash_runway(
         and item.unit == "USD" and item.start is not None
         and item.form == "10-Q" and item.value < 0
         and date.fromisoformat(item.end) <= as_of_date
+        and (as_of_date - date.fromisoformat(item.end)).days <= max_burn_age_days
         and 70 <= (date.fromisoformat(item.end) - date.fromisoformat(item.start)).days <= 110
         and item.end <= latest_cash.end
     ]
@@ -100,7 +105,7 @@ def assess_cash_runway(
             continue
         non_overlapping.append(item)
     if len(non_overlapping) < min_quarters:
-        return _unknown("Insufficient non-overlapping quarterly negative operating-cash-flow facts")
+        return _unknown("Insufficient recent non-overlapping quarterly negative operating-cash-flow facts")
 
     total_burn = sum((-item.value for item in non_overlapping), Decimal("0"))
     total_days = sum(
