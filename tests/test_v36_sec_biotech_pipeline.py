@@ -45,8 +45,9 @@ def runway_facts():
 
 
 class Submissions:
-    def __init__(self, fail=False):
+    def __init__(self, fail=False, skipped_primary_documents=0):
         self.fail = fail
+        self.skipped_primary_documents = skipped_primary_documents
         self.calls = 0
 
     def fetch(self, cik):
@@ -62,6 +63,7 @@ class Submissions:
             cik=cik, sic="2836", sic_description="Biological Products",
             source_url=f"https://data.sec.gov/submissions/CIK{cik}.json",
             recent_filings=(filing,),
+            skipped_primary_documents=self.skipped_primary_documents,
         )
 
 
@@ -305,3 +307,15 @@ def test_one_command_runner_preserves_bounded_universe_as_partial_report(tmp_pat
     assert json_path.is_file() and markdown_path.is_file()
     assert "PARTIAL_ANALYSIS" in json_path.read_text(encoding="utf-8")
     assert "PARTIAL_ANALYSIS" in markdown_path.read_text(encoding="utf-8")
+
+
+def test_skipped_primary_document_rows_propagate_partial_filing_coverage():
+    result = run_sec_biotech_enrichment(
+        universe(), Submissions(skipped_primary_documents=2), Facts(), "2026-12-17"
+    )
+    row = result.issuers[0]
+    assert result.status == "PARTIAL"
+    assert row.status == "PARTIAL"
+    assert row.recent_filings is not None
+    assert result.source_status["SEC_RECENT_FILINGS"] == "PARTIAL"
+    assert any("2 unsafe SEC primary-document row(s) skipped" in w for w in row.warnings)
