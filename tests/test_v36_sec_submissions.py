@@ -99,3 +99,18 @@ def test_primary_document_rejects_path_separators_and_control_characters(documen
     }}}
     with pytest.raises(ValueError, match="Unsafe SEC primary document name"):
         make_client(payload)[0].fetch(1234567)
+
+
+
+def test_invalid_primary_document_row_is_skipped_without_losing_valid_sibling():
+    payload={"filings":{"recent":{
+        "accessionNumber":["0001234567-26-000001","0001234567-26-000002"],
+        "form":["10-Q","8-K"],
+        "filingDate":["2026-11-01","2026-11-02"],
+        "primaryDocument":["../unsafe.htm","valid report (final).htm"],
+    }}}
+    result=make_client(payload)[0].fetch(1234567)
+    assert len(result.recent_filings)==1
+    assert result.recent_filings[0].form=="8-K"
+    assert result.recent_filings[0].primary_document=="valid report (final).htm"
+    assert result.skipped_primary_documents==1
