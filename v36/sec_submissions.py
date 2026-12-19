@@ -64,6 +64,7 @@ class SecSubmissions:
     sic: str | None = None
     sic_description: str | None = None
     older_history_files: tuple[SecHistoryFile, ...] = ()
+    skipped_primary_documents: int = 0
 
 class SecSubmissionsClient:
     def __init__(self,user_agent=None,opener=None,min_interval=0.125):
@@ -84,12 +85,20 @@ class SecSubmissionsClient:
         lengths=[len(recent.get(key,[])) for key in columns]
         if len(set(lengths))>1: raise ValueError("SEC recent filing columns have inconsistent lengths")
         filings=[]
+        skipped_primary_documents = 0
         for accession,form,filing_date,document in zip(*(recent.get(key,[]) for key in columns)):
             if not isinstance(accession,str) or not _ACCESSION.fullmatch(accession):
                 raise ValueError("Invalid SEC accession number")
             if not isinstance(form,str) or not form.strip():
                 raise ValueError("SEC filing form must be a non-empty string")
-            doc_url = _primary_document_url(normalized, accession, document)
+            try:
+                doc_url = _primary_document_url(normalized, accession, document)
+            except ValueError:
+                # One unsafe/malformed filename must not discard otherwise valid
+                # submissions metadata or sibling filings. Preserve an explicit
+                # partial-coverage count for downstream reporting.
+                skipped_primary_documents += 1
+                continue
             filings.append(SecFiling(normalized,accession,form,filing_date,document,doc_url))
 
         older=[]
@@ -110,7 +119,7 @@ class SecSubmissionsClient:
             tuple(payload.get("exchanges",[]) or []),tuple(payload.get("tickers",[]) or []),
             datetime.now(timezone.utc),url,tuple(filings),
             str(sic).zfill(4) if sic is not None and str(sic).isdigit() else None,
-            payload.get("sicDescription"),tuple(older))
+            payload.get("sicDescription"),tuple(older),skipped_primary_documents)
 
     def fetch_history_file(self, cik: str | int, history_file: SecHistoryFile) -> tuple[SecFiling, ...]:
         """Fetch one validated SEC older-history shard and parse its filing rows."""
