@@ -58,7 +58,7 @@ def test_sec_adapter_aggregates_skipped_row_warnings_without_per_row_noise():
         "0": {"cik": "bad", "name": "Broken A", "ticker": "A", "exchange": "NASDAQ"},
         "1": {"cik": "also-bad", "name": "Broken B", "ticker": "B", "exchange": "NASDAQ"},
         "2": {"cik": 123, "name": "Missing exchange", "ticker": "C", "exchange": ""},
-        "3": {"unexpected": "shape"},
+        "3": ["too", "short"],
     }
     client, _ = adapter(payload)
 
