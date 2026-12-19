@@ -70,10 +70,36 @@ def test_fetch_history_shard_parses_filing_rows_and_builds_urls():
     client=SecSubmissionsClient("V36 test contact test@example.org",opener=opener)
     from v36.sec_submissions import SecHistoryFile
     shard=SecHistoryFile("CIK0001234567-submissions-001.json",1,"2020-01-01","2020-12-31","https://data.sec.gov/submissions/CIK0001234567-submissions-001.json")
-    filings=client.fetch_history_file(1234567,shard)
-    assert len(filings)==1 and filings[0].form=="10-K"
-    assert filings[0].primary_doc_url.endswith("/1234567/000123456720000099/annual.htm")
+    result=client.fetch_history_file(1234567,shard)
+    assert len(result.filings)==1 and result.filings[0].form=="10-K"
+    assert result.filings[0].primary_doc_url.endswith("/1234567/000123456720000099/annual.htm")
+    assert result.skipped_primary_documents == 0
     assert calls==[shard.source_url]
+
+
+def test_fetch_history_shard_skips_unsafe_document_and_keeps_valid_sibling():
+    payload={
+        "accessionNumber":["0001234567-20-000099","0001234567-20-000100"],
+        "form":["10-K","8-K"],
+        "filingDate":["2020-03-01","2020-03-02"],
+        "primaryDocument":["../unsafe.htm","valid report (final).htm"],
+    }
+    def opener(request,timeout=0):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self,*args): return False
+            def read(self,size=-1):
+                data=json.dumps(payload).encode()
+                return data if size is None or size<0 else data[:size]
+        return Response()
+    client=SecSubmissionsClient("V36 test contact test@example.org",opener=opener)
+    from v36.sec_submissions import SecHistoryFile
+    shard=SecHistoryFile("CIK0001234567-submissions-001.json",2,"2020-01-01","2020-12-31","https://data.sec.gov/submissions/CIK0001234567-submissions-001.json")
+    result=client.fetch_history_file(1234567,shard)
+    assert len(result.filings)==1
+    assert result.filings[0].form=="8-K"
+    assert result.filings[0].primary_document=="valid report (final).htm"
+    assert result.skipped_primary_documents==1
 
 def test_fetch_history_shard_rejects_foreign_cik_and_forged_url():
     from v36.sec_submissions import SecHistoryFile
