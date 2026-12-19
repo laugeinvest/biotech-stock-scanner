@@ -156,3 +156,23 @@ def test_unsafe_primary_document_warnings_are_aggregated_with_bounded_issuer_sam
     assert "sec-cik-0000000005" in warning_rows[0]
     assert "plus 3 more issuer(s)" in warning_rows[0]
     assert result.status == "PARTIAL"
+
+@pytest.mark.parametrize("invalid_count", [True, -1, "1", None])
+def test_invalid_skipped_primary_document_count_keeps_coverage_partial(invalid_count):
+    universe = make_universe("sec-cik-0000000001")
+    client = FakeSubmissions({
+        "0000000001": {
+            "sic": "2836",
+            "description": "Biological Products",
+            "skipped_primary_documents": invalid_count,
+        },
+    })
+
+    result = discover_sec_biotech_leads(universe, client, "2026-12-19")
+
+    assert result.status == "PARTIAL"
+    assert result.successful_issuers == 1
+    assert any(
+        "invalid skipped-primary-document count" in warning
+        for warning in result.warnings
+    )
