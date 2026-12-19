@@ -319,3 +319,25 @@ def test_skipped_primary_document_rows_propagate_partial_filing_coverage():
     assert row.recent_filings is not None
     assert result.source_status["SEC_RECENT_FILINGS"] == "PARTIAL"
     assert any("2 unsafe SEC primary-document row(s) skipped" in w for w in row.warnings)
+
+
+def test_stale_historical_burn_cannot_leak_into_pipeline_runway_or_report():
+    from v36.sec_biotech_report import build_sec_biotech_report
+
+    stale_facts = (
+        xbrl_fact("CashAndCashEquivalentsAtCarryingValue", 12_000_000, None,
+                  "2026-09-30", "2026-11-05"),
+        xbrl_fact("NetCashProvidedByUsedInOperatingActivities", -3_000_000,
+                  "2013-01-01", "2013-03-31", "2013-05-01"),
+        xbrl_fact("NetCashProvidedByUsedInOperatingActivities", -3_600_000,
+                  "2016-01-01", "2016-03-31", "2016-05-01"),
+    )
+    result = run_sec_biotech_enrichment(
+        universe(), Submissions(), Facts(values=stale_facts), "2026-12-17"
+    )
+    report = build_sec_biotech_report(result, "2026-12-17")
+
+    assert result.issuers[0].cash_runway.status == "UNKNOWN"
+    assert result.issuers[0].cash_runway.runway_months is None
+    assert report["candidates"][0]["cash_runway"]["status"] == "UNKNOWN"
+    assert report["candidates"][0]["cash_runway"]["runway_months"] is None
