@@ -131,3 +131,28 @@ def test_skipped_primary_document_rows_make_discovery_partial_but_keep_sic_evide
     assert result.successful_issuers == 1
     assert len(result.evidence) == 1
     assert any("3 unsafe SEC primary-document row(s) skipped" in w for w in result.warnings)
+
+
+def test_unsafe_primary_document_warnings_are_aggregated_with_bounded_issuer_sample():
+    ids = tuple(f"sec-cik-{number:010d}" for number in range(1, 9))
+    universe = make_universe(*ids)
+    rows = {
+        f"{number:010d}": {
+            "sic": "2836",
+            "description": "Biological Products",
+            "skipped_primary_documents": number,
+        }
+        for number in range(1, 9)
+    }
+    result = discover_sec_biotech_leads(universe, FakeSubmissions(rows), "2026-12-19")
+
+    warning_rows = [
+        warning for warning in result.warnings
+        if "unsafe SEC primary-document row(s) skipped" in warning
+    ]
+    assert len(warning_rows) == 1
+    assert "36 unsafe SEC primary-document row(s) skipped across 8 issuer(s)" in warning_rows[0]
+    assert "sec-cik-0000000001" in warning_rows[0]
+    assert "sec-cik-0000000005" in warning_rows[0]
+    assert "plus 3 more issuer(s)" in warning_rows[0]
+    assert result.status == "PARTIAL"
