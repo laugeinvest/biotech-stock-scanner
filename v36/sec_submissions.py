@@ -43,6 +43,7 @@ class SecFiling:
     primary_document: str
     primary_doc_url: str
 
+
 @dataclass(frozen=True)
 class SecHistoryFile:
     name: str
@@ -51,7 +52,7 @@ class SecHistoryFile:
     filing_to: str
     source_url: str
 
-@dataclass(frozen=True)
+
 @dataclass(frozen=True)
 class SecHistoryFetch:
     filings: tuple[SecFiling, ...]
@@ -71,6 +72,7 @@ class SecSubmissions:
     sic_description: str | None = None
     older_history_files: tuple[SecHistoryFile, ...] = ()
     skipped_primary_documents: int = 0
+
 
 class SecSubmissionsClient:
     def __init__(self,user_agent=None,opener=None,min_interval=0.125):
