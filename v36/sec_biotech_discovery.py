@@ -88,6 +88,8 @@ def discover_sec_biotech_leads(
     successful = 0
     submissions_by_issuer: dict[str, object] = {}
     warnings: list[str] = list(universe.warnings)
+    unsafe_primary_document_rows = 0
+    unsafe_primary_document_issuers: list[str] = []
 
     for issuer in selected:
         match = _CIK_ID.fullmatch(issuer.issuer_id)
@@ -105,9 +107,8 @@ def discover_sec_biotech_leads(
             skipped_documents = getattr(submission, "skipped_primary_documents", 0)
             if isinstance(skipped_documents, int) and skipped_documents > 0:
                 partial_issuers.append(issuer.issuer_id)
-                warnings.append(
-                    f"{issuer.issuer_id}: {skipped_documents} unsafe SEC primary-document row(s) skipped"
-                )
+                unsafe_primary_document_rows += skipped_documents
+                unsafe_primary_document_issuers.append(issuer.issuer_id)
             classification = classify_sec_sic(submission.sic, submission.sic_description)
             if classification.biotech_candidate:
                 evidence.append(BiotechEvidence(
@@ -136,6 +137,16 @@ def discover_sec_biotech_leads(
         assessments.append(assess_biotech_candidate(
             issuer.issuer_id, tuple(evidence_by_issuer.get(issuer.issuer_id, ()))
         ))
+
+    if unsafe_primary_document_rows:
+        issuer_sample = ", ".join(unsafe_primary_document_issuers[:5])
+        omitted_issuers = max(0, len(unsafe_primary_document_issuers) - 5)
+        suffix = f"; plus {omitted_issuers} more issuer(s)" if omitted_issuers else ""
+        warnings.append(
+            f"{unsafe_primary_document_rows} unsafe SEC primary-document row(s) skipped "
+            f"across {len(unsafe_primary_document_issuers)} issuer(s); "
+            f"sample CIK identities: {issuer_sample}{suffix}"
+        )
 
     status = "EMPTY_UNIVERSE" if not ordered else (
         "FAILED" if selected and not successful else (
