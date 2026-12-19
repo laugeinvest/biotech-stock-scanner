@@ -51,3 +51,21 @@ def test_sec_adapter_accepts_sec_columnar_data_shape():
 def test_sec_adapter_refuses_rate_limit_below_sec_ceiling():
     with pytest.raises(ValueError):
         SecEdgarAdapter("V36 test test@example.org", min_interval=0.01)
+
+
+def test_sec_adapter_aggregates_skipped_row_warnings_without_per_row_noise():
+    payload = {
+        "0": {"cik": "bad", "name": "Broken A", "ticker": "A", "exchange": "NASDAQ"},
+        "1": {"cik": "also-bad", "name": "Broken B", "ticker": "B", "exchange": "NASDAQ"},
+        "2": {"cik": 123, "name": "Missing exchange", "ticker": "C", "exchange": ""},
+        "3": {"unexpected": "shape"},
+    }
+    client, _ = adapter(payload)
+
+    batch = client.fetch_issuers()
+
+    assert batch.issuers == ()
+    assert "Skipped 2 SEC row(s) with invalid CIK" in batch.warnings
+    assert "Skipped 1 SEC row(s) with missing CIK, name, ticker or exchange" in batch.warnings
+    assert "Skipped 1 SEC row(s) with malformed rows" in batch.warnings
+    assert len(batch.warnings) == 5
