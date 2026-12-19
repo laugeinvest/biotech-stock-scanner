@@ -148,3 +148,40 @@ def test_invalid_primary_document_row_is_skipped_without_losing_valid_sibling():
     assert result.recent_filings[0].form=="8-K"
     assert result.recent_filings[0].primary_document=="valid report (final).htm"
     assert result.skipped_primary_documents==1
+
+
+
+def test_fetch_history_shard_rejects_inconsistent_columns_before_parsing():
+    payload = {
+        "accessionNumber": ["0001234567-20-000099", "0001234567-20-000100"],
+        "form": ["10-K"],
+        "filingDate": ["2020-03-01", "2020-03-02"],
+        "primaryDocument": ["annual.htm", "quarter.htm"],
+    }
+
+    def opener(request, timeout=0):
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self, size=-1):
+                data = json.dumps(payload).encode()
+                return data if size is None or size < 0 else data[:size]
+
+        return Response()
+
+    from v36.sec_submissions import SecHistoryFile
+
+    client = SecSubmissionsClient("V36 test contact test@example.org", opener=opener)
+    shard = SecHistoryFile(
+        "CIK0001234567-submissions-001.json",
+        2,
+        "2020-01-01",
+        "2020-12-31",
+        "https://data.sec.gov/submissions/CIK0001234567-submissions-001.json",
+    )
+    with pytest.raises(ValueError, match="inconsistent lengths"):
+        client.fetch_history_file(1234567, shard)
