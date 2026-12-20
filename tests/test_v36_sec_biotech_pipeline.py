@@ -389,3 +389,30 @@ def test_missing_skipped_primary_document_count_keeps_filing_coverage_partial():
     assert row.recent_filings is not None
     assert result.source_status["SEC_RECENT_FILINGS"] == "PARTIAL"
     assert any("invalid skipped-primary-document count" in warning for warning in row.warnings)
+
+
+
+def test_financing_review_leads_are_bounded_to_same_recent_filings_window():
+    class ManyFilingsSubmissions(Submissions):
+        def fetch(self, cik):
+            base = super().fetch(cik)
+            filings = tuple(
+                SimpleNamespace(
+                    form="8-K" if index % 2 else "10-Q",
+                    filing_date=f"2026-11-{30 - index:02d}",
+                    accession_number=f"0000000001-26-{index:06d}",
+                    primary_doc_url=f"https://www.sec.gov/Archives/edgar/data/1/000000000126{index:06d}/a.htm",
+                )
+                for index in range(30)
+            )
+            return SimpleNamespace(**base.__dict__, recent_filings=filings)
+
+    result = run_sec_biotech_enrichment(
+        universe(), ManyFilingsSubmissions(), Facts(), "2026-12-17"
+    )
+    row = result.issuers[0]
+
+    assert len(row.recent_filings) == 20
+    assert len(row.financing_review_leads) == 20
+    assert row.financing_review_leads[0]["accession_number"] == row.recent_filings[0]["accession_number"]
+    assert row.financing_review_leads[-1]["accession_number"] == row.recent_filings[-1]["accession_number"]
