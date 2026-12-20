@@ -144,7 +144,7 @@ def run_sec_biotech_enrichment(
                     "url": item.primary_doc_url,
                 } for item in submission.recent_filings[:20])
                 filings_ok += 1
-                skipped_documents = getattr(submission, "skipped_primary_documents", 0)
+                skipped_documents = getattr(submission, "skipped_primary_documents", None)
                 invalid_skipped_count = (
                     not isinstance(skipped_documents, int)
                     or isinstance(skipped_documents, bool)
@@ -163,7 +163,7 @@ def run_sec_biotech_enrichment(
                     )
             except Exception as exc:
                 local_warnings.append(f"recent filings unavailable ({type(exc).__name__})")
-        skipped_documents = getattr(submission, "skipped_primary_documents", 0)
+        skipped_documents = getattr(submission, "skipped_primary_documents", None)
         valid_zero_skips = (
             isinstance(skipped_documents, int)
             and not isinstance(skipped_documents, bool)
