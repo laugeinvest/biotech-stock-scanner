@@ -145,7 +145,18 @@ def run_sec_biotech_enrichment(
                 } for item in submission.recent_filings[:20])
                 filings_ok += 1
                 skipped_documents = getattr(submission, "skipped_primary_documents", 0)
-                if isinstance(skipped_documents, int) and skipped_documents > 0:
+                invalid_skipped_count = (
+                    not isinstance(skipped_documents, int)
+                    or isinstance(skipped_documents, bool)
+                    or skipped_documents < 0
+                )
+                if invalid_skipped_count:
+                    filings_partial += 1
+                    local_warnings.append(
+                        "SEC submissions returned an invalid skipped-primary-document count; "
+                        "filing coverage is partial"
+                    )
+                elif skipped_documents > 0:
                     filings_partial += 1
                     local_warnings.append(
                         f"{skipped_documents} unsafe SEC primary-document row(s) skipped; filing coverage is partial"
@@ -155,8 +166,11 @@ def run_sec_biotech_enrichment(
         status = (
             "SUCCESS"
             if facts_count is not None and filings is not None
-            and not (isinstance(getattr(submission, "skipped_primary_documents", 0), int)
-                     and getattr(submission, "skipped_primary_documents", 0) > 0)
+            and not (
+                isinstance(getattr(submission, "skipped_primary_documents", 0), int)
+                and not isinstance(getattr(submission, "skipped_primary_documents", 0), bool)
+                and getattr(submission, "skipped_primary_documents", 0) == 0
+            )
             else "PARTIAL"
         )
         enriched.append(SecIssuerEnrichment(
