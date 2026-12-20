@@ -1,4 +1,4 @@
-name: V36 US SEC Daily Intake
+name: V36 US SEC Daily Biotech Scan
 
 on:
   schedule:
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - name: Checkout the workflow's V36 ref
         uses: actions/checkout@v4
@@ -27,24 +27,65 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run V36 US SEC intake
+      - name: Install V36 dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-v36.txt
+      - name: Run full V36 US SEC biotech scan
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: |
-          if [ -z "$SEC_USER_AGENT" ]; then
-            echo "Missing repository secret SEC_USER_AGENT (must include monitored contact email)." >&2
+          if [ -z "$SEC_USER_AGENT" ] || ! printf '%s' "$SEC_USER_AGENT" | grep -q '@'; then
+            echo "Missing or invalid SEC_USER_AGENT secret; a monitored contact email is required." >&2
             exit 1
           fi
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            python v36_us_daily_scan.py --scheduled
-          else
-            python v36_us_daily_scan.py
+          set +e
+          python v36_sec_biotech_scan.py --output-dir reports/v36-us-biotech
+          scan_exit=$?
+          set -e
+          if [ "$scan_exit" -ne 0 ] && [ "$scan_exit" -ne 2 ]; then
+            echo "SEC biotech scan command failed with exit code $scan_exit." >&2
+            exit "$scan_exit"
           fi
-      - name: Upload V36 scan report
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          from datetime import datetime
+
+          out = Path("reports/v36-us-biotech")
+          day = datetime.now(ZoneInfo("Europe/Copenhagen")).date().isoformat()
+          json_path = out / f"v36_us_sec_biotech_{day}.json"
+          md_path = out / f"v36_us_sec_biotech_{day}.md"
+          if not json_path.is_file() or not md_path.is_file():
+              raise SystemExit("Expected dated JSON and Markdown biotech report artifacts are missing.")
+          report = json.loads(json_path.read_text(encoding="utf-8"))
+          if report.get("report_type") != "US_SEC_BIOTECH_ANALYSIS":
+              raise SystemExit("Unexpected report_type; refusing to treat issuer intake as biotech analysis.")
+          if report.get("status") not in {"ANALYSIS_GENERATED", "NO_CANDIDATES", "PARTIAL_ANALYSIS"}:
+              raise SystemExit(f"Unexpected biotech report status: {report.get('status')!r}")
+          required = {"SEC_SUBMISSIONS_DISCOVERY", "SEC_COMPANYFACTS", "SEC_RECENT_FILINGS"}
+          present = set(report.get("source_status", {}))
+          if not required.issubset(present):
+              raise SystemExit(f"Missing SEC source status fields: {sorted(required - present)}")
+          if not isinstance(report.get("candidate_count"), int) or report["candidate_count"] < 0:
+              raise SystemExit("Biotech report candidate_count is missing or invalid.")
+          print(json.dumps({
+              "as_of": report.get("as_of"),
+              "status": report.get("status"),
+              "candidate_count": report.get("candidate_count"),
+              "source_status": report.get("source_status"),
+              "json": str(json_path),
+              "markdown": str(md_path),
+          }, indent=2))
+          if report["status"] == "PARTIAL_ANALYSIS":
+              print("::warning::A biotech report was generated, but one or more analysis components remain partial or unavailable.")
+          PY
+      - name: Upload full V36 SEC biotech report artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v36-us-sec-daily-${{ github.run_id }}
-          path: reports/v36-us-daily/
-          if-no-files-found: warn
+          name: v36-us-sec-biotech-daily-${{ github.run_id }}
+          path: reports/v36-us-biotech/
+          if-no-files-found: error
           retention-days: 30
