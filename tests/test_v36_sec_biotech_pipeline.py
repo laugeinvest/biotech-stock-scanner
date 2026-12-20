@@ -347,3 +347,20 @@ def test_stale_historical_burn_cannot_leak_into_pipeline_runway_or_report():
     assert result.issuers[0].cash_runway.runway_months is None
     assert report["candidates"][0]["cash_runway"]["status"] == "UNKNOWN"
     assert report["candidates"][0]["cash_runway"]["runway_months"] is None
+
+
+
+def test_malformed_skipped_primary_document_count_marks_issuer_filing_coverage_partial():
+    for invalid_count in (True, False, -1, "2", None):
+        result = run_sec_biotech_enrichment(
+            universe(), Submissions(skipped_primary_documents=invalid_count),
+            Facts(), "2026-12-17",
+        )
+        row = result.issuers[0]
+        assert result.status == "PARTIAL"
+        assert row.status == "PARTIAL"
+        assert result.source_status["SEC_RECENT_FILINGS"] == "PARTIAL"
+        assert any(
+            "invalid skipped-primary-document count" in warning
+            for warning in row.warnings
+        )
