@@ -114,6 +114,11 @@ def build_sec_biotech_report(
             url = filing.get("url")
             if isinstance(url, str):
                 urls.append(url)
+        financing_review_leads = tuple(getattr(row, "financing_review_leads", ()))
+        for lead in financing_review_leads:
+            source_url = lead.get("source_url") if isinstance(lead, dict) else None
+            if isinstance(source_url, str):
+                urls.append(source_url)
         runway = row.cash_runway
         if runway is not None:
             urls.extend(runway.source_urls)
@@ -162,6 +167,7 @@ def build_sec_biotech_report(
             "rationale": rationale,
             "source_urls": unique_urls,
             "recent_filings": list(row.recent_filings or ()),
+            "financing_review_leads": list(financing_review_leads),
             "companyfacts_count": row.companyfacts_count,
             "cash_runway": runway,
             "clinical_trials": trial_rows,
