@@ -163,14 +163,15 @@ def run_sec_biotech_enrichment(
                     )
             except Exception as exc:
                 local_warnings.append(f"recent filings unavailable ({type(exc).__name__})")
+        skipped_documents = getattr(submission, "skipped_primary_documents", 0)
+        valid_zero_skips = (
+            isinstance(skipped_documents, int)
+            and not isinstance(skipped_documents, bool)
+            and skipped_documents == 0
+        )
         status = (
             "SUCCESS"
-            if facts_count is not None and filings is not None
-            and not (
-                isinstance(getattr(submission, "skipped_primary_documents", 0), int)
-                and not isinstance(getattr(submission, "skipped_primary_documents", 0), bool)
-                and getattr(submission, "skipped_primary_documents", 0) == 0
-            )
+            if facts_count is not None and filings is not None and valid_zero_skips
             else "PARTIAL"
         )
         enriched.append(SecIssuerEnrichment(
