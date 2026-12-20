@@ -215,6 +215,9 @@ def test_sec_pipeline_output_composes_into_report_without_inventing_scores():
     assert "Verified SEC evidence categories: INDUSTRY_CLASSIFICATION" in candidate["rationale"]
     assert "Independent verified source domains: 1" in candidate["rationale"]
     assert candidate["recent_filings"][0]["form"] == "10-Q"
+    assert candidate["financing_review_leads"][0]["form"] == "10-Q"
+    assert candidate["financing_review_leads"][0]["category"] == "QUARTERLY_CAPITAL_REVIEW"
+    assert candidate["financing_review_leads"][0]["source_url"] == candidate["recent_filings"][0]["url"]
     assert candidate["cash_runway"]["status"] == "ESTIMATED_HISTORICAL_RUN_RATE"
     assert candidate["opportunity_score"] is None
     assert candidate["risk_score"] is None
