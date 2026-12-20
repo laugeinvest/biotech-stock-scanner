@@ -187,3 +187,21 @@ def test_noncanonical_issuer_id_produces_exactly_one_unknown_assessment():
     assert len(result.assessments) == 1
     assert result.assessments[0].issuer_id == "invalid-sec-issuer-id"
     assert result.assessments[0].triage_status == "UNKNOWN"
+
+
+def test_missing_skipped_primary_document_count_is_unknown_and_partial():
+    class MissingCoverageSubmissions(FakeSubmissions):
+        def fetch(self, cik):
+            row = super().fetch(cik)
+            del row.skipped_primary_documents
+            return row
+
+    result = discover_sec_biotech_leads(
+        make_universe("sec-cik-0000000001"),
+        MissingCoverageSubmissions({"0000000001": {"sic": "2836"}}),
+        "2026-12-20",
+    )
+
+    assert result.status == "PARTIAL"
+    assert result.successful_issuers == 1
+    assert any("invalid skipped-primary-document count" in warning for warning in result.warnings)
