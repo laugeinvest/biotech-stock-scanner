@@ -103,7 +103,7 @@ def discover_sec_biotech_leads(
                 raise ValueError("SEC submissions response CIK does not match requested issuer")
             successful += 1
             submissions_by_issuer[issuer.issuer_id] = submission
-            skipped_documents = getattr(submission, "skipped_primary_documents", 0)
+            skipped_documents = getattr(submission, "skipped_primary_documents", None)
             if (
                 not isinstance(skipped_documents, int)
                 or isinstance(skipped_documents, bool)
