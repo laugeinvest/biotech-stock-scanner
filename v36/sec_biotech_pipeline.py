@@ -154,7 +154,7 @@ def run_sec_biotech_enrichment(
                     "priority": lead.priority,
                     "reason": lead.reason,
                     "source_url": lead.source_url,
-                } for lead in classify_financing_filings(submission.recent_filings))
+                } for lead in classify_financing_filings(submission.recent_filings[:20]))
                 filings_ok += 1
                 skipped_documents = getattr(submission, "skipped_primary_documents", None)
                 invalid_skipped_count = (
