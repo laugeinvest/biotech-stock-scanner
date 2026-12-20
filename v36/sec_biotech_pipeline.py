@@ -29,6 +29,8 @@ class SecIssuerEnrichment:
     recent_filings: tuple[dict, ...] | None
     status: str
     warnings: tuple[str, ...]
+    verified_evidence_types: tuple[str, ...] = ()
+    independent_verified_sources: int = 0
 
 
 @dataclass(frozen=True)
@@ -168,6 +170,8 @@ def run_sec_biotech_enrichment(
             recent_filings=filings,
             status=status,
             warnings=tuple(local_warnings),
+            verified_evidence_types=assessment.verified_evidence_types,
+            independent_verified_sources=assessment.independent_verified_sources,
         ))
         warnings.extend(f"{issuer_id}: {item}" for item in local_warnings)
 

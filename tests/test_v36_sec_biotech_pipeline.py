@@ -90,6 +90,8 @@ def test_pipeline_enriches_review_lead_and_calculates_runway_from_sec_xbrl():
     assert result.enriched_count == 1
     row = result.issuers[0]
     assert row.triage_status == "REVIEW"
+    assert row.verified_evidence_types == ("INDUSTRY_CLASSIFICATION",)
+    assert row.independent_verified_sources == 1
     assert row.companyfacts_count == 3
     assert row.companyfacts_facts == runway_facts()
     assert row.companyfacts_url == "https://data.sec.gov/api/xbrl/companyfacts/CIK0000000001.json"
@@ -205,6 +207,10 @@ def test_sec_pipeline_output_composes_into_report_without_inventing_scores():
     assert report["candidate_count"] == 1
     candidate = report["candidates"][0]
     assert candidate["issuer_id"] == "sec-cik-0000000001"
+    assert candidate["verified_evidence_types"] == ["INDUSTRY_CLASSIFICATION"]
+    assert candidate["independent_verified_sources"] == 1
+    assert "Verified SEC evidence categories: INDUSTRY_CLASSIFICATION" in candidate["rationale"]
+    assert "Independent verified source domains: 1" in candidate["rationale"]
     assert candidate["recent_filings"][0]["form"] == "10-Q"
     assert candidate["cash_runway"]["status"] == "ESTIMATED_HISTORICAL_RUN_RATE"
     assert candidate["opportunity_score"] is None

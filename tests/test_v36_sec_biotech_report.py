@@ -329,3 +329,22 @@ def test_empty_failed_sec_intake_is_not_reported_as_no_candidates():
     assert report["candidate_count"] == 0
     assert report["source_status"]["SEC"] == "FAILED"
     assert report["status"] == "PARTIAL_ANALYSIS"
+
+
+def test_report_preserves_verified_biotech_evidence_summary_in_candidate_rationale():
+    row = issuer_row()
+    row.verified_evidence_types = ("INDUSTRY_CLASSIFICATION",)
+    row.independent_verified_sources = 1
+    report = build_sec_biotech_report(pipeline((row,)), "2026-12-17")
+    candidate = report["candidates"][0]
+    assert candidate["verified_evidence_types"] == ["INDUSTRY_CLASSIFICATION"]
+    assert candidate["independent_verified_sources"] == 1
+    assert "Verified SEC evidence categories: INDUSTRY_CLASSIFICATION" in candidate["rationale"]
+    assert "SIC-based evidence alone is a review signal" in candidate["rationale"]
+
+
+def test_report_keeps_missing_biotech_evidence_summary_explicitly_unknown():
+    candidate = build_sec_biotech_report(pipeline((issuer_row(),)), "2026-12-17")["candidates"][0]
+    assert candidate["verified_evidence_types"] == []
+    assert candidate["independent_verified_sources"] is None
+    assert "Verified biotech-specific evidence categories: UNKNOWN" in candidate["rationale"]

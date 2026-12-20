@@ -137,14 +137,28 @@ def build_sec_biotech_report(
                 "warning": match.warning,
             })
         unique_urls = sorted(set(urls))
+        evidence_types = tuple(getattr(row, "verified_evidence_types", ()))
+        independent_sources = getattr(row, "independent_verified_sources", None)
+        evidence_detail = (
+            "Verified SEC evidence categories: " + ", ".join(evidence_types)
+            if evidence_types else "Verified biotech-specific evidence categories: UNKNOWN"
+        )
+        source_detail = (
+            f"Independent verified source domains: {independent_sources}"
+            if isinstance(independent_sources, int) and not isinstance(independent_sources, bool)
+            else "Independent verified source domains: UNKNOWN"
+        )
         rationale = (
             f"SEC evidence-backed review lead; triage={row.triage_status}. "
-            "This is not a definitive biotech classification."
+            f"{evidence_detail}. {source_detail}. "
+            "SIC-based evidence alone is a review signal, not a definitive biotech classification."
         )
         card = cards.get(row.issuer_id)
         candidates.append({
             "issuer_id": row.issuer_id,
             "triage_status": row.triage_status,
+            "verified_evidence_types": list(evidence_types),
+            "independent_verified_sources": independent_sources,
             "rationale": rationale,
             "source_urls": unique_urls,
             "recent_filings": list(row.recent_filings or ()),
