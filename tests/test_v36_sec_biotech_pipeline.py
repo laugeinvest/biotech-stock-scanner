@@ -364,3 +364,22 @@ def test_malformed_skipped_primary_document_count_marks_issuer_filing_coverage_p
             "invalid skipped-primary-document count" in warning
             for warning in row.warnings
         )
+
+
+def test_missing_skipped_primary_document_count_keeps_filing_coverage_partial():
+    class MissingCoverageSubmissions(Submissions):
+        def fetch(self, cik):
+            submission = super().fetch(cik)
+            del submission.skipped_primary_documents
+            return submission
+
+    result = run_sec_biotech_enrichment(
+        universe(), MissingCoverageSubmissions(), Facts(), "2026-12-20"
+    )
+    row = result.issuers[0]
+
+    assert result.status == "PARTIAL"
+    assert row.status == "PARTIAL"
+    assert row.recent_filings is not None
+    assert result.source_status["SEC_RECENT_FILINGS"] == "PARTIAL"
+    assert any("invalid skipped-primary-document count" in warning for warning in row.warnings)
