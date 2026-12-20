@@ -405,7 +405,9 @@ def test_financing_review_leads_are_bounded_to_same_recent_filings_window():
                 )
                 for index in range(30)
             )
-            return SimpleNamespace(**base.__dict__, recent_filings=filings)
+            values = dict(base.__dict__)
+            values["recent_filings"] = filings
+            return SimpleNamespace(**values)
 
     result = run_sec_biotech_enrichment(
         universe(), ManyFilingsSubmissions(), Facts(), "2026-12-17"
