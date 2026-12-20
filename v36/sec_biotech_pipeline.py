@@ -13,6 +13,7 @@ from .adapters import AdapterBatch
 from .sec_biotech_discovery import discover_sec_biotech_leads
 from .sec_cash_runway import CashRunwayAssessment, assess_cash_runway
 from .sec_xbrl import SecXbrlFact
+from .sec_filing_watchlist import classify_financing_filings
 
 _CIK = re.compile(r"^sec-cik-(\d{10})$")
 
@@ -31,6 +32,7 @@ class SecIssuerEnrichment:
     warnings: tuple[str, ...]
     verified_evidence_types: tuple[str, ...] = ()
     independent_verified_sources: int = 0
+    financing_review_leads: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,7 @@ def run_sec_biotech_enrichment(
         facts: tuple[SecXbrlFact, ...] | None = None
         cash_runway = None
         filings = None
+        financing_review_leads = ()
 
         # Keep source retrieval and derived runway assessment as separate failure
         # domains: valid CompanyFacts retrieval must not be relabelled as failed
@@ -143,6 +146,15 @@ def run_sec_biotech_enrichment(
                     "accession_number": item.accession_number,
                     "url": item.primary_doc_url,
                 } for item in submission.recent_filings[:20])
+                financing_review_leads = tuple({
+                    "accession_number": lead.accession_number,
+                    "form": lead.form,
+                    "filing_date": lead.filing_date,
+                    "category": lead.category,
+                    "priority": lead.priority,
+                    "reason": lead.reason,
+                    "source_url": lead.source_url,
+                } for lead in classify_financing_filings(submission.recent_filings))
                 filings_ok += 1
                 skipped_documents = getattr(submission, "skipped_primary_documents", None)
                 invalid_skipped_count = (
@@ -187,6 +199,7 @@ def run_sec_biotech_enrichment(
             warnings=tuple(local_warnings),
             verified_evidence_types=assessment.verified_evidence_types,
             independent_verified_sources=assessment.independent_verified_sources,
+            financing_review_leads=financing_review_leads,
         ))
         warnings.extend(f"{issuer_id}: {item}" for item in local_warnings)
 
