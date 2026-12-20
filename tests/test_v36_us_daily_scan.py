@@ -56,5 +56,14 @@ class V36UsDailyScanTests(unittest.TestCase):
             self.assertTrue(any("not a biotech-only" in item for item in summary["warnings"]))
 
 
+    def test_daily_workflow_runs_full_biotech_scan_and_requires_report_artifacts(self):
+        workflow = Path(".github/workflows/v36-us-sec-daily.yml").read_text(encoding="utf-8")
+        self.assertIn("python v36_sec_biotech_scan.py --output-dir reports/v36-us-biotech", workflow)
+        self.assertIn('report.get("report_type") != "US_SEC_BIOTECH_ANALYSIS"', workflow)
+        self.assertIn('{"ANALYSIS_GENERATED", "NO_CANDIDATES", "PARTIAL_ANALYSIS"}', workflow)
+        self.assertIn("path: reports/v36-us-biotech/", workflow)
+        self.assertIn("if-no-files-found: error", workflow)
+        self.assertNotIn("python v36_us_daily_scan.py", workflow)
+
 if __name__ == "__main__":
     unittest.main()
