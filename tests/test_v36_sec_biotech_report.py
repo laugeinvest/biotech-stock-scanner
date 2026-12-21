@@ -229,6 +229,26 @@ def test_source_coverage_is_measured_without_fabricating_confidence_or_scores():
     )
 
 
+def test_source_coverage_does_not_count_empty_filings_or_unknown_runway():
+    row = issuer_row()
+    row.recent_filings = ()
+    row.cash_runway = SimpleNamespace(status="UNKNOWN", runway_months=None)
+    candidate = build_sec_biotech_report(pipeline((row,)), "2026-12-17")["candidates"][0]
+    assert candidate["source_coverage"]["components"]["recent_filings"] is False
+    assert candidate["source_coverage"]["components"]["cash_runway_assessment"] is False
+    assert candidate["data_coverage"] == pytest.approx(1 / 7)
+
+
+def test_source_coverage_counts_known_runway_but_not_empty_filings():
+    row = issuer_row()
+    row.recent_filings = ()
+    row.cash_runway = SimpleNamespace(status="CALCULATED", runway_months=8.5, source_urls=())
+    candidate = build_sec_biotech_report(pipeline((row,)), "2026-12-17")["candidates"][0]
+    assert candidate["source_coverage"]["components"]["recent_filings"] is False
+    assert candidate["source_coverage"]["components"]["cash_runway_assessment"] is True
+    assert candidate["data_coverage"] == pytest.approx(2 / 7)
+
+
 def test_report_rejects_card_for_different_issuer_or_date():
     from v36.models import IntelligenceCard
 
