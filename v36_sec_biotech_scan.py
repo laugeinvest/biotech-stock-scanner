@@ -10,6 +10,7 @@ import argparse
 import os
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from v36.clinical_enrichment import enrich_issuers_with_clinical_trials
@@ -32,6 +33,7 @@ def run_scan(
     as_of: str,
     output_dir: str | Path,
     max_issuers: int | None = None,
+    intelligence_cards: dict[str, Any] | None = None,
 ):
     """Run the composed pipeline with injectable clients for deterministic tests."""
     result = run_sec_biotech_enrichment(
@@ -46,7 +48,9 @@ def run_scan(
     clinical = enrich_issuers_with_clinical_trials(
         clinical_issuers, clinical_client
     )
-    report = build_sec_biotech_report(result, as_of, clinical)
+    report = build_sec_biotech_report(
+        result, as_of, clinical, intelligence_cards=intelligence_cards
+    )
     # Restore identity/display metadata from the canonical SEC universe. These
     # fields are descriptive only; they are not used as biotech evidence.
     for candidate in report["candidates"]:
