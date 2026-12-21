@@ -153,3 +153,19 @@ def short_interest_change_pct(
     if previous.shares_short == 0:
         return None
     return (current.shares_short - previous.shares_short) / previous.shares_short * 100.0
+
+
+def aggregate_short_volume_ratio_pct(
+    observations: Sequence[DailyShortVolumeObservation],
+) -> float | None:
+    """Return a volume-weighted ratio over distinct sessions, not mean daily ratios."""
+    if not observations:
+        return None
+    dates = [row.trade_date for row in observations]
+    if len(dates) != len(set(dates)):
+        raise ValueError("daily short-volume dates must be unique")
+    total_volume = sum(row.total_volume for row in observations)
+    if total_volume == 0:
+        return None
+    total_short_volume = sum(row.short_volume for row in observations)
+    return total_short_volume / total_volume * 100.0
