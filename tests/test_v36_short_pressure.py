@@ -119,3 +119,15 @@ def test_multi_session_short_volume_ratio_handles_empty_zero_and_duplicates():
     row = DailyShortVolumeObservation(date(2026, 12, 17), 10, 20, "https://www.finra.org/")
     with pytest.raises(ValueError):
         aggregate_short_volume_ratio_pct((row, row))
+
+
+@pytest.mark.parametrize("invalid_fee", [float("nan"), float("inf"), float("-inf"), True])
+def test_borrow_fee_rejects_non_finite_or_boolean_values(invalid_fee):
+    with pytest.raises(ValueError):
+        BorrowAvailabilityObservation(
+            observed_at=datetime(2026, 12, 21, 1, 34, tzinfo=timezone.utc),
+            borrow_fee_pct=invalid_fee,
+            shares_available=100,
+            source_url="https://www.interactivebrokers.com/",
+            provider="Interactive Brokers",
+        )
