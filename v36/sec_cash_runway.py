@@ -1,7 +1,7 @@
 """Conservative cash-runway derivation from period-specific SEC XBRL facts.
 
 Runway is UNKNOWN unless a recent cash balance and at least two comparable,
-non-overlapping quarterly operating-cash-flow periods are available.
+contiguous quarterly operating-cash-flow periods are available.
 """
 from __future__ import annotations
 
@@ -39,6 +39,7 @@ def assess_cash_runway(
     max_burn_age_days: int = 240,
     min_quarters: int = 2,
     max_quarters: int = 4,
+    max_period_gap_days: int = 14,
 ) -> CashRunwayAssessment:
     """Calculate months of cash only from comparable USD SEC XBRL observations.
 
@@ -62,6 +63,9 @@ def assess_cash_runway(
     if (isinstance(max_quarters, bool) or not isinstance(max_quarters, int)
             or max_quarters < min_quarters):
         raise ValueError("max_quarters must be an integer >= min_quarters")
+    if (isinstance(max_period_gap_days, bool) or not isinstance(max_period_gap_days, int)
+            or max_period_gap_days < 0):
+        raise ValueError("max_period_gap_days must be a non-negative integer")
 
     rows = tuple(facts)
     if any(not isinstance(item, SecXbrlFact) for item in rows):
@@ -104,8 +108,25 @@ def assess_cash_runway(
         if non_overlapping and date.fromisoformat(item.start) < date.fromisoformat(non_overlapping[-1].end):
             continue
         non_overlapping.append(item)
-    if len(non_overlapping) < min_quarters:
-        return _unknown("Insufficient recent non-overlapping quarterly negative operating-cash-flow facts")
+
+    # A sparse set of old and recent quarters must not be averaged as if it
+    # represented continuous burn. Keep only the contiguous suffix ending at
+    # the latest reported quarter; otherwise runway would silently ignore gaps.
+    contiguous = [non_overlapping[-1]] if non_overlapping else []
+    for item in reversed(non_overlapping[:-1]):
+        next_period = contiguous[0]
+        gap_days = (
+            date.fromisoformat(next_period.start)
+            - date.fromisoformat(item.end)
+        ).days - 1
+        if gap_days < 0 or gap_days > max_period_gap_days:
+            break
+        contiguous.insert(0, item)
+    if len(contiguous) < min_quarters:
+        return _unknown(
+            "Insufficient contiguous recent quarterly negative operating-cash-flow facts"
+        )
+    non_overlapping = contiguous
 
     total_burn = sum((-item.value for item in non_overlapping), Decimal("0"))
     total_days = sum(
