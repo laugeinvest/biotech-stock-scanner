@@ -96,3 +96,26 @@ def test_untrusted_or_invalid_values_are_rejected():
         DailyShortVolumeObservation(date(2026, 12, 18), 21, 20, "https://www.finra.org/")
     with pytest.raises(ValueError):
         ShortInterestObservation(date(2026, 11, 30), 10, "http://example.org/")
+
+
+def test_multi_session_short_volume_ratio_is_volume_weighted():
+    from v36.short_pressure import aggregate_short_volume_ratio_pct
+
+    rows = (
+        DailyShortVolumeObservation(date(2026, 12, 17), 10, 100, "https://www.finra.org/"),
+        DailyShortVolumeObservation(date(2026, 12, 18), 90, 100, "https://www.finra.org/"),
+    )
+    assert aggregate_short_volume_ratio_pct(rows) == pytest.approx(50.0)
+
+
+def test_multi_session_short_volume_ratio_handles_empty_zero_and_duplicates():
+    from v36.short_pressure import aggregate_short_volume_ratio_pct
+
+    assert aggregate_short_volume_ratio_pct(()) is None
+    zero_rows = (
+        DailyShortVolumeObservation(date(2026, 12, 17), 0, 0, "https://www.finra.org/"),
+    )
+    assert aggregate_short_volume_ratio_pct(zero_rows) is None
+    row = DailyShortVolumeObservation(date(2026, 12, 17), 10, 20, "https://www.finra.org/")
+    with pytest.raises(ValueError):
+        aggregate_short_volume_ratio_pct((row, row))
