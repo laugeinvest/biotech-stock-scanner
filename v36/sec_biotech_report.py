@@ -30,8 +30,11 @@ def _candidate_source_coverage(row: Any, clinical_state: str) -> dict[str, Any]:
             and not isinstance(independent_sources, bool) and independent_sources > 0,
         "companyfacts": isinstance(facts_count, int) and not isinstance(facts_count, bool)
             and facts_count > 0,
-        "recent_filings": getattr(row, "recent_filings", None) is not None,
-        "cash_runway_assessment": getattr(row, "cash_runway", None) is not None,
+        "recent_filings": bool(getattr(row, "recent_filings", None)),
+        "cash_runway_assessment": (
+            getattr(row, "cash_runway", None) is not None
+            and getattr(row.cash_runway, "status", "UNKNOWN") not in {"UNKNOWN", "NOT_AVAILABLE"}
+        ),
         "clinical_trials_source": clinical_state in {"SUCCESS", "COMPLETE"},
         "fda_catalyst_assessment": False,
         "instrument_dilution_reconciliation": False,
