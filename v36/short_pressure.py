@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from math import isfinite
 from typing import Sequence
 from urllib.parse import urlparse
 
@@ -108,8 +109,13 @@ class BorrowAvailabilityObservation:
         if self.observed_at.tzinfo is None or self.observed_at.utcoffset() is None:
             raise ValueError("observed_at must be timezone-aware")
         if self.borrow_fee_pct is not None:
-            if isinstance(self.borrow_fee_pct, bool) or self.borrow_fee_pct < 0:
-                raise ValueError("borrow_fee_pct must be non-negative or None")
+            if (
+                isinstance(self.borrow_fee_pct, bool)
+                or not isinstance(self.borrow_fee_pct, (int, float))
+                or not isfinite(self.borrow_fee_pct)
+                or self.borrow_fee_pct < 0
+            ):
+                raise ValueError("borrow_fee_pct must be finite and non-negative or None")
         if self.shares_available is not None:
             _nonnegative_int("shares_available", self.shares_available)
         if not self.provider.strip():
