@@ -14,6 +14,38 @@ from .report import build_scan_report
 from .models import IntelligenceCard
 
 
+
+def _candidate_source_coverage(row: Any, clinical_state: str) -> dict[str, Any]:
+    """Measure observable source-domain availability, not evidence quality or merit.
+
+    Seven domains are tracked independently. FDA and instrument reconciliation
+    remain unavailable until their dedicated source pipelines exist; they are
+    never inferred from generic filing hits.
+    """
+    evidence_types = getattr(row, "verified_evidence_types", ())
+    independent_sources = getattr(row, "independent_verified_sources", None)
+    facts_count = getattr(row, "companyfacts_count", None)
+    checks = {
+        "biotech_evidence": bool(evidence_types) and isinstance(independent_sources, int)
+            and not isinstance(independent_sources, bool) and independent_sources > 0,
+        "companyfacts": isinstance(facts_count, int) and not isinstance(facts_count, bool)
+            and facts_count > 0,
+        "recent_filings": getattr(row, "recent_filings", None) is not None,
+        "cash_runway_assessment": getattr(row, "cash_runway", None) is not None,
+        "clinical_trials_source": clinical_state in {"SUCCESS", "COMPLETE"},
+        "fda_catalyst_assessment": False,
+        "instrument_dilution_reconciliation": False,
+    }
+    available = sum(checks.values())
+    return {
+        "available_domains": available,
+        "total_domains": len(checks),
+        "ratio": available / len(checks),
+        "components": checks,
+        "method": "available_source_domains_divided_by_7; availability_only_not_quality",
+    }
+
+
 def build_sec_biotech_report(
     pipeline_result: Any,
     as_of: str,
@@ -105,6 +137,9 @@ def build_sec_biotech_report(
         if getattr(card, "as_of", None) != as_of:
             raise ValueError("intelligence card date must match report date")
 
+    clinical_coverage_by_issuer = {
+        item.issuer_id: item.state for item in (clinical_result.coverage if clinical_result else ())
+    }
     candidates = []
     for row in sorted(issuers, key=lambda item: item.issuer_id):
         urls = list(row.evidence_urls)
@@ -159,6 +194,9 @@ def build_sec_biotech_report(
             "SIC-based evidence alone is a review signal, not a definitive biotech classification."
         )
         card = cards.get(row.issuer_id)
+        source_coverage = _candidate_source_coverage(
+            row, clinical_coverage_by_issuer.get(row.issuer_id, "NOT_ATTEMPTED")
+        )
         candidates.append({
             "issuer_id": row.issuer_id,
             "triage_status": row.triage_status,
@@ -180,7 +218,8 @@ def build_sec_biotech_report(
             "opportunity_score": card.opportunity_score if card is not None else None,
             "risk_score": card.risk_score if card is not None else None,
             "evidence_confidence": card.evidence_confidence if card is not None else None,
-            "data_coverage": card.data_coverage if card is not None else None,
+            "data_coverage": card.data_coverage if card is not None else source_coverage["ratio"],
+            "source_coverage": source_coverage,
             "score_status": "VALIDATED_INTELLIGENCE_CARD" if card is not None else "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD",
             "intelligence_card": ({
                 "methodology_version": card.methodology_version,
