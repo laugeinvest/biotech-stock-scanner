@@ -127,7 +127,11 @@ def test_report_joins_trial_review_lead_without_confirming_sponsorship():
     assert candidate["opportunity_score"] is None
     assert candidate["risk_score"] is None
     assert candidate["evidence_confidence"] is None
-    assert candidate["data_coverage"] is None
+    assert candidate["data_coverage"] == pytest.approx(3 / 7)
+    assert candidate["source_coverage"]["available_domains"] == 3
+    assert candidate["source_coverage"]["total_domains"] == 7
+    assert candidate["source_coverage"]["components"]["clinical_trials_source"] is True
+    assert candidate["source_coverage"]["components"]["fda_catalyst_assessment"] is False
     assert candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
     assert candidate["fda_catalysts"] == []
     assert candidate["fda_catalyst_status"] == "NOT_ASSESSED_NO_FDA_SOURCE_IN_PIPELINE"
@@ -201,6 +205,28 @@ def test_report_includes_only_matching_validated_intelligence_card():
     assert candidate["score_status"] == "VALIDATED_INTELLIGENCE_CARD"
     assert candidate["intelligence_card"]["signals"][0]["name"] == "clinical_momentum"
     assert report["status"] == "PARTIAL_ANALYSIS"  # trial coverage remains unattempted
+
+
+
+def test_source_coverage_is_measured_without_fabricating_confidence_or_scores():
+    report = build_sec_biotech_report(pipeline((issuer_row(),)), "2026-12-17")
+    candidate = report["candidates"][0]
+    assert candidate["data_coverage"] == pytest.approx(2 / 7)
+    assert candidate["evidence_confidence"] is None
+    assert candidate["opportunity_score"] is None
+    assert candidate["risk_score"] is None
+    assert candidate["source_coverage"]["components"] == {
+        "biotech_evidence": False,
+        "companyfacts": True,
+        "recent_filings": True,
+        "cash_runway_assessment": False,
+        "clinical_trials_source": False,
+        "fda_catalyst_assessment": False,
+        "instrument_dilution_reconciliation": False,
+    }
+    assert candidate["source_coverage"]["method"] == (
+        "available_source_domains_divided_by_7; availability_only_not_quality"
+    )
 
 
 def test_report_rejects_card_for_different_issuer_or_date():
@@ -277,7 +303,7 @@ def test_markdown_renders_null_confidence_and_coverage_as_unknown():
     report = build_sec_biotech_report(pipeline((issuer_row(),)), "2026-12-17")
     markdown = render_markdown(report)
     assert "- Evidence confidence: UNKNOWN" in markdown
-    assert "- Data coverage: UNKNOWN" in markdown
+    assert "- Data coverage: 0.2857142857142857" in markdown
     assert "- Evidence confidence: None" not in markdown
     assert "- Data coverage: None" not in markdown
 
