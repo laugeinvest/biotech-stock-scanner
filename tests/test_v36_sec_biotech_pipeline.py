@@ -418,3 +418,45 @@ def test_financing_review_leads_are_bounded_to_same_recent_filings_window():
     assert len(row.financing_review_leads) == 20
     assert row.financing_review_leads[0]["accession_number"] == row.recent_filings[0]["accession_number"]
     assert row.financing_review_leads[-1]["accession_number"] == row.recent_filings[-1]["accession_number"]
+
+
+def test_one_command_runner_passes_validated_intelligence_cards_into_report(tmp_path):
+    from v36.models import IntelligenceCard, Signal, EvidenceLevel
+    from v36_sec_biotech_scan import run_scan
+
+    class ClinicalStub:
+        def search_issuer(self, issuer, **_kwargs):
+            return (), (), ()
+
+    card = IntelligenceCard(
+        issuer_id="sec-cik-0000000001",
+        ticker="EXM",
+        as_of="2026-12-17",
+        opportunity_score=71.0,
+        risk_score=34.0,
+        evidence_confidence=0.82,
+        data_coverage=0.76,
+        signals=(Signal(
+            name="clinical_momentum",
+            value=75.0,
+            direction="POSITIVE",
+            evidence_level=EvidenceLevel.VERIFIED,
+            confidence=0.9,
+            rationale="Fixture-backed verified signal",
+            as_of="2026-12-17",
+        ),),
+    )
+
+    report, _, _ = run_scan(
+        universe(), Submissions(), Facts(), ClinicalStub(),
+        "2026-12-17", tmp_path,
+        intelligence_cards={"sec-cik-0000000001": card},
+    )
+
+    candidate = report["candidates"][0]
+    assert candidate["opportunity_score"] == 71.0
+    assert candidate["risk_score"] == 34.0
+    assert candidate["evidence_confidence"] == 0.82
+    assert candidate["data_coverage"] == 0.76
+    assert candidate["score_status"] == "VALIDATED_INTELLIGENCE_CARD"
+    assert candidate["intelligence_card"]["signals"][0]["name"] == "clinical_momentum"
