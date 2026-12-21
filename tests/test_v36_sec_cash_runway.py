@@ -111,3 +111,25 @@ def test_runway_validates_max_burn_age_days():
         assess_cash_runway(sample_facts(), "2026-12-17", max_burn_age_days=-1)
     with pytest.raises(ValueError, match="max_burn_age_days"):
         assess_cash_runway(sample_facts(), "2026-12-17", max_burn_age_days=True)
+
+def test_runway_remains_unknown_when_quarterly_burn_periods_have_a_gap():
+    facts = [
+        fact("CashAndCashEquivalentsAtCarryingValue", 12_000_000, None,
+             "2026-09-30", "2026-11-05"),
+        fact("NetCashProvidedByUsedInOperatingActivities", -3_000_000,
+             "2026-01-01", "2026-03-31", "2026-05-01"),
+        fact("NetCashProvidedByUsedInOperatingActivities", -3_600_000,
+             "2026-07-01", "2026-09-30", "2026-11-05"),
+    ]
+    result = assess_cash_runway(facts, "2026-10-15")
+    assert result.status == "UNKNOWN"
+    assert result.runway_months is None
+    assert "contiguous" in result.reason
+
+
+def test_runway_validates_max_period_gap_days():
+    import pytest
+    with pytest.raises(ValueError, match="max_period_gap_days"):
+        assess_cash_runway(sample_facts(), "2026-12-17", max_period_gap_days=-1)
+    with pytest.raises(ValueError, match="max_period_gap_days"):
+        assess_cash_runway(sample_facts(), "2026-12-17", max_period_gap_days=True)
