@@ -34,6 +34,8 @@ def run_scan(
     output_dir: str | Path,
     max_issuers: int | None = None,
     intelligence_cards: dict[str, Any] | None = None,
+    dilution_instruments: dict[str, tuple] | None = None,
+    basic_shares: dict[str, int | None] | None = None,
 ):
     """Run the composed pipeline with injectable clients for deterministic tests."""
     result = run_sec_biotech_enrichment(
@@ -49,7 +51,8 @@ def run_scan(
         clinical_issuers, clinical_client
     )
     report = build_sec_biotech_report(
-        result, as_of, clinical, intelligence_cards=intelligence_cards
+        result, as_of, clinical, intelligence_cards=intelligence_cards,
+        dilution_instruments=dilution_instruments, basic_shares=basic_shares,
     )
     # Restore identity/display metadata from the canonical SEC universe. These
     # fields are descriptive only; they are not used as biotech evidence.
