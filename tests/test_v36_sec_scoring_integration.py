@@ -6,6 +6,7 @@ import pytest
 from v36.adapters import AdapterBatch
 from v36.issuers import Issuer, Listing
 from v36.models import EvidenceLevel, EvidenceRef, Signal
+from v36.scoring import build_intelligence_card
 from v36_sec_biotech_scan import run_scan
 
 
@@ -142,4 +143,21 @@ def test_runner_rejects_stale_scoring_evidence_date(tmp_path):
             "2026-12-22",
             tmp_path,
             signals_by_issuer={"sec-cik-0000000001": (signal,)},
+        )
+
+
+def test_scoring_engine_rejects_unreferenced_signal_even_when_called_directly():
+    signal = Signal(
+        name="clinical_momentum",
+        value=80.0,
+        direction="POSITIVE",
+        evidence_level=EvidenceLevel.VERIFIED,
+        confidence=0.9,
+        evidence=(),
+        rationale="No source supplied",
+        as_of="2026-12-22",
+    )
+    with pytest.raises(ValueError, match="HTTPS evidence reference"):
+        build_intelligence_card(
+            "sec-cik-0000000001", "EXM", "2026-12-22", [signal], []
         )
