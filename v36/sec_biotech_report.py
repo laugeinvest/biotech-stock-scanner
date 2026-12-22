@@ -11,7 +11,8 @@ from typing import Any
 
 from .clinical_enrichment import ClinicalTrialsEnrichment
 from .report import build_scan_report
-from .models import IntelligenceCard
+from .models import DilutionInstrument, IntelligenceCard
+from .dilution import summarize_instruments
 
 
 
@@ -55,6 +56,8 @@ def build_sec_biotech_report(
     clinical_result: ClinicalTrialsEnrichment | None = None,
     warnings: tuple[str, ...] = (),
     intelligence_cards: dict[str, Any] | None = None,
+    dilution_instruments: dict[str, tuple[DilutionInstrument, ...]] | None = None,
+    basic_shares: dict[str, int | None] | None = None,
 ) -> dict[str, Any]:
     """Build a report envelope from actual SEC enrichment and optional trial leads.
 
@@ -129,6 +132,22 @@ def build_sec_biotech_report(
         clinical_warnings = tuple(clinical_result.errors)
 
     cards = {} if intelligence_cards is None else dict(intelligence_cards)
+    instrument_rows = {} if dilution_instruments is None else dict(dilution_instruments)
+    shares_by_issuer = {} if basic_shares is None else dict(basic_shares)
+    if set(instrument_rows) - issuer_ids or set(shares_by_issuer) - issuer_ids:
+        raise ValueError("dilution inputs contain issuer IDs absent from SEC pipeline")
+    if set(instrument_rows) != set(shares_by_issuer):
+        raise ValueError("each dilution instrument set requires an explicit basic_shares entry (which may be None)")
+    for issuer_id, instruments in instrument_rows.items():
+        if not isinstance(instruments, (tuple, list)) or not instruments or any(
+            not isinstance(item, DilutionInstrument) for item in instruments
+        ):
+            raise TypeError("dilution inputs must contain non-empty sequences of DilutionInstrument records")
+        if any(not item.source_url.startswith("https://") for item in instruments):
+            raise ValueError("dilution instruments require HTTPS source documents")
+    for issuer_id, shares in shares_by_issuer.items():
+        if shares is not None and (not isinstance(shares, int) or isinstance(shares, bool) or shares < 0):
+            raise ValueError("basic shares must be a non-negative integer or None")
     issuer_ids = {row.issuer_id for row in issuers}
     if set(cards) - issuer_ids:
         raise ValueError("intelligence cards contain issuer IDs absent from SEC pipeline")
@@ -197,9 +216,28 @@ def build_sec_biotech_report(
             "SIC-based evidence alone is a review signal, not a definitive biotech classification."
         )
         card = cards.get(row.issuer_id)
+        disclosed_instruments = instrument_rows.get(row.issuer_id)
+        if disclosed_instruments is None:
+            dilution_payload = {
+                "status": "NOT_ASSESSED_NO_DOCUMENTED_INSTRUMENT_RECONCILIATION",
+                "instruments": [],
+            }
+        else:
+            dilution_summary = summarize_instruments(
+                disclosed_instruments, shares_by_issuer[row.issuer_id], parsed
+            )
+            dilution_payload = {
+                "status": dilution_summary.status,
+                "summary": dilution_summary,
+                "instruments": list(disclosed_instruments),
+            }
+            urls.extend(item.source_url for item in disclosed_instruments)
         source_coverage = _candidate_source_coverage(
             row, clinical_coverage_by_issuer.get(row.issuer_id, "NOT_ATTEMPTED")
         )
+        source_coverage["components"]["instrument_dilution_reconciliation"] = disclosed_instruments is not None
+        source_coverage["available_domains"] = sum(source_coverage["components"].values())
+        source_coverage["ratio"] = source_coverage["available_domains"] / source_coverage["total_domains"]
         candidates.append({
             "issuer_id": row.issuer_id,
             "triage_status": row.triage_status,
@@ -214,10 +252,7 @@ def build_sec_biotech_report(
             "clinical_trials": trial_rows,
             "fda_catalysts": [],
             "fda_catalyst_status": "NOT_ASSESSED_NO_FDA_SOURCE_IN_PIPELINE",
-            "dilution": {
-                "status": "NOT_ASSESSED_NO_DOCUMENTED_INSTRUMENT_RECONCILIATION",
-                "instruments": [],
-            },
+            "dilution": dilution_payload,
             "opportunity_score": card.opportunity_score if card is not None else None,
             "risk_score": card.risk_score if card is not None else None,
             "evidence_confidence": card.evidence_confidence if card is not None else None,
