@@ -1,10 +1,15 @@
 import unittest
-from v36.models import Signal, EvidenceLevel
+from v36.models import Signal, EvidenceLevel, EvidenceRef
 from v36.scoring import build_intelligence_card
 
 class ScoringTests(unittest.TestCase):
     def sig(self,n,v,c=.9):
-        return Signal(n,v,"POSITIVE",EvidenceLevel.VERIFIED,c,as_of="2026-01-01")
+        evidence = EvidenceRef(
+            source="Scoring unit-test fixture",
+            url="https://www.sec.gov/Archives/edgar/data/1/fixture.htm",
+            retrieved_at="2026-01-01T00:00:00+00:00",
+        )
+        return Signal(n,v,"POSITIVE",EvidenceLevel.VERIFIED,c,evidence=(evidence,),as_of="2026-01-01")
 
     def test_withholds_on_low_coverage(self):
         card=build_intelligence_card("LEI:X","ABC","2026-01-01",[self.sig("clinical_momentum",90)],[])
@@ -36,12 +41,12 @@ class ScoringTests(unittest.TestCase):
 
     def test_negative_signal_is_inverted_for_opportunity_score(self):
         names=["clinical_momentum","financial_resilience","catalyst_quality","commercial_progress","ownership_quality","valuation_context"]
-        signals=[Signal(n,20,"NEGATIVE",EvidenceLevel.VERIFIED,.9,as_of="2026-01-01") for n in names]
+        signals=[Signal(n,20,"NEGATIVE",EvidenceLevel.VERIFIED,.9,evidence=(self.sig(n,20).evidence[0],),as_of="2026-01-01") for n in names]
         card=build_intelligence_card("x","X","2026-01-01",signals,[])
         self.assertEqual(card.opportunity_score,80)
 
     def test_unknown_direction_reduces_coverage(self):
-        signals=[Signal("clinical_momentum",90,"UNKNOWN",EvidenceLevel.PARTIAL,.9,as_of="2026-01-01")]
+        signals=[Signal("clinical_momentum",90,"UNKNOWN",EvidenceLevel.PARTIAL,.9,evidence=(self.sig("clinical_momentum",90).evidence[0],),as_of="2026-01-01")]
         card=build_intelligence_card("x","X","2026-01-01",signals,[])
         self.assertEqual(card.data_coverage,0)
 
