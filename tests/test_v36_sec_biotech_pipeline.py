@@ -423,7 +423,7 @@ def test_financing_review_leads_are_bounded_to_same_recent_filings_window():
 
 
 def test_one_command_runner_passes_validated_intelligence_cards_into_report(tmp_path):
-    from v36.models import IntelligenceCard, Signal, EvidenceLevel
+    from v36.models import IntelligenceCard, Signal, EvidenceLevel, EvidenceRef
     from v36_sec_biotech_scan import run_scan
 
     class ClinicalStub:
@@ -445,6 +445,11 @@ def test_one_command_runner_passes_validated_intelligence_cards_into_report(tmp_
             evidence_level=EvidenceLevel.VERIFIED,
             confidence=0.9,
             rationale="Fixture-backed verified signal",
+            evidence=(EvidenceRef(
+                source="SEC filing fixture",
+                url="https://www.sec.gov/Archives/edgar/data/1/fixture.htm",
+                retrieved_at="2026-12-17T00:00:00+00:00",
+            ),),
             as_of="2026-12-17",
         ),),
     )
