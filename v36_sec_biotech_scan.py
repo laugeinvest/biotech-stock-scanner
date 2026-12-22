@@ -72,6 +72,12 @@ def run_scan(
                 raise TypeError("scoring inputs must contain validated Signal records")
             if any(item.as_of != as_of for item in (*signals, *risk_signals)):
                 raise ValueError("every scoring signal date must match the report date")
+            if any(
+                not item.evidence
+                or any(not evidence.url.startswith("https://") for evidence in item.evidence)
+                for item in (*signals, *risk_signals)
+            ):
+                raise ValueError("every scored signal requires at least one HTTPS evidence reference")
             issuer = issuer_map[issuer_id]
             primary = [listing for listing in issuer.listings if listing.is_primary]
             ticker = primary[0].ticker if len(primary) == 1 else "NOT_AVAILABLE"
