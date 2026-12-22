@@ -22,6 +22,14 @@ def build_intelligence_card(issuer_id: str, ticker: str, as_of: str, signals: li
     for signal in (*signals,*risk_signals):
         if signal.value is not None and (not isfinite(signal.value) or not 0 <= signal.value <= 100):
             raise ValueError(f"signal value must be in [0,100]: {signal.name}")
+        if signal.value is not None and signal.evidence_level != EvidenceLevel.UNKNOWN:
+            if not signal.evidence or any(
+                not isinstance(evidence.url, str) or not evidence.url.startswith("https://")
+                for evidence in signal.evidence
+            ):
+                raise ValueError(
+                    f"scored signal requires at least one HTTPS evidence reference: {signal.name}"
+                )
     by_name = {s.name:s for s in signals}
     valid = [(name,by_name[name]) for name in weights if name in by_name and by_name[name].value is not None and by_name[name].evidence_level != EvidenceLevel.UNKNOWN and by_name[name].direction != "UNKNOWN"]
     coverage = sum(weights[n] for n,_ in valid) / sum(weights.values())
