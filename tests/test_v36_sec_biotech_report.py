@@ -175,7 +175,7 @@ def test_missing_clinical_issuer_coverage_is_partial_not_success():
 
 
 def test_report_includes_only_matching_validated_intelligence_card():
-    from v36.models import IntelligenceCard, Signal, EvidenceLevel
+    from v36.models import IntelligenceCard, Signal, EvidenceLevel, EvidenceRef
 
     card = IntelligenceCard(
         issuer_id="sec-cik-0000000001",
@@ -192,6 +192,11 @@ def test_report_includes_only_matching_validated_intelligence_card():
             evidence_level=EvidenceLevel.VERIFIED,
             confidence=0.9,
             rationale="Fixture-backed verified signal",
+            evidence=(EvidenceRef(
+                source="SEC filing fixture",
+                url="https://www.sec.gov/Archives/edgar/data/1/fixture.htm",
+                retrieved_at="2026-12-17T00:00:00+00:00",
+            ),),
             as_of="2026-12-17",
         ),),
     )
@@ -452,3 +457,57 @@ def test_report_keeps_unverified_instrument_reconciliation_partial():
     candidate = report["candidates"][0]
     assert candidate["source_coverage"]["components"]["instrument_dilution_reconciliation"] is False
     assert candidate["source_coverage"]["available_domains"] == 2
+
+
+def test_report_rejects_directly_constructed_scored_card_without_evidence():
+    from v36.models import IntelligenceCard, Signal, EvidenceLevel
+
+    card = IntelligenceCard(
+        issuer_id="sec-cik-0000000001",
+        ticker="EXMP",
+        as_of="2026-12-17",
+        opportunity_score=99.0,
+        risk_score=1.0,
+        evidence_confidence=1.0,
+        data_coverage=1.0,
+        signals=(Signal(
+            name="clinical_momentum",
+            value=100.0,
+            direction="POSITIVE",
+            evidence_level=EvidenceLevel.VERIFIED,
+            confidence=1.0,
+            rationale="Unsubstantiated direct-card injection",
+            as_of="2026-12-17",
+        ),),
+    )
+    with pytest.raises(ValueError, match="requires known direction and HTTPS evidence"):
+        build_sec_biotech_report(
+            pipeline((issuer_row(),)), "2026-12-17",
+            intelligence_cards={"sec-cik-0000000001": card},
+        )
+
+
+def test_scoring_card_retains_risk_signal_provenance_for_report_validation():
+    from v36.models import EvidenceRef, Signal, EvidenceLevel
+    from v36.scoring import build_intelligence_card
+
+    opportunity = [Signal(
+        name="clinical_momentum", value=90.0, direction="POSITIVE",
+        evidence_level=EvidenceLevel.VERIFIED, confidence=0.9,
+        evidence=(EvidenceRef("SEC", "https://www.sec.gov/Archives/edgar/data/1/a.htm",
+                              "2026-12-17T00:00:00+00:00"),),
+        as_of="2026-12-17",
+    )]
+    risk = [Signal(
+        name="cash_burn", value=70.0, direction="NEGATIVE",
+        evidence_level=EvidenceLevel.VERIFIED, confidence=0.8,
+        evidence=(EvidenceRef("SEC", "https://www.sec.gov/Archives/edgar/data/1/b.htm",
+                              "2026-12-17T00:00:00+00:00"),),
+        as_of="2026-12-17",
+    )]
+    card = build_intelligence_card(
+        "sec-cik-0000000001", "EXMP", "2026-12-17", opportunity, risk,
+        weights={"clinical_momentum": 1.0},
+        minimum_coverage=0.5,
+    )
+    assert {signal.name for signal in card.signals} == {"clinical_momentum", "cash_burn"}

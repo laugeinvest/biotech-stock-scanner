@@ -47,4 +47,4 @@ def build_intelligence_card(issuer_id: str, ticker: str, as_of: str, signals: li
     risk=mean(known_risks) if known_risks else None
     if not risk_signals or len(known_risks)<len(risk_signals):
         warnings.append("RISK_DATA_INCOMPLETE")
-    return IntelligenceCard(issuer_id,ticker,as_of,opportunity,risk,confidence,coverage,tuple(signals),tuple(warnings))
+    return IntelligenceCard(issuer_id,ticker,as_of,opportunity,risk,confidence,coverage,tuple(signals) + tuple(risk_signals),tuple(warnings))

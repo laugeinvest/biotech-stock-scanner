@@ -11,7 +11,7 @@ from typing import Any
 
 from .clinical_enrichment import ClinicalTrialsEnrichment
 from .report import build_scan_report
-from .models import DilutionInstrument, IntelligenceCard
+from .models import DilutionInstrument, IntelligenceCard, EvidenceLevel
 from .dilution import summarize_instruments
 
 
@@ -158,6 +158,22 @@ def build_sec_biotech_report(
             raise ValueError("intelligence card key must match its issuer_id")
         if getattr(card, "as_of", None) != as_of:
             raise ValueError("intelligence card date must match report date")
+        scored_signals = [signal for signal in card.signals if signal.value is not None]
+        if (card.opportunity_score is not None or card.risk_score is not None) and not scored_signals:
+            raise ValueError("scored intelligence card must retain its scored evidence signals")
+        for signal in scored_signals:
+            if (
+                signal.evidence_level == EvidenceLevel.UNKNOWN
+                or signal.direction == "UNKNOWN"
+                or not signal.evidence
+                or any(
+                    not isinstance(evidence.url, str) or not evidence.url.startswith("https://")
+                    for evidence in signal.evidence
+                )
+            ):
+                raise ValueError(
+                    f"scored intelligence card signal requires known direction and HTTPS evidence: {signal.name}"
+                )
 
     clinical_coverage_by_issuer = {
         item.issuer_id: item.state for item in (clinical_result.coverage if clinical_result else ())
