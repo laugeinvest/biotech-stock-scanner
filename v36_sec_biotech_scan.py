@@ -21,6 +21,8 @@ from v36.sec_biotech_report import build_sec_biotech_report
 from v36.sec_edgar import SecEdgarAdapter
 from v36.sec_submissions import SecSubmissionsClient
 from v36.sec_xbrl import SecCompanyFactsClient
+from v36.models import Signal
+from v36.scoring import build_intelligence_card
 
 _TZ = ZoneInfo("Europe/Copenhagen")
 
@@ -36,6 +38,8 @@ def run_scan(
     intelligence_cards: dict[str, Any] | None = None,
     dilution_instruments: dict[str, tuple] | None = None,
     basic_shares: dict[str, int | None] | None = None,
+    signals_by_issuer: dict[str, tuple[Signal, ...]] | None = None,
+    risk_signals_by_issuer: dict[str, tuple[Signal, ...]] | None = None,
 ):
     """Run the composed pipeline with injectable clients for deterministic tests."""
     result = run_sec_biotech_enrichment(
@@ -50,6 +54,30 @@ def run_scan(
     clinical = enrich_issuers_with_clinical_trials(
         clinical_issuers, clinical_client
     )
+    if intelligence_cards is not None and (signals_by_issuer is not None or risk_signals_by_issuer is not None):
+        raise ValueError("supply validated intelligence_cards or signal inputs, not both")
+    if signals_by_issuer is not None or risk_signals_by_issuer is not None:
+        signal_rows = {} if signals_by_issuer is None else dict(signals_by_issuer)
+        risk_rows = {} if risk_signals_by_issuer is None else dict(risk_signals_by_issuer)
+        if set(signal_rows) - candidate_ids or set(risk_rows) - candidate_ids:
+            raise ValueError("scoring inputs contain issuer IDs absent from SEC pipeline")
+        issuer_map = {issuer.issuer_id: issuer for issuer in batch.issuers}
+        intelligence_cards = {}
+        for issuer_id in sorted(set(signal_rows) | set(risk_rows)):
+            signals = signal_rows.get(issuer_id, ())
+            risk_signals = risk_rows.get(issuer_id, ())
+            if not isinstance(signals, (tuple, list)) or not isinstance(risk_signals, (tuple, list)):
+                raise TypeError("scoring inputs must be sequences of validated Signal records")
+            if any(not isinstance(item, Signal) for item in (*signals, *risk_signals)):
+                raise TypeError("scoring inputs must contain validated Signal records")
+            if any(item.as_of != as_of for item in (*signals, *risk_signals)):
+                raise ValueError("every scoring signal date must match the report date")
+            issuer = issuer_map[issuer_id]
+            primary = [listing for listing in issuer.listings if listing.is_primary]
+            ticker = primary[0].ticker if len(primary) == 1 else "NOT_AVAILABLE"
+            intelligence_cards[issuer_id] = build_intelligence_card(
+                issuer_id, ticker, as_of, list(signals), list(risk_signals)
+            )
     report = build_sec_biotech_report(
         result, as_of, clinical, intelligence_cards=intelligence_cards,
         dilution_instruments=dilution_instruments, basic_shares=basic_shares,
