@@ -1,0 +1,145 @@
+from datetime import datetime, timezone
+from types import SimpleNamespace
+
+import pytest
+
+from v36.adapters import AdapterBatch
+from v36.issuers import Issuer, Listing
+from v36.models import EvidenceLevel, EvidenceRef, Signal
+from v36_sec_biotech_scan import run_scan
+
+
+def _universe():
+    issuer = Issuer(
+        issuer_id="sec-cik-0000000001",
+        legal_name="Example Therapeutics",
+        domicile="US",
+        listings=(Listing("EXM", "NASDAQ", "US", "USD", is_primary=True),),
+    )
+    return AdapterBatch(
+        "SEC EDGAR company_tickers_exchange",
+        "US",
+        datetime(2026, 12, 22, tzinfo=timezone.utc),
+        "https://www.sec.gov/files/company_tickers_exchange.json",
+        (issuer,),
+    )
+
+
+class _Submissions:
+    def fetch(self, cik):
+        return SimpleNamespace(
+            cik=cik,
+            sic="2836",
+            sic_description="Biological Products",
+            source_url=f"https://data.sec.gov/submissions/CIK{cik}.json",
+            recent_filings=(),
+            skipped_primary_documents=0,
+        )
+
+
+class _Facts:
+    def fetch(self, cik):
+        return ()
+
+
+class _Clinical:
+    def search_issuer(self, issuer, **kwargs):
+        return (), (), ()
+
+
+def _signal(name, value, direction="POSITIVE", confidence=0.9):
+    evidence = EvidenceRef(
+        source="SEC filing fixture",
+        url="https://www.sec.gov/Archives/edgar/data/1/fixture.htm",
+        retrieved_at="2026-12-22T00:00:00+00:00",
+    )
+    return Signal(
+        name=name,
+        value=value,
+        direction=direction,
+        evidence_level=EvidenceLevel.VERIFIED,
+        confidence=confidence,
+        evidence=(evidence,),
+        rationale="Fixture-backed, source-referenced signal",
+        as_of="2026-12-22",
+    )
+
+
+def test_runner_builds_separate_scores_from_validated_source_referenced_signals(tmp_path):
+    names = (
+        "clinical_momentum",
+        "financial_resilience",
+        "catalyst_quality",
+        "commercial_progress",
+        "ownership_quality",
+        "valuation_context",
+    )
+    signals = tuple(_signal(name, 70.0) for name in names)
+    risk = (_signal("financing_risk", 35.0, direction="NEGATIVE"),)
+
+    report, json_path, markdown_path = run_scan(
+        _universe(),
+        _Submissions(),
+        _Facts(),
+        _Clinical(),
+        "2026-12-22",
+        tmp_path,
+        signals_by_issuer={"sec-cik-0000000001": signals},
+        risk_signals_by_issuer={"sec-cik-0000000001": risk},
+    )
+
+    candidate = report["candidates"][0]
+    assert candidate["opportunity_score"] == pytest.approx(70.0)
+    assert candidate["risk_score"] == pytest.approx(35.0)
+    assert candidate["evidence_confidence"] == pytest.approx(0.9)
+    assert candidate["data_coverage"] == pytest.approx(1.0)
+    assert candidate["score_status"] == "VALIDATED_INTELLIGENCE_CARD"
+    assert report["status"] == "PARTIAL_ANALYSIS"  # FDA/instrument domains remain unavailable.
+    assert json_path.is_file() and markdown_path.is_file()
+
+
+def test_runner_rejects_scored_signal_without_source_evidence(tmp_path):
+    signal = Signal(
+        name="clinical_momentum",
+        value=80.0,
+        direction="POSITIVE",
+        evidence_level=EvidenceLevel.VERIFIED,
+        confidence=0.9,
+        evidence=(),
+        rationale="No source supplied",
+        as_of="2026-12-22",
+    )
+    with pytest.raises(ValueError, match="HTTPS evidence reference"):
+        run_scan(
+            _universe(),
+            _Submissions(),
+            _Facts(),
+            _Clinical(),
+            "2026-12-22",
+            tmp_path,
+            signals_by_issuer={"sec-cik-0000000001": (signal,)},
+        )
+
+
+def test_runner_rejects_stale_scoring_evidence_date(tmp_path):
+    signal = _signal("clinical_momentum", 80.0)
+    signal = Signal(
+        name=signal.name,
+        value=signal.value,
+        direction=signal.direction,
+        evidence_level=signal.evidence_level,
+        confidence=signal.confidence,
+        evidence=signal.evidence,
+        rationale=signal.rationale,
+        as_of="2026-12-21",
+    )
+    with pytest.raises(ValueError, match="signal date"):
+        run_scan(
+            _universe(),
+            _Submissions(),
+            _Facts(),
+            _Clinical(),
+            "2026-12-22",
+            tmp_path,
+            signals_by_issuer={"sec-cik-0000000001": (signal,)},
+        )
