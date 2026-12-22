@@ -134,6 +134,7 @@ def build_sec_biotech_report(
     cards = {} if intelligence_cards is None else dict(intelligence_cards)
     instrument_rows = {} if dilution_instruments is None else dict(dilution_instruments)
     shares_by_issuer = {} if basic_shares is None else dict(basic_shares)
+    issuer_ids = {row.issuer_id for row in issuers}
     if set(instrument_rows) - issuer_ids or set(shares_by_issuer) - issuer_ids:
         raise ValueError("dilution inputs contain issuer IDs absent from SEC pipeline")
     if set(instrument_rows) != set(shares_by_issuer):
@@ -148,7 +149,6 @@ def build_sec_biotech_report(
     for issuer_id, shares in shares_by_issuer.items():
         if shares is not None and (not isinstance(shares, int) or isinstance(shares, bool) or shares < 0):
             raise ValueError("basic shares must be a non-negative integer or None")
-    issuer_ids = {row.issuer_id for row in issuers}
     if set(cards) - issuer_ids:
         raise ValueError("intelligence cards contain issuer IDs absent from SEC pipeline")
     for issuer_id, card in cards.items():
