@@ -198,7 +198,6 @@ def build_sec_biotech_report(
                 "source_url": study.source_url,
                 "warning": match.warning,
             })
-        unique_urls = sorted(set(urls))
         evidence_types = tuple(getattr(row, "verified_evidence_types", ()))
         independent_sources = getattr(row, "independent_verified_sources", None)
         evidence_detail = (
@@ -238,6 +237,7 @@ def build_sec_biotech_report(
         source_coverage["components"]["instrument_dilution_reconciliation"] = disclosed_instruments is not None
         source_coverage["available_domains"] = sum(source_coverage["components"].values())
         source_coverage["ratio"] = source_coverage["available_domains"] / source_coverage["total_domains"]
+        unique_urls = sorted(set(urls))
         candidates.append({
             "issuer_id": row.issuer_id,
             "triage_status": row.triage_status,
