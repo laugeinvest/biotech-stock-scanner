@@ -234,7 +234,10 @@ def build_sec_biotech_report(
         source_coverage = _candidate_source_coverage(
             row, clinical_coverage_by_issuer.get(row.issuer_id, "NOT_ATTEMPTED")
         )
-        source_coverage["components"]["instrument_dilution_reconciliation"] = disclosed_instruments is not None
+        source_coverage["components"]["instrument_dilution_reconciliation"] = (
+            disclosed_instruments is not None
+            and dilution_payload["status"] == "GROSS_SHARE_LEDGER_COMPLETE"
+        )
         source_coverage["available_domains"] = sum(source_coverage["components"].values())
         source_coverage["ratio"] = source_coverage["available_domains"] / source_coverage["total_domains"]
         unique_urls = sorted(set(urls))

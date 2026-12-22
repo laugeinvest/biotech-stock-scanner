@@ -449,3 +449,6 @@ def test_report_keeps_unverified_instrument_reconciliation_partial():
     assert dilution["status"] == "PARTIAL_RECONCILIATION"
     assert dilution["summary"]["fully_diluted_shares"] is None
     assert any("not verified" in item for item in dilution["summary"]["limitations"])
+    candidate = report["candidates"][0]
+    assert candidate["source_coverage"]["components"]["instrument_dilution_reconciliation"] is False
+    assert candidate["source_coverage"]["available_domains"] == 2
