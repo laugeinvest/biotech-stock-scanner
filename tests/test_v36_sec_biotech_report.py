@@ -396,3 +396,56 @@ def test_report_keeps_missing_biotech_evidence_summary_explicitly_unknown():
     assert candidate["verified_evidence_types"] == []
     assert candidate["independent_verified_sources"] is None
     assert "Verified biotech-specific evidence categories: UNKNOWN" in candidate["rationale"]
+
+
+def test_report_integrates_only_documented_instrument_records_into_dilution_summary():
+    from v36.models import DilutionInstrument
+
+    instrument = DilutionInstrument(
+        instrument_type="warrant",
+        quantity=1250,
+        strike_price=Decimal("1.25"),
+        currency="USD",
+        expiry=__import__("datetime").date(2027, 12, 31),
+        source_url="https://www.sec.gov/Archives/edgar/data/1/warrant-exhibit.htm",
+        verified=True,
+        instrument_id="warrant-2026-01",
+        underlying_security="common_stock",
+        exercise_style="cash",
+        cashless_exercise=False,
+    )
+    report = build_sec_biotech_report(
+        pipeline((issuer_row(),)),
+        "2026-12-17",
+        dilution_instruments={"sec-cik-0000000001": (instrument,)},
+        basic_shares={"sec-cik-0000000001": 10000},
+    )
+    candidate = report["candidates"][0]
+    assert candidate["dilution"]["status"] == "GROSS_SHARE_LEDGER_COMPLETE"
+    assert candidate["dilution"]["summary"]["known_underlying_shares"] == 1250
+    assert candidate["dilution"]["summary"]["fully_diluted_shares"] == 11250
+    assert candidate["dilution"]["instruments"][0]["instrument_id"] == "warrant-2026-01"
+    assert instrument.source_url in candidate["source_urls"]
+    assert candidate["source_coverage"]["components"]["instrument_dilution_reconciliation"] is True
+    assert candidate["source_coverage"]["available_domains"] == 3
+
+
+def test_report_keeps_unverified_instrument_reconciliation_partial():
+    from v36.models import DilutionInstrument
+
+    instrument = DilutionInstrument(
+        instrument_type="warrant", quantity=1250, strike_price=Decimal("1.25"),
+        currency="USD", expiry=None,
+        source_url="https://www.sec.gov/Archives/edgar/data/1/warrant-exhibit.htm",
+        verified=False, instrument_id="warrant-unverified",
+        cashless_exercise=False,
+    )
+    report = build_sec_biotech_report(
+        pipeline((issuer_row(),)), "2026-12-17",
+        dilution_instruments={"sec-cik-0000000001": (instrument,)},
+        basic_shares={"sec-cik-0000000001": 10000},
+    )
+    dilution = report["candidates"][0]["dilution"]
+    assert dilution["status"] == "PARTIAL_RECONCILIATION"
+    assert dilution["summary"]["fully_diluted_shares"] is None
+    assert any("not verified" in item for item in dilution["summary"]["limitations"])
