@@ -161,3 +161,40 @@ def test_scoring_engine_rejects_unreferenced_signal_even_when_called_directly():
         build_intelligence_card(
             "sec-cik-0000000001", "EXM", "2026-12-22", [signal], []
         )
+
+
+def test_financing_filing_review_lead_does_not_create_a_risk_score(tmp_path):
+    from v36.sec_submissions import SecFiling
+
+    class _FinancingSubmissions(_Submissions):
+        def fetch(self, cik):
+            result = super().fetch(cik)
+            return SimpleNamespace(
+                **result.__dict__,
+                recent_filings=(
+                    SecFiling(
+                        cik=cik,
+                        accession_number="0000000001-26-000001",
+                        form="424B5",
+                        filing_date="2026-12-20",
+                        primary_document="prospectus.htm",
+                        primary_doc_url="https://www.sec.gov/Archives/edgar/data/1/000000000126000001/prospectus.htm",
+                    ),
+                ),
+            )
+
+    report, _, _ = run_scan(
+        _universe(),
+        _FinancingSubmissions(),
+        _Facts(),
+        _Clinical(),
+        "2026-12-24",
+        tmp_path,
+    )
+
+    candidate = report["candidates"][0]
+    assert candidate["financing_review_leads"][0]["category"] == "PROSPECTUS_SUPPLEMENT"
+    assert candidate["risk_score"] is None
+    assert candidate["opportunity_score"] is None
+    assert candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
+    assert candidate["dilution"]["status"] == "NOT_ASSESSED_NO_DOCUMENTED_INSTRUMENT_RECONCILIATION"
