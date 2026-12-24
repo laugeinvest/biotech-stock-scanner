@@ -180,7 +180,24 @@ def build_sec_biotech_report(
     }
     candidates = []
     for row in sorted(issuers, key=lambda item: item.issuer_id):
-        urls = list(row.evidence_urls)
+        evidence_urls = getattr(row, "evidence_urls", None)
+        if not isinstance(evidence_urls, (tuple, list)):
+            raise TypeError("SEC biotech evidence URLs must be a sequence")
+        if any(not isinstance(url, str) or not url.startswith("https://") for url in evidence_urls):
+            raise ValueError("SEC biotech evidence requires HTTPS source URLs")
+        evidence_types = tuple(getattr(row, "verified_evidence_types", ()))
+        if any(not isinstance(item, str) or not item.strip() for item in evidence_types):
+            raise ValueError("verified biotech evidence types must be non-empty strings")
+        independent_sources = getattr(row, "independent_verified_sources", None)
+        if independent_sources is not None and (
+            not isinstance(independent_sources, int)
+            or isinstance(independent_sources, bool)
+            or independent_sources < 0
+        ):
+            raise ValueError("independent verified source count must be a non-negative integer or None")
+        if (evidence_types or (independent_sources is not None and independent_sources > 0)) and not evidence_urls:
+            raise ValueError("verified biotech evidence requires at least one HTTPS evidence URL")
+        urls = list(evidence_urls)
         if row.companyfacts_url:
             urls.append(row.companyfacts_url)
         for filing in row.recent_filings or ():
