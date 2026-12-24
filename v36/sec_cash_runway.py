@@ -12,10 +12,11 @@ from typing import Iterable
 
 from .sec_xbrl import SecXbrlFact
 
-_CASH_CONCEPTS = {
-    "CashAndCashEquivalentsAtCarryingValue",
-    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
-}
+# Only an explicitly unrestricted cash concept can support available-liquidity
+# runway. The combined cash-plus-restricted-cash concept is intentionally excluded:
+# without a separately reported restricted amount, immediately available cash
+# cannot be established conservatively.
+_CASH_CONCEPTS = {"CashAndCashEquivalentsAtCarryingValue"}
 _OCF_CONCEPT = "NetCashProvidedByUsedInOperatingActivities"
 
 
@@ -81,10 +82,9 @@ def assess_cash_runway(
     ]
     if not cash:
         return _unknown("No recent positive USD cash balance fact with acceptable provenance")
-    # When one filing reports both unrestricted cash and cash including
-    # restricted balances, prefer the narrower unrestricted-cash concept.
-    # Lexical ordering previously selected the broader concept on ties and
-    # could overstate immediately available liquidity.
+    # If multiple unrestricted observations share a period, use the latest filed
+    # observation. Restricted-plus-unrestricted totals never enter this candidate
+    # set, so they cannot silently inflate available liquidity.
     cash.sort(key=lambda item: (
         item.end,
         item.filed or "",
