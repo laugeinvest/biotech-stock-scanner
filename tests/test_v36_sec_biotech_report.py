@@ -511,3 +511,16 @@ def test_scoring_card_retains_risk_signal_provenance_for_report_validation():
         minimum_coverage=0.5,
     )
     assert {signal.name for signal in card.signals} == {"clinical_momentum", "cash_burn"}
+
+
+def test_boolean_independent_source_count_is_not_biotech_evidence_coverage():
+    row = issuer_row()
+    row.verified_evidence_types = ("INDUSTRY_CLASSIFICATION",)
+    row.independent_verified_sources = True
+
+    candidate = build_sec_biotech_report(
+        pipeline((row,)), "2026-12-17"
+    )["candidates"][0]
+
+    assert candidate["source_coverage"]["components"]["biotech_evidence"] is False
+    assert candidate["source_coverage"]["available_domains"] == 2
