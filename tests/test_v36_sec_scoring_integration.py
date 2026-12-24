@@ -169,19 +169,18 @@ def test_financing_filing_review_lead_does_not_create_a_risk_score(tmp_path):
     class _FinancingSubmissions(_Submissions):
         def fetch(self, cik):
             result = super().fetch(cik)
-            return SimpleNamespace(
-                **result.__dict__,
-                recent_filings=(
-                    SecFiling(
-                        cik=cik,
-                        accession_number="0000000001-26-000001",
-                        form="424B5",
-                        filing_date="2026-12-20",
-                        primary_document="prospectus.htm",
-                        primary_doc_url="https://www.sec.gov/Archives/edgar/data/1/000000000126000001/prospectus.htm",
-                    ),
+            fields = dict(result.__dict__)
+            fields["recent_filings"] = (
+                SecFiling(
+                    cik=cik,
+                    accession_number="0000000001-26-000001",
+                    form="424B5",
+                    filing_date="2026-12-20",
+                    primary_document="prospectus.htm",
+                    primary_doc_url="https://www.sec.gov/Archives/edgar/data/1/000000000126000001/prospectus.htm",
                 ),
             )
+            return SimpleNamespace(**fields)
 
     report, _, _ = run_scan(
         _universe(),
