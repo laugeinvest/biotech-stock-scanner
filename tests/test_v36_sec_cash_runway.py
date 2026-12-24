@@ -149,3 +149,20 @@ def test_runway_prefers_unrestricted_cash_when_same_filing_reports_both_concepts
     result = assess_cash_runway(facts, "2026-12-17")
     assert result.status == "ESTIMATED_HISTORICAL_RUN_RATE"
     assert result.cash_value == Decimal("10000000")
+
+
+
+def test_runway_remains_unknown_when_only_combined_restricted_cash_is_reported():
+    facts = [
+        fact("CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents", 15_000_000, None,
+             "2026-09-30", "2026-11-05"),
+        fact("NetCashProvidedByUsedInOperatingActivities", -3_000_000,
+             "2026-04-01", "2026-06-30", "2026-08-01"),
+        fact("NetCashProvidedByUsedInOperatingActivities", -3_600_000,
+             "2026-07-01", "2026-09-30", "2026-11-05"),
+    ]
+    result = assess_cash_runway(facts, "2026-12-17")
+    assert result.status == "UNKNOWN"
+    assert result.cash_value is None
+    assert result.runway_months is None
+    assert "cash balance" in result.reason
