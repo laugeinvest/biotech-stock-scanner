@@ -189,10 +189,13 @@ def build_sec_biotech_report(
         if any(not isinstance(item, str) or not item.strip() for item in evidence_types):
             raise ValueError("verified biotech evidence types must be non-empty strings")
         independent_sources = getattr(row, "independent_verified_sources", None)
-        if independent_sources is not None and (
-            not isinstance(independent_sources, int)
-            or isinstance(independent_sources, bool)
-            or independent_sources < 0
+        # bool is an int subclass in Python, but it is not a meaningful source
+        # count. Treat it as unavailable so coverage remains false rather than
+        # turning a malformed count into either evidence or a hard scan failure.
+        if isinstance(independent_sources, bool):
+            independent_sources = None
+        elif independent_sources is not None and (
+            not isinstance(independent_sources, int) or independent_sources < 0
         ):
             raise ValueError("independent verified source count must be a non-negative integer or None")
         if (evidence_types or (independent_sources is not None and independent_sources > 0)) and not evidence_urls:
