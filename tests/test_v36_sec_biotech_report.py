@@ -524,3 +524,23 @@ def test_boolean_independent_source_count_is_not_biotech_evidence_coverage():
 
     assert candidate["source_coverage"]["components"]["biotech_evidence"] is False
     assert candidate["source_coverage"]["available_domains"] == 2
+
+
+def test_verified_biotech_evidence_without_source_url_is_rejected():
+    row = issuer_row()
+    row.evidence_urls = ()
+    row.verified_evidence_types = ("INDUSTRY_CLASSIFICATION",)
+    row.independent_verified_sources = 1
+
+    with pytest.raises(ValueError, match="requires at least one HTTPS evidence URL"):
+        build_sec_biotech_report(pipeline((row,)), "2026-12-17")
+
+
+def test_non_https_biotech_evidence_source_is_rejected():
+    row = issuer_row()
+    row.evidence_urls = ("http://example.com/evidence",)
+    row.verified_evidence_types = ("INDUSTRY_CLASSIFICATION",)
+    row.independent_verified_sources = 1
+
+    with pytest.raises(ValueError, match="requires HTTPS source URLs"):
+        build_sec_biotech_report(pipeline((row,)), "2026-12-17")
