@@ -81,7 +81,15 @@ def assess_cash_runway(
     ]
     if not cash:
         return _unknown("No recent positive USD cash balance fact with acceptable provenance")
-    cash.sort(key=lambda item: (item.end, item.filed or "", item.concept))
+    # When one filing reports both unrestricted cash and cash including
+    # restricted balances, prefer the narrower unrestricted-cash concept.
+    # Lexical ordering previously selected the broader concept on ties and
+    # could overstate immediately available liquidity.
+    cash.sort(key=lambda item: (
+        item.end,
+        item.filed or "",
+        item.concept == "CashAndCashEquivalentsAtCarryingValue",
+    ))
     latest_cash = cash[-1]
 
     ocf = [
