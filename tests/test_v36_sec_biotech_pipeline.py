@@ -224,8 +224,8 @@ def test_sec_pipeline_output_composes_into_report_without_inventing_scores():
     assert candidate["opportunity_score"] is None
     assert candidate["risk_score"] is None
     assert candidate["evidence_confidence"] is None
-    assert candidate["data_coverage"] == pytest.approx(4 / 7)
-    assert candidate["source_coverage"]["available_domains"] == 4
+    assert candidate["data_coverage"] == pytest.approx(3 / 7)
+    assert candidate["source_coverage"]["available_domains"] == 3
     assert candidate["source_coverage"]["components"]["cash_runway_assessment"] is True
     assert candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
     assert report["source_status"]["SEC"] == "SUCCESS"
