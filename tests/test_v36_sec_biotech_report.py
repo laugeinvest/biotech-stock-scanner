@@ -544,3 +544,33 @@ def test_non_https_biotech_evidence_source_is_rejected():
 
     with pytest.raises(ValueError, match="requires HTTPS source URLs"):
         build_sec_biotech_report(pipeline((row,)), "2026-12-17")
+
+
+
+def test_sic_industry_classification_does_not_count_as_biotech_specific_coverage():
+    row = issuer_row()
+    row.verified_evidence_types = ("INDUSTRY_CLASSIFICATION",)
+    row.independent_verified_sources = 1
+
+    candidate = build_sec_biotech_report(
+        pipeline((row,)), "2026-12-17"
+    )["candidates"][0]
+
+    assert candidate["verified_evidence_types"] == ["INDUSTRY_CLASSIFICATION"]
+    assert candidate["source_coverage"]["components"]["biotech_evidence"] is False
+    assert candidate["source_coverage"]["available_domains"] == 2
+    assert candidate["data_coverage"] == pytest.approx(2 / 7)
+
+
+def test_pipeline_disclosure_counts_as_biotech_specific_coverage():
+    row = issuer_row()
+    row.verified_evidence_types = ("PIPELINE_DISCLOSURE",)
+    row.independent_verified_sources = 1
+
+    candidate = build_sec_biotech_report(
+        pipeline((row,)), "2026-12-17"
+    )["candidates"][0]
+
+    assert candidate["source_coverage"]["components"]["biotech_evidence"] is True
+    assert candidate["source_coverage"]["available_domains"] == 3
+    assert candidate["data_coverage"] == pytest.approx(3 / 7)

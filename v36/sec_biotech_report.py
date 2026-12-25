@@ -24,10 +24,19 @@ def _candidate_source_coverage(row: Any, clinical_state: str) -> dict[str, Any]:
     never inferred from generic filing hits.
     """
     evidence_types = getattr(row, "verified_evidence_types", ())
+    # Industry classification (including SIC) verifies an industry code, not
+    # biotech-specific activity. Only issuer/product/pipeline disclosures count
+    # as biotech-specific coverage; clinical sponsor-name matches remain review-only.
+    biotech_specific_types = {
+        "OFFICIAL_COMPANY_DESCRIPTION",
+        "PIPELINE_DISCLOSURE",
+        "REGULATORY_PRODUCT",
+    }
+    has_biotech_specific_evidence = bool(set(evidence_types) & biotech_specific_types)
     independent_sources = getattr(row, "independent_verified_sources", None)
     facts_count = getattr(row, "companyfacts_count", None)
     checks = {
-        "biotech_evidence": bool(evidence_types) and isinstance(independent_sources, int)
+        "biotech_evidence": has_biotech_specific_evidence and isinstance(independent_sources, int)
             and not isinstance(independent_sources, bool) and independent_sources > 0,
         "companyfacts": isinstance(facts_count, int) and not isinstance(facts_count, bool)
             and facts_count > 0,
