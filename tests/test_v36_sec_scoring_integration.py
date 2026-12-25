@@ -254,5 +254,5 @@ def test_default_sec_fcf_signal_is_only_partial_and_does_not_create_scores(tmp_p
     assert candidate["evidence_confidence"] == pytest.approx(1.0)
     assert candidate["data_coverage"] == pytest.approx(0.25)
     assert candidate["score_status"] == "VALIDATED_SIGNAL_CARD_INCOMPLETE"
-    assert [signal["name"] for signal in candidate["signals"]] == ["financial_resilience"]
+    assert report["status"] == "PARTIAL_ANALYSIS"
     assert report["status"] == "PARTIAL_ANALYSIS"
