@@ -2,6 +2,8 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from types import SimpleNamespace
 
+import pytest
+
 from v36.adapters import AdapterBatch
 from v36.issuers import Issuer, Listing
 from v36.sec_xbrl import SecXbrlFact
@@ -222,7 +224,7 @@ def test_sec_pipeline_output_composes_into_report_without_inventing_scores():
     assert candidate["opportunity_score"] is None
     assert candidate["risk_score"] is None
     assert candidate["evidence_confidence"] is None
-    assert candidate["data_coverage"] == 4 / 7
+    assert candidate["data_coverage"] == pytest.approx(4 / 7)
     assert candidate["source_coverage"]["available_domains"] == 4
     assert candidate["source_coverage"]["components"]["cash_runway_assessment"] is True
     assert candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
