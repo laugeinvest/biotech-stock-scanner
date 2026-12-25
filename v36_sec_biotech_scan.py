@@ -23,6 +23,7 @@ from v36.sec_submissions import SecSubmissionsClient
 from v36.sec_xbrl import SecCompanyFactsClient
 from v36.models import Signal
 from v36.scoring import build_intelligence_card
+from v36.sec_financial_signals import build_sec_financial_signals
 
 _TZ = ZoneInfo("Europe/Copenhagen")
 
@@ -47,6 +48,16 @@ def run_scan(
         max_issuers=max_issuers,
     )
     candidate_ids = {row.issuer_id for row in result.issuers}
+    # Production default: derive only a narrow, source-backed FCF sign input.
+    # One financial dimension is deliberately insufficient for an opportunity score.
+    if intelligence_cards is None and signals_by_issuer is None and risk_signals_by_issuer is None:
+        generated = {}
+        for row in result.issuers:
+            if row.companyfacts_facts:
+                signal = build_sec_financial_signals(row.companyfacts_facts, as_of)
+                if signal is not None:
+                    generated[row.issuer_id] = (signal,)
+        signals_by_issuer = generated
     issuer_by_id = {issuer.issuer_id: issuer for issuer in batch.issuers}
     clinical_issuers = tuple(
         issuer_by_id[key] for key in sorted(candidate_ids) if key in issuer_by_id

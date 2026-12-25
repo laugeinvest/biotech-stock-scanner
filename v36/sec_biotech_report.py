@@ -297,7 +297,13 @@ def build_sec_biotech_report(
             "evidence_confidence": card.evidence_confidence if card is not None else None,
             "data_coverage": card.data_coverage if card is not None else source_coverage["ratio"],
             "source_coverage": source_coverage,
-            "score_status": "VALIDATED_INTELLIGENCE_CARD" if card is not None else "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD",
+            "score_status": (
+                "VALIDATED_INTELLIGENCE_CARD"
+                if card is not None and (card.opportunity_score is not None or card.risk_score is not None)
+                else "VALIDATED_SIGNAL_CARD_INCOMPLETE"
+                if card is not None
+                else "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
+            ),
             "intelligence_card": ({
                 "methodology_version": card.methodology_version,
                 "signals": card.signals,
