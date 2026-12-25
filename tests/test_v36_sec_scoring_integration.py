@@ -197,3 +197,62 @@ def test_financing_filing_review_lead_does_not_create_a_risk_score(tmp_path):
     assert candidate["opportunity_score"] is None
     assert candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
     assert candidate["dilution"]["status"] == "NOT_ASSESSED_NO_DOCUMENTED_INSTRUMENT_RECONCILIATION"
+
+
+
+def test_default_sec_fcf_signal_is_only_partial_and_does_not_create_scores(tmp_path):
+    from decimal import Decimal
+    from v36.sec_xbrl import SecXbrlFact
+
+    periods = (
+        ("2025-01-01", "2025-03-31"),
+        ("2025-04-01", "2025-06-29"),
+        ("2025-06-30", "2025-09-27"),
+        ("2025-09-28", "2025-12-27"),
+    )
+    facts = []
+    for index, (start, end) in enumerate(periods, 1):
+        accession = f"0000000001-25-00000{index}"
+        for concept, value in (
+            ("NetCashProvidedByUsedInOperatingActivities", 100),
+            ("PaymentsToAcquirePropertyPlantAndEquipment", 20),
+        ):
+            facts.append(SecXbrlFact(
+                cik="0000000001",
+                taxonomy="us-gaap",
+                concept=concept,
+                label=concept,
+                value=Decimal(str(value)),
+                unit="USD",
+                start=start,
+                end=end,
+                form="10-Q",
+                filed=end,
+                accession_number=accession,
+                frame=None,
+                source_url="https://data.sec.gov/api/xbrl/companyfacts/CIK0000000001.json",
+                retrieved_at=datetime(2025, 12, 31, tzinfo=timezone.utc),
+            ))
+
+    class _PeriodFacts:
+        def fetch(self, cik):
+            assert cik == "0000000001"
+            return tuple(facts)
+
+    report, _, _ = run_scan(
+        _universe(),
+        _Submissions(),
+        _PeriodFacts(),
+        _Clinical(),
+        "2025-12-31",
+        tmp_path,
+    )
+
+    candidate = report["candidates"][0]
+    assert candidate["opportunity_score"] is None
+    assert candidate["risk_score"] is None
+    assert candidate["evidence_confidence"] == pytest.approx(1.0)
+    assert candidate["data_coverage"] == pytest.approx(0.25)
+    assert candidate["score_status"] == "VALIDATED_SIGNAL_CARD_INCOMPLETE"
+    assert [signal["name"] for signal in candidate["signals"]] == ["financial_resilience"]
+    assert report["status"] == "PARTIAL_ANALYSIS"
