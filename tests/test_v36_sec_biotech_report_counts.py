@@ -70,3 +70,37 @@ def test_unscored_sec_lead_keeps_opportunity_risk_and_confidence_unknown():
     assert candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
     # Coverage is an availability ratio, not a substitute for confidence.
     assert candidate["data_coverage"] == 0.0
+
+
+
+def test_single_partial_financial_signal_does_not_create_opportunity_or_risk_score():
+    from v36.models import EvidenceLevel, EvidenceRef, Signal
+    from v36.scoring import build_intelligence_card
+
+    signal = Signal(
+        name="financial_resilience",
+        value=100.0,
+        direction="POSITIVE",
+        evidence_level=EvidenceLevel.PARTIAL,
+        confidence=0.75,
+        evidence=(EvidenceRef(
+            source="SEC CompanyFacts",
+            url="https://data.sec.gov/api/xbrl/companyfacts/CIK0000000001.json",
+            retrieved_at="2026-12-26T00:00:00+00:00",
+            published_at="2026-12-20",
+            document_id="0000000001-26-000001",
+        ),),
+        rationale="Four contiguous SEC-reported quarters; one partial financial dimension only.",
+        as_of="2026-12-26",
+    )
+
+    card = build_intelligence_card(
+        "sec-cik-0000000001", "NOT_AVAILABLE", "2026-12-26", [signal], []
+    )
+
+    assert card.opportunity_score is None
+    assert card.risk_score is None
+    assert card.evidence_confidence == 0.75
+    assert card.data_coverage == 0.25
+    assert "INSUFFICIENT_SIGNAL_COVERAGE" in card.warnings
+    assert "RISK_DATA_INCOMPLETE" in card.warnings
