@@ -185,3 +185,67 @@ def test_fetch_history_shard_rejects_inconsistent_columns_before_parsing():
     )
     with pytest.raises(ValueError, match="inconsistent lengths"):
         client.fetch_history_file(1234567, shard)
+
+
+def test_fetch_primary_document_uses_validated_filing_identity_and_returns_bytes():
+    from v36.sec_submissions import SecFiling
+    calls = []
+    def opener(request, timeout=0):
+        calls.append((request.full_url, timeout, request.get_header("User-agent")))
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, size=-1):
+                payload = b"<html>product pipeline evidence</html>"
+                return payload if size is None or size < 0 else payload[:size]
+        return Response()
+    client = SecSubmissionsClient(
+        "V36 test contact test@example.org", opener=opener, min_interval=0.1
+    )
+    filing = SecFiling(
+        cik="0001234567",
+        accession_number="0001234567-26-000001",
+        form="10-Q",
+        filing_date="2026-11-01",
+        primary_document="report.htm",
+        primary_doc_url=(
+            "https://www.sec.gov/Archives/edgar/data/1234567/"
+            "000123456726000001/report.htm"
+        ),
+    )
+    assert client.fetch_primary_document(filing) == b"<html>product pipeline evidence</html>"
+    assert calls == [(
+        filing.primary_doc_url, 30, "V36 test contact test@example.org"
+    )]
+
+
+def test_fetch_primary_document_rejects_forged_url_before_network():
+    from dataclasses import replace
+    from v36.sec_submissions import SecFiling
+    calls = []
+    client = SecSubmissionsClient(
+        "V36 test contact test@example.org",
+        opener=lambda request, timeout=0: calls.append(request.full_url),
+        min_interval=0.1,
+    )
+    filing = SecFiling(
+        cik="0001234567",
+        accession_number="0001234567-26-000001",
+        form="10-Q",
+        filing_date="2026-11-01",
+        primary_document="report.htm",
+        primary_doc_url="https://www.sec.gov/Archives/edgar/data/999/forged.htm",
+    )
+    with pytest.raises(ValueError, match="does not match filing identity"):
+        client.fetch_primary_document(filing)
+    assert calls == []
+
+
+def test_fetch_primary_document_rejects_non_filing_input():
+    client = SecSubmissionsClient(
+        "V36 test contact test@example.org",
+        opener=lambda *args, **kwargs: None,
+        min_interval=0.1,
+    )
+    with pytest.raises(TypeError, match="SecFiling"):
+        client.fetch_primary_document(object())
