@@ -51,6 +51,22 @@ def _safe_submissions_failure_code(exc: Exception) -> str:
     return "value_error_unclassified"
 
 
+def _safe_primary_filing_failure_code(exc: Exception) -> str:
+    """Return a stable, payload-free code for filing evidence failures."""
+    if not isinstance(exc, ValueError):
+        return type(exc).__name__.lower()
+    message = str(exc)
+    if message.startswith("SEC filing HTML parser rejected malformed document"):
+        return "html_parser_rejected"
+    if message.startswith("SEC filing body exceeds"):
+        return "filing_body_too_large"
+    if message.startswith("SEC response exceeds"):
+        return "sec_response_too_large"
+    if message.startswith("SEC transport accepts"):
+        return "invalid_sec_url"
+    return "value_error_unclassified"
+
+
 def discover_sec_biotech_leads(
     universe: AdapterBatch,
     submissions_client,
@@ -185,7 +201,7 @@ def discover_sec_biotech_leads(
                                 warnings.append(
                                     f"{issuer.issuer_id}: SEC primary filing evidence unavailable "
                                     f"for {filing.form} filed {filing.filing_date} "
-                                    f"({type(exc).__name__.lower()})"
+                                    f"({_safe_primary_filing_failure_code(exc)})"
                                 )
                         if failed_documents:
                             partial_issuers.append(issuer.issuer_id)

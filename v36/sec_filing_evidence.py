@@ -63,8 +63,13 @@ def _filing_text(body: bytes) -> str:
     if "<" not in decoded or ">" not in decoded:
         return re.sub(r"\s+", " ", decoded).strip()
     parser = _VisibleText()
-    parser.feed(decoded)
-    parser.close()
+    try:
+        parser.feed(decoded)
+        parser.close()
+    except ValueError as exc:
+        # Keep malformed filing markup as a typed, payload-free failure so the
+        # discovery layer can report a stable reason without echoing SEC content.
+        raise ValueError("SEC filing HTML parser rejected malformed document") from exc
     return re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
 
 
