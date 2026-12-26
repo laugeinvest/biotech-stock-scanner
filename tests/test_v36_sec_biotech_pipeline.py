@@ -7,6 +7,7 @@ import pytest
 from v36.adapters import AdapterBatch
 from v36.issuers import Issuer, Listing
 from v36.sec_xbrl import SecXbrlFact
+from v36.sec_submissions import SecFiling
 from v36.sec_biotech_pipeline import run_sec_biotech_enrichment
 
 
@@ -56,10 +57,15 @@ class Submissions:
         self.calls += 1
         if self.fail:
             raise OSError("offline")
-        filing = SimpleNamespace(
+        filing = SecFiling(
+            cik=cik,
             form="10-Q", filing_date="2026-11-10",
-            accession_number="0000000001-26-000001",
-            primary_doc_url="https://www.sec.gov/Archives/edgar/data/1/000000000126000001/a.htm",
+            accession_number=f"{cik}-26-000001",
+            primary_document="a.htm",
+            primary_doc_url=(
+                f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/"
+                f"{cik}26000001/a.htm"
+            ),
         )
         return SimpleNamespace(
             cik=cik, sic="2836", sic_description="Biological Products",
@@ -67,6 +73,13 @@ class Submissions:
             recent_filings=(filing,),
             skipped_primary_documents=self.skipped_primary_documents,
         )
+
+    def fetch_primary_document(self, filing):
+        # The production discovery contract requires a validated SecFiling and
+        # an actual successful document retrieval, even when the body has no
+        # pipeline disclosure. Keep this fixture neutral to isolate SIC tests.
+        assert isinstance(filing, SecFiling)
+        return b"<html><p>General corporate information only.</p></html>"
 
 
 class Facts:
