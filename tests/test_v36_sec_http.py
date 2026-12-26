@@ -110,3 +110,76 @@ def test_sec_transport_rejects_response_over_10_mib_before_json_parse():
             min_interval=0.1,
             retries=0,
         )
+
+
+def test_sec_document_transport_returns_bytes_and_uses_shared_sec_headers():
+    captured = {}
+    def opener(request, timeout=0):
+        captured["url"] = request.full_url
+        captured["agent"] = request.get_header("User-agent")
+        captured["accept"] = request.get_header("Accept")
+        captured["timeout"] = timeout
+        return FakeResponse(b"<html>SEC filing</html>")
+    sec_http._LAST_REQUEST = 0
+    result = sec_http.sec_get_document(
+        "https://www.sec.gov/Archives/edgar/data/1/123/example.htm",
+        "V36 test contact test@example.org",
+        opener,
+        min_interval=0.1,
+        retries=0,
+    )
+    assert result == b"<html>SEC filing</html>"
+    assert captured == {
+        "url": "https://www.sec.gov/Archives/edgar/data/1/123/example.htm",
+        "agent": "V36 test contact test@example.org",
+        "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "timeout": 30,
+    }
+
+
+@pytest.mark.parametrize("url", [
+    "http://www.sec.gov/Archives/example.htm",
+    "https://sec.gov.evil.example/example.htm",
+    "https://example.com/Archives/example.htm",
+])
+def test_sec_document_transport_rejects_non_sec_hosts(url):
+    with pytest.raises(ValueError, match="official sec.gov"):
+        sec_http.sec_get_document(
+            url, "V36 test contact test@example.org", lambda *a, **k: FakeResponse()
+        )
+
+
+def test_sec_document_transport_enforces_response_limit():
+    payload = b"x" * (sec_http.MAX_RESPONSE_BYTES + 1)
+    sec_http._LAST_REQUEST = 0
+    with pytest.raises(ValueError, match="exceeds"):
+        sec_http.sec_get_document(
+            "https://www.sec.gov/Archives/example.htm",
+            "V36 test contact test@example.org",
+            lambda *a, **k: FakeResponse(payload),
+            min_interval=0.1,
+            retries=0,
+        )
+
+
+def test_sec_document_transport_retries_transient_network_failure(monkeypatch):
+    calls = []
+    sleeps = []
+    def opener(request, timeout=0):
+        calls.append(request)
+        if len(calls) == 1:
+            raise URLError("temporary")
+        return FakeResponse(b"filing")
+    monkeypatch.setattr(sec_http.time, "sleep", lambda delay: sleeps.append(delay))
+    clock = iter([400.0, 401.0, 402.0, 403.0])
+    monkeypatch.setattr(sec_http.time, "monotonic", lambda: next(clock))
+    sec_http._LAST_REQUEST = 0
+    result = sec_http.sec_get_document(
+        "https://www.sec.gov/Archives/example.htm",
+        "V36 test contact test@example.org",
+        opener,
+        min_interval=0.1,
+        retries=1,
+    )
+    assert result == b"filing"
+    assert len(calls) == 2 and sleeps == [1.0]
