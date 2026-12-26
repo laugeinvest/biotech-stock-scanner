@@ -482,3 +482,32 @@ def test_one_command_runner_passes_validated_intelligence_cards_into_report(tmp_
     assert candidate["data_coverage"] == 0.76
     assert candidate["score_status"] == "VALIDATED_INTELLIGENCE_CARD"
     assert candidate["intelligence_card"]["signals"][0]["name"] == "clinical_momentum"
+
+
+def test_pipeline_preserves_primary_filing_evidence_excerpts_in_report():
+    from v36.sec_biotech_report import build_sec_biotech_report
+
+    class DisclosingSubmissions(Submissions):
+        def fetch_primary_document(self, filing):
+            return (
+                b"<html><p>Our investigational antibody product candidate is in "
+                b"Phase II clinical development for treatment of disease.</p></html>"
+            )
+
+    result = run_sec_biotech_enrichment(
+        universe(), DisclosingSubmissions(), Facts(), "2026-12-17"
+    )
+    report = build_sec_biotech_report(result, "2026-12-17")
+    candidate = report["candidates"][0]
+
+    pipeline_evidence = [
+        item for item in candidate["evidence_details"]
+        if item["evidence_type"] == "PIPELINE_DISCLOSURE"
+    ]
+    assert len(pipeline_evidence) == 1
+    assert "investigational antibody" in pipeline_evidence[0]["detail"]
+    assert pipeline_evidence[0]["observed_on"] == "2026-12-17"
+    assert pipeline_evidence[0]["source_url"].startswith("https://www.sec.gov/Archives/")
+    assert pipeline_evidence[0]["source_url"] in candidate["source_urls"]
+    assert candidate["opportunity_score"] is None
+    assert candidate["risk_score"] is None
