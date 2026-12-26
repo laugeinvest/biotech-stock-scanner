@@ -6,6 +6,7 @@ import pytest
 from v36.adapters import AdapterBatch
 from v36.issuers import Issuer, Listing
 from v36.sec_biotech_discovery import discover_sec_biotech_leads
+from v36.sec_submissions import SecFiling
 
 
 def make_universe(*ids):
@@ -28,22 +29,34 @@ def make_universe(*ids):
 
 
 class FakeSubmissions:
-    def __init__(self, rows):
+    def __init__(self, rows, primary_documents=None):
         self.rows = rows
+        self.primary_documents = primary_documents or {}
         self.calls = []
+        self.document_calls = []
 
     def fetch(self, cik):
         self.calls.append(cik)
         row = self.rows[cik]
         if isinstance(row, Exception):
             raise row
-        return SimpleNamespace(
+        values = dict(
             cik=cik,
             sic=row.get("sic"),
             sic_description=row.get("description"),
             source_url=f"https://data.sec.gov/submissions/CIK{cik}.json",
             skipped_primary_documents=row.get("skipped_primary_documents", 0),
         )
+        if "recent_filings" in row:
+            values["recent_filings"] = tuple(row["recent_filings"])
+        return SimpleNamespace(**values)
+
+    def fetch_primary_document(self, filing):
+        self.document_calls.append(filing)
+        result = self.primary_documents.get(filing.accession_number, b"")
+        if isinstance(result, Exception):
+            raise result
+        return result
 
 
 def test_sec_sic_creates_review_lead_with_official_source_and_no_name_guess():
@@ -205,3 +218,74 @@ def test_missing_skipped_primary_document_count_is_unknown_and_partial():
     assert result.status == "PARTIAL"
     assert result.successful_issuers == 1
     assert any("invalid skipped-primary-document count" in warning for warning in result.warnings)
+
+
+def _filing(cik="0000000001", form="10-Q", filing_date="2026-12-10"):
+    return SecFiling(
+        cik=cik,
+        accession_number=f"{cik}-26-000001",
+        form=form,
+        filing_date=filing_date,
+        primary_document="quarterly.htm",
+        primary_doc_url=(
+            f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/"
+            f"{cik.replace('-', '')}26000001/quarterly.htm"
+        ),
+    )
+
+
+def test_sic_review_lead_is_enriched_from_latest_sec_primary_filing():
+    filing = _filing()
+    client = FakeSubmissions(
+        {"0000000001": {"sic": "2836", "recent_filings": [filing]}},
+        {
+            filing.accession_number: (
+                b"<html><p>Our investigational antibody product candidate is in "
+                b"Phase II clinical development for treatment of disease.</p></html>"
+            )
+        },
+    )
+
+    result = discover_sec_biotech_leads(
+        make_universe("sec-cik-0000000001"), client, "2026-12-17"
+    )
+
+    types = {item.evidence_type for item in result.evidence}
+    assert types == {"INDUSTRY_CLASSIFICATION", "PIPELINE_DISCLOSURE"}
+    pipeline = next(item for item in result.evidence if item.evidence_type == "PIPELINE_DISCLOSURE")
+    assert pipeline.source_url == filing.primary_doc_url
+    assert pipeline.issuer_id == "sec-cik-0000000001"
+    assert client.document_calls == [filing]
+    assert result.status == "SUCCESS"
+
+
+def test_primary_filing_failure_is_partial_and_does_not_upgrade_sic_to_biotech_proof():
+    filing = _filing()
+    client = FakeSubmissions(
+        {"0000000001": {"sic": "2836", "recent_filings": [filing]}},
+        {filing.accession_number: TimeoutError("network timeout")},
+    )
+
+    result = discover_sec_biotech_leads(
+        make_universe("sec-cik-0000000001"), client, "2026-12-17"
+    )
+
+    assert result.status == "PARTIAL"
+    assert [item.evidence_type for item in result.evidence] == ["INDUSTRY_CLASSIFICATION"]
+    assert any("SEC primary filing evidence unavailable (timeouterror)" in item for item in result.warnings)
+
+
+def test_primary_filing_fetch_is_limited_to_sic_review_leads():
+    filing = _filing(cik="0000000001")
+    client = FakeSubmissions({
+        "0000000001": {"sic": "2836", "recent_filings": [filing]},
+        "0000000002": {"sic": "9999", "recent_filings": [filing]},
+    })
+
+    discover_sec_biotech_leads(
+        make_universe("sec-cik-0000000001", "sec-cik-0000000002"),
+        client,
+        "2026-12-17",
+    )
+
+    assert client.document_calls == [filing]
