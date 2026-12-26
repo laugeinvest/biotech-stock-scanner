@@ -27,6 +27,11 @@ class ScoringTests(unittest.TestCase):
         card=build_intelligence_card("x","X","2026-01-01",[s],[])
         self.assertIsNone(card.opportunity_score)
 
+
+    def test_rejects_signal_from_different_reporting_date(self):
+        with self.assertRaisesRegex(ValueError, "signal date must match"):
+            build_intelligence_card("x", "X", "2026-01-02", [self.sig("clinical_momentum", 90)], [])
+
     def test_duplicate_signal_dimensions_are_rejected(self):
         with self.assertRaises(ValueError):
             build_intelligence_card("x","X","2026-01-01",[self.sig("clinical_momentum",80),self.sig("clinical_momentum",90)],[])
