@@ -96,3 +96,25 @@ def test_html_parser_value_error_is_sanitized(monkeypatch):
             filing(), b"<html><p>ordinary text</p></html>", "2026-12-26"
         )
     assert "private parser payload" not in str(error.value)
+
+
+def test_pipeline_and_therapeutic_terms_must_share_the_same_paragraph():
+    body = (
+        b"<html><p>Our pipeline includes several platform initiatives.</p>"
+        b"<p>Separately, we sell an approved therapeutic drug.</p></html>"
+    )
+    assert extract_pipeline_disclosure_evidence(
+        filing(), body, "2026-12-26"
+    ) == ()
+
+
+def test_same_paragraph_pipeline_and_therapeutic_terms_remain_evidence():
+    body = (
+        b"<html><p>Our investigational antibody product candidate is in Phase II "
+        b"clinical development for treatment of the disease.</p></html>"
+    )
+    result = extract_pipeline_disclosure_evidence(
+        filing(), body, "2026-12-26"
+    )
+    assert len(result) == 1
+    assert "investigational" in result[0].detail.lower()
