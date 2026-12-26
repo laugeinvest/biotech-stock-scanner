@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from urllib.parse import quote
 import re
-from .sec_http import sec_get_json, sec_user_agent
+from .sec_http import sec_get_document, sec_get_json, sec_user_agent
 
 _ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
 
@@ -129,6 +129,26 @@ class SecSubmissionsClient:
             datetime.now(timezone.utc),url,tuple(filings),
             str(sic).zfill(4) if sic is not None and str(sic).isdigit() else None,
             payload.get("sicDescription"),tuple(older),skipped_primary_documents)
+
+    def fetch_primary_document(self, filing: SecFiling) -> bytes:
+        """Fetch the exact primary document represented by a validated filing row.
+
+        Rebuild the archive URL from the filing identity before network access. This
+        prevents a caller-supplied SecFiling with a forged URL from crossing the SEC
+        transport boundary.
+        """
+        if not isinstance(filing, SecFiling):
+            raise TypeError("filing must be a SecFiling")
+        if not filing.cik.isdigit() or not _ACCESSION.fullmatch(filing.accession_number):
+            raise ValueError("Invalid SEC filing identity")
+        expected_url = _primary_document_url(
+            filing.cik, filing.accession_number, filing.primary_document
+        )
+        if filing.primary_doc_url != expected_url:
+            raise ValueError("SEC primary document URL does not match filing identity")
+        return sec_get_document(
+            expected_url, self.user_agent, self.opener, self.min_interval
+        )
 
     def fetch_history_file(self, cik: str | int, history_file: SecHistoryFile) -> SecHistoryFetch:
         """Fetch one validated SEC older-history shard and parse its filing rows."""
