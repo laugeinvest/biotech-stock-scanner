@@ -68,8 +68,11 @@ def test_unscored_sec_lead_keeps_opportunity_risk_and_confidence_unknown():
     assert candidate["risk_score"] is None
     assert candidate["evidence_confidence"] is None
     assert candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
-    # Coverage is an availability ratio, not a substitute for confidence.
-    assert candidate["data_coverage"] == 0.0
+    # The SEC filing-backed pipeline disclosure is one available source domain;
+    # it does not validate a score or substitute for evidence confidence.
+    assert candidate["data_coverage"] == 1 / 7
+    assert candidate["source_coverage"]["available_domains"] == 1
+    assert candidate["source_coverage"]["components"]["biotech_evidence"] is True
 
 
 
