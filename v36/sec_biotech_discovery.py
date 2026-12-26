@@ -12,6 +12,8 @@ import re
 from .adapters import AdapterBatch
 from .biotech_candidates import BiotechEvidence, BiotechCandidateAssessment, assess_biotech_candidate
 from .sec_sic import classify_sec_sic
+from .sec_filing_evidence import extract_pipeline_disclosure_evidence
+from .sec_submissions import SecFiling
 
 
 _CIK_ID = re.compile(r"^sec-cik-(\d{10})$")
@@ -135,6 +137,52 @@ def discover_sec_biotech_leads(
                         + "; candidate industry group only, not a definitive biotech classification"
                     ),
                 ))
+                # SIC is only a review lead. Strengthen it with one bounded, dated
+                # primary filing body when the concrete SEC client exposes the
+                # validated retrieval method. Never infer biotech activity from names.
+                recent_filings = getattr(submission, "recent_filings", None)
+                if recent_filings is not None:
+                    fetch_document = getattr(submissions_client, "fetch_primary_document", None)
+                    eligible = [
+                        item for item in recent_filings
+                        if isinstance(item, SecFiling)
+                        and item.form.upper() in {"10-K", "10-Q", "20-F", "40-F", "6-K", "8-K"}
+                        and isinstance(item.filing_date, str)
+                        and item.filing_date <= as_of
+                    ]
+                    eligible.sort(
+                        key=lambda item: (item.filing_date, item.accession_number),
+                        reverse=True,
+                    )
+                    if not callable(fetch_document):
+                        partial_issuers.append(issuer.issuer_id)
+                        warnings.append(
+                            f"{issuer.issuer_id}: SEC primary filing retrieval unavailable"
+                        )
+                    elif not eligible:
+                        partial_issuers.append(issuer.issuer_id)
+                        warnings.append(
+                            f"{issuer.issuer_id}: no eligible SEC primary filing available for evidence review"
+                        )
+                    else:
+                        try:
+                            filing = eligible[0]
+                            body = fetch_document(filing)
+                            filing_evidence = extract_pipeline_disclosure_evidence(
+                                filing, body, as_of
+                            )
+                            evidence.extend(filing_evidence)
+                            if not filing_evidence:
+                                warnings.append(
+                                    f"{issuer.issuer_id}: latest eligible SEC primary filing reviewed; "
+                                    "no pipeline disclosure evidence extracted"
+                                )
+                        except Exception as exc:
+                            partial_issuers.append(issuer.issuer_id)
+                            warnings.append(
+                                f"{issuer.issuer_id}: SEC primary filing evidence unavailable "
+                                f"({type(exc).__name__.lower()})"
+                            )
             elif classification.confidence == "UNKNOWN":
                 warnings.append(f"{issuer.issuer_id}: SEC SIC is unavailable")
         except Exception as exc:
