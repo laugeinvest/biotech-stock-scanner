@@ -272,7 +272,7 @@ def test_primary_filing_failure_is_partial_and_does_not_upgrade_sic_to_biotech_p
 
     assert result.status == "PARTIAL"
     assert [item.evidence_type for item in result.evidence] == ["INDUSTRY_CLASSIFICATION"]
-    assert any("SEC primary filing evidence unavailable (timeouterror)" in item for item in result.warnings)
+    assert any("SEC primary filing evidence unavailable for 10-Q filed 2026-12-17 (timeouterror)" in item for item in result.warnings)
 
 
 def test_primary_filing_fetch_is_limited_to_sic_review_leads():
