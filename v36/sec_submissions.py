@@ -139,7 +139,13 @@ class SecSubmissionsClient:
         """
         if not isinstance(filing, SecFiling):
             raise TypeError("filing must be a SecFiling")
-        if not filing.cik.isdigit() or not _ACCESSION.fullmatch(filing.accession_number):
+        if (
+            not isinstance(filing.cik, str)
+            or not filing.cik.isdigit()
+            or len(filing.cik) != 10
+            or not _ACCESSION.fullmatch(filing.accession_number)
+            or filing.accession_number[:10] != filing.cik
+        ):
             raise ValueError("Invalid SEC filing identity")
         expected_url = _primary_document_url(
             filing.cik, filing.accession_number, filing.primary_document
