@@ -20,6 +20,8 @@ def build_intelligence_card(issuer_id: str, ticker: str, as_of: str, signals: li
     if len(risk_names)!=len(set(risk_names)):
         raise ValueError("duplicate risk signal names are ambiguous")
     for signal in (*signals,*risk_signals):
+        if signal.as_of != as_of:
+            raise ValueError(f"signal date must match intelligence card date: {signal.name}")
         if signal.value is not None and (not isfinite(signal.value) or not 0 <= signal.value <= 100):
             raise ValueError(f"signal value must be in [0,100]: {signal.name}")
         if signal.value is not None and signal.evidence_level != EvidenceLevel.UNKNOWN:
