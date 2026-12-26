@@ -289,3 +289,54 @@ def test_primary_filing_fetch_is_limited_to_sic_review_leads():
     )
 
     assert client.document_calls == [filing]
+
+
+def test_primary_filing_review_uses_bounded_recent_window_when_latest_has_no_pipeline_evidence():
+    from dataclasses import replace
+
+    newest = _filing(filing_date="2026-12-10")
+    earlier = replace(
+        newest,
+        accession_number="0000000001-26-000002",
+        filing_date="2026-12-09",
+    )
+    third = replace(
+        newest,
+        accession_number="0000000001-26-000003",
+        filing_date="2026-12-08",
+    )
+    fourth = replace(
+        newest,
+        accession_number="0000000001-26-000004",
+        filing_date="2026-12-07",
+    )
+    client = FakeSubmissions(
+        {
+            "0000000001": {
+                "sic": "2836",
+                "recent_filings": [newest, earlier, third, fourth],
+            }
+        },
+        {
+            newest.accession_number: b"<html><p>Quarterly financial results.</p></html>",
+            earlier.accession_number: (
+                b"<html><p>Our investigational antibody product candidate is in "
+                b"Phase II clinical development for treatment of disease.</p></html>"
+            ),
+            third.accession_number: b"<html><p>General corporate information.</p></html>",
+        },
+    )
+
+    result = discover_sec_biotech_leads(
+        make_universe("sec-cik-0000000001"), client, "2026-12-17"
+    )
+
+    pipeline = [
+        item for item in result.evidence
+        if item.evidence_type == "PIPELINE_DISCLOSURE"
+    ]
+    assert len(pipeline) == 1
+    assert pipeline[0].source_url == earlier.primary_doc_url
+    assert client.document_calls == [newest, earlier, third]
+    assert fourth not in client.document_calls
+    assert result.status == "SUCCESS"
