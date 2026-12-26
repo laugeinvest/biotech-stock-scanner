@@ -220,7 +220,6 @@ def test_fetch_primary_document_uses_validated_filing_identity_and_returns_bytes
 
 
 def test_fetch_primary_document_rejects_forged_url_before_network():
-    from dataclasses import replace
     from v36.sec_submissions import SecFiling
     calls = []
     client = SecSubmissionsClient(
@@ -249,3 +248,27 @@ def test_fetch_primary_document_rejects_non_filing_input():
     )
     with pytest.raises(TypeError, match="SecFiling"):
         client.fetch_primary_document(object())
+
+
+def test_fetch_primary_document_rejects_accession_from_another_cik():
+    from v36.sec_submissions import SecFiling
+    calls = []
+    client = SecSubmissionsClient(
+        "V36 test contact test@example.org",
+        opener=lambda request, timeout=0: calls.append(request.full_url),
+        min_interval=0.1,
+    )
+    filing = SecFiling(
+        cik="0001234567",
+        accession_number="0007654321-26-000001",
+        form="10-Q",
+        filing_date="2026-11-01",
+        primary_document="report.htm",
+        primary_doc_url=(
+            "https://www.sec.gov/Archives/edgar/data/1234567/"
+            "000765432126000001/report.htm"
+        ),
+    )
+    with pytest.raises(ValueError, match="Invalid SEC filing identity"):
+        client.fetch_primary_document(filing)
+    assert calls == []
