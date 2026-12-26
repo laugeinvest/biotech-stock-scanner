@@ -1,0 +1,83 @@
+import pytest
+
+from v36.sec_filing_evidence import (
+    MAX_FILING_BYTES,
+    extract_pipeline_disclosure_evidence,
+)
+from v36.sec_submissions import SecFiling
+
+
+def filing():
+    return SecFiling(
+        cik="0001831868",
+        accession_number="0001437749-26-036392",
+        form="10-Q",
+        filing_date="2026-11-12",
+        primary_document="quarterly.htm",
+        primary_doc_url=(
+            "https://www.sec.gov/Archives/edgar/data/1831868/"
+            "000143774926036392/quarterly.htm"
+        ),
+    )
+
+
+def test_extracts_pipeline_evidence_from_visible_sec_html():
+    body = (
+        b"<html><script>Phase III antibody pipeline</script>"
+        b"<p>Our investigational antibody product candidate is in Phase II "
+        b"clinical development for treatment of the disease.</p></html>"
+    )
+    result = extract_pipeline_disclosure_evidence(filing(), body, "2026-12-26")
+    assert len(result) == 1
+    item = result[0]
+    assert item.issuer_id == "sec-cik-0001831868"
+    assert item.evidence_type == "PIPELINE_DISCLOSURE"
+    assert item.verified is True
+    assert item.source_url == filing().primary_doc_url
+    assert "investigational" in item.detail.lower()
+
+
+def test_plain_text_pipeline_disclosure_is_supported():
+    body = b"Our drug candidate is in preclinical development as a treatment."
+    result = extract_pipeline_disclosure_evidence(filing(), body, "2026-12-26")
+    assert len(result) == 1
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"Our software product pipeline includes three new enterprise releases.",
+        b"We sell an approved drug and report quarterly revenue.",
+        b"Our pipeline includes several new software products.",
+        b"",
+    ],
+)
+def test_non_pipeline_or_non_therapeutic_text_does_not_create_evidence(body):
+    assert extract_pipeline_disclosure_evidence(filing(), body, "2026-12-26") == ()
+
+
+def test_script_and_style_content_is_not_used_as_evidence():
+    body = (
+        b"<html><script>drug candidate pipeline treatment</script>"
+        b"<style>.drug { color: red }</style><p>We sell accounting software.</p></html>"
+    )
+    assert extract_pipeline_disclosure_evidence(filing(), body, "2026-12-26") == ()
+
+
+def test_rejects_non_filing_input_and_non_bytes_body():
+    with pytest.raises(TypeError):
+        extract_pipeline_disclosure_evidence(object(), b"drug candidate therapy", "2026-12-26")
+    with pytest.raises(TypeError):
+        extract_pipeline_disclosure_evidence(filing(), "drug candidate therapy", "2026-12-26")
+
+
+def test_rejects_noncanonical_date():
+    with pytest.raises(ValueError, match="canonical ISO date"):
+        extract_pipeline_disclosure_evidence(filing(), b"", "26-12-2026")
+
+
+def test_rejects_oversized_filing_body():
+    with pytest.raises(ValueError, match="size limit"):
+        extract_pipeline_disclosure_evidence(
+            filing(), b"x" * (MAX_FILING_BYTES + 1), "2026-12-26"
+        )
