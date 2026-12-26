@@ -210,6 +210,28 @@ def build_sec_biotech_report(
         if (evidence_types or (independent_sources is not None and independent_sources > 0)) and not evidence_urls:
             raise ValueError("verified biotech evidence requires at least one HTTPS evidence URL")
         urls = list(evidence_urls)
+        evidence_details = tuple(getattr(row, "evidence_details", ()))
+        normalized_evidence_details = []
+        for item in evidence_details:
+            if not isinstance(item, dict):
+                raise TypeError("SEC evidence details must be mappings")
+            source_url = item.get("source_url")
+            evidence_type = item.get("evidence_type")
+            observed_on = item.get("observed_on")
+            detail = item.get("detail")
+            if not isinstance(source_url, str) or not source_url.startswith("https://"):
+                raise ValueError("SEC evidence detail requires an HTTPS source URL")
+            if not isinstance(evidence_type, str) or not evidence_type.strip():
+                raise ValueError("SEC evidence detail requires a non-empty evidence type")
+            if not isinstance(observed_on, str) or not isinstance(detail, str) or not detail.strip():
+                raise ValueError("SEC evidence detail requires observed date and non-empty excerpt")
+            normalized_evidence_details.append({
+                "evidence_type": evidence_type,
+                "source_url": source_url,
+                "observed_on": observed_on,
+                "detail": detail[:700],
+            })
+            urls.append(source_url)
         if row.companyfacts_url:
             urls.append(row.companyfacts_url)
         for filing in row.recent_filings or ():
@@ -290,6 +312,7 @@ def build_sec_biotech_report(
             "issuer_id": row.issuer_id,
             "triage_status": row.triage_status,
             "verified_evidence_types": list(evidence_types),
+            "evidence_details": normalized_evidence_details,
             "independent_verified_sources": independent_sources,
             "rationale": rationale,
             "source_urls": unique_urls,
