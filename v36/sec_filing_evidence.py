@@ -5,6 +5,7 @@ both development/pipeline language and a therapeutic modality or treatment conte
 """
 from __future__ import annotations
 
+from datetime import date
 from html.parser import HTMLParser
 import re
 
@@ -38,13 +39,13 @@ class _VisibleText(HTMLParser):
         if tag.lower() in _SKIP_TAGS:
             self._skip += 1
         elif tag.lower() in {"p", "div", "br", "tr", "li", "h1", "h2", "h3"}:
-            self.parts.append("\\n")
+            self.parts.append("\n")
 
     def handle_endtag(self, tag):
         if tag.lower() in _SKIP_TAGS and self._skip:
             self._skip -= 1
         elif tag.lower() in {"p", "div", "tr", "li"}:
-            self.parts.append("\\n")
+            self.parts.append("\n")
 
     def handle_data(self, data):
         if not self._skip and data:
@@ -60,11 +61,11 @@ def _filing_text(body: bytes) -> str:
         raise ValueError("SEC filing body exceeds the configured size limit")
     decoded = body.decode("utf-8", errors="replace")
     if "<" not in decoded or ">" not in decoded:
-        return re.sub(r"\\s+", " ", decoded).strip()
+        return re.sub(r"\s+", " ", decoded).strip()
     parser = _VisibleText()
     parser.feed(decoded)
     parser.close()
-    return re.sub(r"\\s+", " ", " ".join(parser.parts)).strip()
+    return re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
 
 
 def extract_pipeline_disclosure_evidence(
@@ -73,16 +74,13 @@ def extract_pipeline_disclosure_evidence(
     """Return source-linked review evidence for matched SEC filing passages.
 
     A passage must contain at least one pipeline/development marker and one
-    therapeutic-context marker. The returned detail is a bounded excerpt for review;
-    matches are not a definitive biotech label or an investment signal.
+    therapeutic-context marker. Matches are review leads, not a definitive biotech
+    label or an investment signal.
     """
     if not isinstance(filing, SecFiling):
         raise TypeError("filing must be a validated SecFiling")
-    if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", as_of):
-        raise ValueError("as_of must be a canonical ISO date")
-    from datetime import date
     try:
-        if date.fromisoformat(as_of).isoformat() != as_of:
+        if not isinstance(as_of, str) or date.fromisoformat(as_of).isoformat() != as_of:
             raise ValueError
     except ValueError as exc:
         raise ValueError("as_of must be a canonical ISO date") from exc
@@ -94,7 +92,7 @@ def extract_pipeline_disclosure_evidence(
     for match in _PIPELINE.finditer(text):
         start = max(0, match.start() - 280)
         end = min(len(text), match.end() + 420)
-        excerpt = re.sub(r"\\s+", " ", text[start:end]).strip()
+        excerpt = re.sub(r"\s+", " ", text[start:end]).strip()
         if not _THERAPEUTIC.search(excerpt):
             continue
         key = excerpt.casefold()
