@@ -344,9 +344,28 @@ def build_sec_biotech_report(
             "warnings": list(row.warnings),
         })
     combined_warnings = tuple(warnings) + tuple(getattr(pipeline_result, "warnings", ())) + clinical_warnings
-    return build_scan_report(
+    report = build_scan_report(
         as_of=as_of,
         candidates=candidates,
         source_status=source_status,
         warnings=combined_warnings,
     )
+    # Distinguish the total SEC review queue from leads with actual product or
+    # pipeline disclosure. An SIC industry match alone must not be presented as
+    # biotech-specific evidence or silently inflate the stronger-evidence count.
+    biotech_specific_types = {
+        "OFFICIAL_COMPANY_DESCRIPTION",
+        "PIPELINE_DISCLOSURE",
+        "REGULATORY_PRODUCT",
+    }
+    report["review_lead_count"] = len(candidates)
+    report["biotech_specific_evidence_lead_count"] = sum(
+        bool(set(candidate["verified_evidence_types"]) & biotech_specific_types)
+        for candidate in candidates
+    )
+    report["industry_only_review_lead_count"] = sum(
+        "INDUSTRY_CLASSIFICATION" in candidate["verified_evidence_types"]
+        and not (set(candidate["verified_evidence_types"]) & biotech_specific_types)
+        for candidate in candidates
+    )
+    return report
