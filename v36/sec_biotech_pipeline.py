@@ -33,6 +33,7 @@ class SecIssuerEnrichment:
     verified_evidence_types: tuple[str, ...] = ()
     independent_verified_sources: int = 0
     financing_review_leads: tuple[dict, ...] = ()
+    evidence_details: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -186,6 +187,15 @@ def run_sec_biotech_enrichment(
             if facts_count is not None and filings is not None and valid_zero_skips
             else "PARTIAL"
         )
+        issuer_evidence = tuple(
+            item for item in discovery.evidence if item.issuer_id == issuer_id
+        )
+        evidence_details = tuple({
+            "evidence_type": item.evidence_type,
+            "source_url": item.source_url,
+            "observed_on": item.observed_on,
+            "detail": item.detail,
+        } for item in issuer_evidence)
         enriched.append(SecIssuerEnrichment(
             issuer_id=issuer_id,
             triage_status=assessment.triage_status,
@@ -200,6 +210,7 @@ def run_sec_biotech_enrichment(
             verified_evidence_types=assessment.verified_evidence_types,
             independent_verified_sources=assessment.independent_verified_sources,
             financing_review_leads=financing_review_leads,
+            evidence_details=evidence_details,
         ))
         warnings.extend(f"{issuer_id}: {item}" for item in local_warnings)
 
