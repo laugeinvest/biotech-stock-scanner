@@ -165,23 +165,34 @@ def discover_sec_biotech_leads(
                             f"{issuer.issuer_id}: no eligible SEC primary filing available for evidence review"
                         )
                     else:
-                        try:
-                            filing = eligible[0]
-                            body = fetch_document(filing)
-                            filing_evidence = extract_pipeline_disclosure_evidence(
-                                filing, body, as_of
-                            )
-                            evidence.extend(filing_evidence)
-                            if not filing_evidence:
-                                warnings.append(
-                                    f"{issuer.issuer_id}: latest eligible SEC primary filing reviewed; "
-                                    "no pipeline disclosure evidence extracted"
+                        # Review a small, deterministic recent filing window. A single
+                        # latest filing may be a routine report with no pipeline section,
+                        # while an earlier current-period filing can contain the relevant
+                        # product disclosure. Keep the request budget bounded per issuer.
+                        filing_window = eligible[:3]
+                        extracted_for_issuer = 0
+                        failed_documents = 0
+                        for filing in filing_window:
+                            try:
+                                body = fetch_document(filing)
+                                filing_evidence = extract_pipeline_disclosure_evidence(
+                                    filing, body, as_of
                                 )
-                        except Exception as exc:
+                                evidence.extend(filing_evidence)
+                                extracted_for_issuer += len(filing_evidence)
+                            except Exception as exc:
+                                failed_documents += 1
+                                warnings.append(
+                                    f"{issuer.issuer_id}: SEC primary filing evidence unavailable "
+                                    f"for {filing.form} filed {filing.filing_date} "
+                                    f"({type(exc).__name__.lower()})"
+                                )
+                        if failed_documents:
                             partial_issuers.append(issuer.issuer_id)
+                        if not extracted_for_issuer and not failed_documents:
                             warnings.append(
-                                f"{issuer.issuer_id}: SEC primary filing evidence unavailable "
-                                f"({type(exc).__name__.lower()})"
+                                f"{issuer.issuer_id}: latest {len(filing_window)} eligible SEC "
+                                "primary filings reviewed; no pipeline disclosure evidence extracted"
                             )
             elif classification.confidence == "UNKNOWN":
                 warnings.append(f"{issuer.issuer_id}: SEC SIC is unavailable")
