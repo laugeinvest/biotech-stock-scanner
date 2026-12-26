@@ -61,16 +61,23 @@ def _filing_text(body: bytes) -> str:
         raise ValueError("SEC filing body exceeds the configured size limit")
     decoded = body.decode("utf-8", errors="replace")
     if "<" not in decoded or ">" not in decoded:
-        return re.sub(r"\s+", " ", decoded).strip()
-    parser = _VisibleText()
-    try:
-        parser.feed(decoded)
-        parser.close()
-    except ValueError as exc:
-        # Keep malformed filing markup as a typed, payload-free failure so the
-        # discovery layer can report a stable reason without echoing SEC content.
-        raise ValueError("SEC filing HTML parser rejected malformed document") from exc
-    return re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
+        visible = decoded
+    else:
+        parser = _VisibleText()
+        try:
+            parser.feed(decoded)
+            parser.close()
+        except ValueError as exc:
+            # Keep malformed filing markup as a typed, payload-free failure so the
+            # discovery layer can report a stable reason without echoing SEC content.
+            raise ValueError("SEC filing HTML parser rejected malformed document") from exc
+        visible = "".join(parser.parts)
+    # Preserve paragraph/block boundaries. A pipeline phrase in one section must
+    # not borrow a therapeutic keyword from an unrelated adjacent section.
+    return "\n".join(
+        normalized for line in visible.splitlines()
+        if (normalized := re.sub(r"\s+", " ", line).strip())
+    )
 
 
 def extract_pipeline_disclosure_evidence(
@@ -94,24 +101,27 @@ def extract_pipeline_disclosure_evidence(
         return ()
     evidence = []
     seen = set()
-    for match in _PIPELINE.finditer(text):
-        start = max(0, match.start() - 280)
-        end = min(len(text), match.end() + 420)
-        excerpt = re.sub(r"\s+", " ", text[start:end]).strip()
-        if not _THERAPEUTIC.search(excerpt):
-            continue
-        key = excerpt.casefold()
+    for paragraph in text.splitlines():
+        for match in _PIPELINE.finditer(paragraph):
+            start = max(0, match.start() - 280)
+            end = min(len(paragraph), match.end() + 420)
+            excerpt = paragraph[start:end].strip()
+            if not _THERAPEUTIC.search(excerpt):
+                continue
+            key = excerpt.casefold()
         if key in seen:
             continue
-        seen.add(key)
-        evidence.append(BiotechEvidence(
-            issuer_id=f"sec-cik-{filing.cik}",
-            evidence_type="PIPELINE_DISCLOSURE",
-            source_url=filing.primary_doc_url,
-            observed_on=as_of,
-            verified=True,
-            detail=excerpt[:700],
-        ))
+            seen.add(key)
+            evidence.append(BiotechEvidence(
+                issuer_id=f"sec-cik-{filing.cik}",
+                evidence_type="PIPELINE_DISCLOSURE",
+                source_url=filing.primary_doc_url,
+                observed_on=as_of,
+                verified=True,
+                detail=excerpt[:700],
+            ))
+            if len(evidence) >= 20:
+                break
         if len(evidence) >= 20:
             break
     return tuple(evidence)
