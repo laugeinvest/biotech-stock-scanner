@@ -81,3 +81,18 @@ def test_rejects_oversized_filing_body():
         extract_pipeline_disclosure_evidence(
             filing(), b"x" * (MAX_FILING_BYTES + 1), "2026-12-26"
         )
+
+
+
+def test_html_parser_value_error_is_sanitized(monkeypatch):
+    import v36.sec_filing_evidence as module
+
+    def reject_malformed_markup(self, _data):
+        raise ValueError("private parser payload must not appear")
+
+    monkeypatch.setattr(module._VisibleText, "feed", reject_malformed_markup)
+    with pytest.raises(ValueError, match="HTML parser rejected malformed document") as error:
+        module.extract_pipeline_disclosure_evidence(
+            filing(), b"<html><p>ordinary text</p></html>", "2026-12-26"
+        )
+    assert "private parser payload" not in str(error.value)

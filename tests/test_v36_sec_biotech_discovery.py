@@ -344,3 +344,29 @@ def test_primary_filing_review_uses_bounded_recent_window_when_latest_has_no_pip
     assert client.document_calls == [newest, earlier, third]
     assert fourth not in client.document_calls
     assert result.status == "SUCCESS"
+
+
+
+def test_primary_filing_value_error_uses_stable_safe_reason_code():
+    filing = _filing()
+    client = FakeSubmissions(
+        {"0000000001": {"sic": "2836", "recent_filings": [filing]}},
+        {
+            filing.accession_number: ValueError(
+                "SEC filing HTML parser rejected malformed document: PRIVATE_PAYLOAD"
+            )
+        },
+    )
+    result = discover_sec_biotech_leads(
+        make_universe("sec-cik-0000000001"), client, "2026-12-26"
+    )
+    warning = next(
+        item for item in result.warnings
+        if "SEC primary filing evidence unavailable" in item
+    )
+    assert warning.endswith("(html_parser_rejected)")
+    assert "PRIVATE_PAYLOAD" not in warning
+    assert result.status == "PARTIAL"
+    assert [item.evidence_type for item in result.evidence] == [
+        "INDUSTRY_CLASSIFICATION"
+    ]
