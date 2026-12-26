@@ -109,8 +109,8 @@ def extract_pipeline_disclosure_evidence(
             if not _THERAPEUTIC.search(excerpt):
                 continue
             key = excerpt.casefold()
-        if key in seen:
-            continue
+            if key in seen:
+                continue
             seen.add(key)
             evidence.append(BiotechEvidence(
                 issuer_id=f"sec-cik-{filing.cik}",
