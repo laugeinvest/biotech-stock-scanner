@@ -1,5 +1,5 @@
 import pytest
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from v36.models import FinancialFact, DilutionInstrument
 
@@ -48,3 +48,28 @@ def test_financial_fact_verification_flag_must_be_boolean():
         FinancialFact(Decimal("10"), "USD", date(2026, 3, 31),
                       "https://example.org", "test", date(2026, 4, 1),
                       verified=1)
+
+
+def test_dilution_instrument_accepts_valid_expiry_date():
+    instrument = DilutionInstrument(
+        "warrant", 100, Decimal("1.25"), "USD", date(2028, 12, 31),
+        "https://example.org/warrant"
+    )
+    assert instrument.expiry == date(2028, 12, 31)
+
+
+def test_dilution_instrument_accepts_unknown_expiry():
+    instrument = DilutionInstrument(
+        "warrant", 100, Decimal("1.25"), "USD", None,
+        "https://example.org/warrant"
+    )
+    assert instrument.expiry is None
+
+
+@pytest.mark.parametrize("expiry", ["2028-12-31", datetime(2028, 12, 31)])
+def test_dilution_instrument_rejects_non_date_expiry(expiry):
+    with pytest.raises(ValueError, match="expiry must be a calendar date or None"):
+        DilutionInstrument(
+            "warrant", 100, Decimal("1.25"), "USD", expiry,
+            "https://example.org/warrant"
+        )
