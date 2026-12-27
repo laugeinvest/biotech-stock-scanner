@@ -144,7 +144,6 @@ class SecSubmissionsClient:
             or not filing.cik.isdigit()
             or len(filing.cik) != 10
             or not _ACCESSION.fullmatch(filing.accession_number)
-            or filing.accession_number[:10] != filing.cik
         ):
             raise ValueError("Invalid SEC filing identity")
         expected_url = _primary_document_url(

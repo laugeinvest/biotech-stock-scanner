@@ -250,14 +250,24 @@ def test_fetch_primary_document_rejects_non_filing_input():
         client.fetch_primary_document(object())
 
 
-def test_fetch_primary_document_rejects_accession_from_another_cik():
+def test_fetch_primary_document_accepts_accession_from_filing_agent_cik():
     from v36.sec_submissions import SecFiling
     calls = []
+    def opener(request, timeout=0):
+        calls.append((request.full_url, timeout, request.get_header("User-agent")))
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, size=-1):
+                payload = b"<html>issuer filing submitted by filing agent</html>"
+                return payload if size is None or size < 0 else payload[:size]
+        return Response()
     client = SecSubmissionsClient(
-        "V36 test contact test@example.org",
-        opener=lambda request, timeout=0: calls.append(request.full_url),
-        min_interval=0.1,
+        "V36 test contact test@example.org", opener=opener, min_interval=0.1
     )
+    # SEC documents that the accession prefix identifies the submitting login
+    # CIK, which may be a third-party filing agent rather than the issuer CIK.
+    # The archive directory must remain bound to the issuer CIK from submissions.
     filing = SecFiling(
         cik="0001234567",
         accession_number="0007654321-26-000001",
@@ -269,6 +279,7 @@ def test_fetch_primary_document_rejects_accession_from_another_cik():
             "000765432126000001/report.htm"
         ),
     )
-    with pytest.raises(ValueError, match="Invalid SEC filing identity"):
-        client.fetch_primary_document(filing)
-    assert calls == []
+    assert client.fetch_primary_document(filing) == b"<html>issuer filing submitted by filing agent</html>"
+    assert calls == [(
+        filing.primary_doc_url, 30, "V36 test contact test@example.org"
+    )]
