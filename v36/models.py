@@ -142,3 +142,7 @@ class DilutionInstrument:
             raise ValueError("drawn amount cannot exceed registered capacity")
         if self.cashless_exercise not in {None, True, False}:
             raise ValueError("cashless_exercise must be true, false or unknown")
+        if self.expiry is not None and (
+            not isinstance(self.expiry, date) or isinstance(self.expiry, datetime)
+        ):
+            raise ValueError("expiry must be a calendar date or None")
