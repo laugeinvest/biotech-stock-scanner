@@ -138,5 +138,7 @@ class DilutionInstrument:
             raise ValueError("registered capacity must be a non-negative integer")
         if self.drawn_amount is not None and (not isinstance(self.drawn_amount, int) or isinstance(self.drawn_amount, bool) or self.drawn_amount < 0):
             raise ValueError("drawn amount must be a non-negative integer")
-        if self.expiry is not None and not isinstance(self.expiry, date):
-            raise ValueError("expiry must be a date")
+        if self.registered_capacity is not None and self.drawn_amount is not None and self.drawn_amount > self.registered_capacity:
+            raise ValueError("drawn amount cannot exceed registered capacity")
+        if self.cashless_exercise not in {None, True, False}:
+            raise ValueError("cashless_exercise must be true, false or unknown")
