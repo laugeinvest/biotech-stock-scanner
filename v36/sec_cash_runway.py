@@ -71,6 +71,9 @@ def assess_cash_runway(
     rows = tuple(facts)
     if any(not isinstance(item, SecXbrlFact) for item in rows):
         raise TypeError("facts must contain only SecXbrlFact observations")
+    # Point-in-time reports must not use facts retrieved after their as-of date,
+    # even when the SEC filing date and accounting period predate that cutoff.
+    rows = tuple(item for item in rows if item.retrieved_at.date() <= as_of_date)
 
     cash = [
         item for item in rows
