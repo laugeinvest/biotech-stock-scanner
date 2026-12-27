@@ -107,7 +107,7 @@ def extract_pipeline_disclosure_evidence(
 
     text = _filing_text(body)
     if not text:
-        return ""
+        return ()
     evidence = []
     seen = set()
     for paragraph in text.splitlines():
