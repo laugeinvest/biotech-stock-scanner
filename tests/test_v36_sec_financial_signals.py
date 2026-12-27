@@ -46,7 +46,8 @@ def test_negative_ttm_free_cash_flow_produces_negative_partial_signal():
         _facts(cfo=Decimal("10"), capex=Decimal("20")), "2026-12-24"
     )
     assert signal is not None
-    assert signal.value == 0.0
+    # Scoring inverts NEGATIVE signal values; 100 therefore maps to 0.
+    assert signal.value == 100.0
     assert signal.direction == "NEGATIVE"
     assert signal.evidence_level.value == "PARTIAL"
 
@@ -59,3 +60,30 @@ def test_insufficient_periods_remain_unavailable():
 def test_future_filed_facts_are_not_used_for_historical_as_of_date():
     signal = build_sec_financial_signals(_facts(), "2025-06-01")
     assert signal is None
+
+
+def test_negative_fcf_maps_to_zero_opportunity_not_one_hundred():
+    from v36.scoring import build_intelligence_card
+
+    signal = build_sec_financial_signals(
+        _facts(cfo=Decimal("10"), capex=Decimal("20")), "2026-12-24"
+    )
+    card = build_intelligence_card(
+        "sec-cik-0000000001", "EXAMPLE", "2026-12-24", [signal], [],
+        weights={"financial_resilience": 1.0},
+        minimum_coverage=1.0, minimum_confidence=0.6,
+    )
+    assert card.opportunity_score == 0.0
+    assert card.risk_score is None
+
+
+def test_positive_fcf_maps_to_full_financial_resilience_opportunity():
+    from v36.scoring import build_intelligence_card
+
+    signal = build_sec_financial_signals(_facts(), "2026-12-24")
+    card = build_intelligence_card(
+        "sec-cik-0000000001", "EXAMPLE", "2026-12-24", [signal], [],
+        weights={"financial_resilience": 1.0},
+        minimum_coverage=1.0, minimum_confidence=0.6,
+    )
+    assert card.opportunity_score == 100.0
