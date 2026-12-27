@@ -121,3 +121,21 @@ def test_unverified_instrument_capacity_is_not_aggregated():
     assert result.drawn_capacity is None
     assert result.capacity_unit is None
     assert any("Unverified registered/drawn capacity excluded" in item for item in result.limitations)
+
+
+
+def test_unverified_mixed_capacity_units_are_flagged_without_aggregation():
+    usd = DilutionInstrument(
+        "ATM", None, None, "USD", None, "https://example.org/unverified-usd",
+        False, registered_capacity=1000, drawn_amount=250, capacity_unit="USD",
+    )
+    shares = DilutionInstrument(
+        "equity_line", None, None, "USD", None, "https://example.org/unverified-shares",
+        False, registered_capacity=500, drawn_amount=50, capacity_unit="shares",
+    )
+    result = summarize_instruments([usd, shares], 1000)
+    assert result.registered_capacity is None
+    assert result.drawn_capacity is None
+    assert result.capacity_unit is None
+    assert any("Unverified registered/drawn capacity excluded" in item for item in result.limitations)
+    assert any("units are missing or mixed" in item for item in result.limitations)
