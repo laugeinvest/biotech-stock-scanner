@@ -57,7 +57,10 @@ def build_sec_financial_signals(
         return None
 
     amount = trend.trailing_twelve_months
-    value = 100.0 if amount > 0 else 0.0 if amount < 0 else 50.0
+    # The scorer applies direction by inversion for NEGATIVE signals. Keep the
+    # magnitude at 100 for either non-zero sign so negative FCF maps to 0,
+    # positive FCF maps to 100, and zero remains neutral at 50.
+    value = 100.0 if amount != 0 else 50.0
     direction = "POSITIVE" if amount > 0 else "NEGATIVE" if amount < 0 else "NEUTRAL"
     confidence = min(1.0, len(evidence) / 4.0)
     return Signal(
