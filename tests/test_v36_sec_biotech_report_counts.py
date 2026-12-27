@@ -107,3 +107,41 @@ def test_single_partial_financial_signal_does_not_create_opportunity_or_risk_sco
     assert card.data_coverage == 0.25
     assert "INSUFFICIENT_SIGNAL_COVERAGE" in card.warnings
     assert "RISK_DATA_INCOMPLETE" in card.warnings
+
+def test_empty_intelligence_card_is_not_mislabeled_as_validated_signal_card():
+    from v36.models import IntelligenceCard
+    from v36.sec_biotech_report import build_sec_biotech_report
+
+    pipeline = SimpleNamespace(
+        as_of="2026-12-26",
+        issuers=(_row("sec-cik-0000000001", ("INDUSTRY_CLASSIFICATION",)),),
+        warnings=(),
+        source_status={
+            "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+            "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+            "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+        },
+        status="SUCCESS",
+        universe_count=1,
+    )
+    empty_card = IntelligenceCard(
+        issuer_id="sec-cik-0000000001",
+        ticker="NOT_AVAILABLE",
+        as_of="2026-12-26",
+        opportunity_score=None,
+        risk_score=None,
+        evidence_confidence=None,
+        data_coverage=0.0,
+        signals=(),
+    )
+
+    report = build_sec_biotech_report(
+        pipeline, "2026-12-26",
+        intelligence_cards={"sec-cik-0000000001": empty_card},
+    )
+    candidate = report["candidates"][0]
+
+    assert candidate["opportunity_score"] is None
+    assert candidate["risk_score"] is None
+    assert candidate["evidence_confidence"] is None
+    assert candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
