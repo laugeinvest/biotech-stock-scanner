@@ -51,7 +51,7 @@ class IntelligenceCard:
     as_of: str
     opportunity_score: Optional[float]
     risk_score: Optional[float]
-    evidence_confidence: float
+    evidence_confidence: Optional[float]
     data_coverage: float
     signals: tuple[Signal, ...] = ()
     warnings: tuple[str, ...] = ()
@@ -59,8 +59,12 @@ class IntelligenceCard:
     def __post_init__(self):
         for score in (self.opportunity_score, self.risk_score):
             if score is not None and (not isfinite(score) or not 0 <= score <= 100): raise ValueError("scores must be finite and in [0,100]")
-        for ratio in (self.evidence_confidence, self.data_coverage):
-            if not isfinite(ratio) or not 0 <= ratio <= 1: raise ValueError("coverage/confidence must be finite and in [0,1]")
+        if self.evidence_confidence is not None and (
+            not isfinite(self.evidence_confidence) or not 0 <= self.evidence_confidence <= 1
+        ):
+            raise ValueError("evidence confidence must be finite and in [0,1]")
+        if not isfinite(self.data_coverage) or not 0 <= self.data_coverage <= 1:
+            raise ValueError("data coverage must be finite and in [0,1]")
 
 def stable_signal_id(signal: Signal) -> str:
     raw = json.dumps({"name":signal.name,"value":signal.value,"direction":signal.direction,"level":signal.evidence_level.value,"as_of":signal.as_of,"evidence":[e.content_hash or e.url for e in signal.evidence]}, sort_keys=True)
@@ -134,7 +138,5 @@ class DilutionInstrument:
             raise ValueError("registered capacity must be a non-negative integer")
         if self.drawn_amount is not None and (not isinstance(self.drawn_amount, int) or isinstance(self.drawn_amount, bool) or self.drawn_amount < 0):
             raise ValueError("drawn amount must be a non-negative integer")
-        if self.registered_capacity is not None and self.drawn_amount is not None and self.drawn_amount > self.registered_capacity:
-            raise ValueError("drawn amount cannot exceed registered capacity")
-        if self.cashless_exercise not in {None, True, False}:
-            raise ValueError("cashless_exercise must be true, false or unknown")
+        if self.expiry is not None and not isinstance(self.expiry, date):
+            raise ValueError("expiry must be a date")
