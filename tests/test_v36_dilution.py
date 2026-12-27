@@ -91,3 +91,21 @@ def test_instrument_rejects_negative_strike():
     with pytest.raises(ValueError):
         DilutionInstrument("warrant",100,Decimal("-1"),"USD",date(2028,1,1),
             "https://example.org/warrant")
+
+
+def test_all_expired_instruments_are_not_reported_as_partial_active_dilution():
+    expired = DilutionInstrument(
+        "warrant", 100, Decimal("2.50"), "USD", date(2025, 1, 1),
+        "https://example.org/expired", True,
+        instrument_id="W-expired", cashless_exercise=False,
+        registered_capacity=1000, drawn_amount=250, capacity_unit="USD",
+    )
+    result = summarize_instruments([expired], 1000, date(2026, 1, 1))
+    assert result.status == "NO_ACTIVE_INSTRUMENTS"
+    assert result.disclosed_instruments == 1
+    assert result.excluded_expired_instruments == 1
+    assert result.known_underlying_shares == 0
+    assert result.fully_diluted_shares is None
+    assert result.registered_capacity is None
+    assert result.drawn_capacity is None
+    assert any("All disclosed instruments expired" in item for item in result.limitations)
