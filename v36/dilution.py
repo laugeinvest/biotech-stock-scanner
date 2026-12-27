@@ -88,7 +88,10 @@ def summarize_instruments(
     status="GROSS_SHARE_LEDGER_COMPLETE" if complete else "PARTIAL_RECONCILIATION"
     if complete:
         limitations.append("Gross potential-share count only; not GAAP diluted EPS or treasury-stock-method capitalization")
-    capacity_rows=[item for item in active if item.registered_capacity is not None or item.drawn_amount is not None]
+    all_capacity_rows=[item for item in active if item.registered_capacity is not None or item.drawn_amount is not None]
+    capacity_rows=[item for item in all_capacity_rows if item.verified]
+    if len(capacity_rows) != len(all_capacity_rows):
+        limitations.append("Unverified registered/drawn capacity excluded from reported capacity totals")
     capacity_units={item.capacity_unit for item in capacity_rows}
     capacity_unit=next(iter(capacity_units)) if len(capacity_units)==1 else None
     if capacity_rows and (None in capacity_units or len(capacity_units)>1):
