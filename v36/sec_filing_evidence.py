@@ -44,7 +44,7 @@ class _VisibleText(HTMLParser):
             # SEC filing tables often place unrelated phrases in adjacent cells.
             # Separate cells so text cannot accidentally satisfy both evidence
             # predicates merely because HTML markup was stripped.
-            self.parts.append(" ")
+            self.parts.append("\n")
 
     def handle_endtag(self, tag):
         if tag.lower() in _SKIP_TAGS and self._skip:
@@ -52,7 +52,7 @@ class _VisibleText(HTMLParser):
         elif tag.lower() in {"p", "div", "tr", "li", "section", "article"}:
             self.parts.append("\n")
         elif tag.lower() in {"td", "th"}:
-            self.parts.append(" ")
+            self.parts.append("\n")
 
     def handle_data(self, data):
         if not self._skip and data:
