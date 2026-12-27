@@ -38,14 +38,21 @@ class _VisibleText(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag.lower() in _SKIP_TAGS:
             self._skip += 1
-        elif tag.lower() in {"p", "div", "br", "tr", "li", "h1", "h2", "h3"}:
+        elif tag.lower() in {"p", "div", "br", "tr", "li", "h1", "h2", "h3", "section", "article"}:
             self.parts.append("\n")
+        elif tag.lower() in {"td", "th"}:
+            # SEC filing tables often place unrelated phrases in adjacent cells.
+            # Separate cells so text cannot accidentally satisfy both evidence
+            # predicates merely because HTML markup was stripped.
+            self.parts.append(" ")
 
     def handle_endtag(self, tag):
         if tag.lower() in _SKIP_TAGS and self._skip:
             self._skip -= 1
-        elif tag.lower() in {"p", "div", "tr", "li"}:
+        elif tag.lower() in {"p", "div", "tr", "li", "section", "article"}:
             self.parts.append("\n")
+        elif tag.lower() in {"td", "th"}:
+            self.parts.append(" ")
 
     def handle_data(self, data):
         if not self._skip and data:
