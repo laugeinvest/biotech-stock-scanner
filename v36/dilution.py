@@ -92,10 +92,16 @@ def summarize_instruments(
     capacity_rows=[item for item in all_capacity_rows if item.verified]
     if len(capacity_rows) != len(all_capacity_rows):
         limitations.append("Unverified registered/drawn capacity excluded from reported capacity totals")
+    # Diagnose unit ambiguity from every disclosed capacity row, including
+    # unverified rows. Verification controls aggregation, not whether a missing
+    # or mixed unit should be surfaced to reviewers.
+    disclosed_capacity_units={item.capacity_unit for item in all_capacity_rows}
+    if all_capacity_rows and (
+        None in disclosed_capacity_units or len(disclosed_capacity_units)>1
+    ):
+        limitations.append("Registered/drawn capacity units are missing or mixed; capacity totals are not aggregated")
     capacity_units={item.capacity_unit for item in capacity_rows}
     capacity_unit=next(iter(capacity_units)) if len(capacity_units)==1 else None
-    if capacity_rows and (None in capacity_units or len(capacity_units)>1):
-        limitations.append("Registered/drawn capacity units are missing or mixed; capacity totals are not aggregated")
     capacities=[item.registered_capacity for item in capacity_rows if item.registered_capacity is not None]
     drawn=[item.drawn_amount for item in capacity_rows if item.drawn_amount is not None]
     can_aggregate_capacity=bool(capacity_rows) and len(capacity_units)==1 and None not in capacity_units
