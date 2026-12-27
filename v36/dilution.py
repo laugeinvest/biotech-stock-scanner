@@ -40,6 +40,18 @@ def summarize_instruments(
     if not items:
         return DilutionSummary(0,0,None,"NO_INSTRUMENTS_RECONCILED",
             ("No instrument-level evidence supplied",))
+    if excluded and not active:
+        return DilutionSummary(
+            disclosed_instruments=len(items),
+            known_underlying_shares=0,
+            fully_diluted_shares=None,
+            status="NO_ACTIVE_INSTRUMENTS",
+            limitations=(
+                "All disclosed instruments expired before the report date; no active potential shares were counted",
+                "Fully diluted capitalization remains unavailable because the instrument ledger is not proof of complete issuer-wide disclosure",
+            ),
+            excluded_expired_instruments=len(excluded),
+        )
     limitations=[]
     if excluded:
         limitations.append("Expired instruments excluded from potential-share total as of supplied date")
@@ -76,7 +88,7 @@ def summarize_instruments(
     status="GROSS_SHARE_LEDGER_COMPLETE" if complete else "PARTIAL_RECONCILIATION"
     if complete:
         limitations.append("Gross potential-share count only; not GAAP diluted EPS or treasury-stock-method capitalization")
-    capacity_rows=[item for item in items if item.registered_capacity is not None or item.drawn_amount is not None]
+    capacity_rows=[item for item in active if item.registered_capacity is not None or item.drawn_amount is not None]
     capacity_units={item.capacity_unit for item in capacity_rows}
     capacity_unit=next(iter(capacity_units)) if len(capacity_units)==1 else None
     if capacity_rows and (None in capacity_units or len(capacity_units)>1):
