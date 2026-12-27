@@ -140,3 +140,25 @@ def test_invalid_filing_date_is_rejected(filing_date):
         extract_pipeline_disclosure_evidence(
             malformed, b"Our investigational drug candidate is in Phase II treatment development.", "2026-12-26"
         )
+
+
+def test_table_cells_are_separated_before_pipeline_evidence_matching():
+    body = (
+        b"<table><tr><td>Our pipeline includes several development programs.</td>"
+        b"<td>Separately, we sell an approved therapeutic drug.</td></tr></table>"
+    )
+    assert extract_pipeline_disclosure_evidence(
+        filing(), body, "2026-12-26"
+    ) == ()
+
+
+def test_pipeline_and_therapeutic_context_in_one_table_cell_remain_evidence():
+    body = (
+        b"<table><tr><td>Our investigational antibody product candidate is in "
+        b"Phase II clinical development for treatment of the disease.</td></tr></table>"
+    )
+    result = extract_pipeline_disclosure_evidence(
+        filing(), body, "2026-12-26"
+    )
+    assert len(result) == 1
+    assert result[0].evidence_type == "PIPELINE_DISCLOSURE"
