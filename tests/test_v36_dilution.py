@@ -109,3 +109,15 @@ def test_all_expired_instruments_are_not_reported_as_partial_active_dilution():
     assert result.registered_capacity is None
     assert result.drawn_capacity is None
     assert any("All disclosed instruments expired" in item for item in result.limitations)
+
+
+def test_unverified_instrument_capacity_is_not_aggregated():
+    item = DilutionInstrument(
+        "ATM", None, None, "USD", None, "https://example.org/unverified",
+        False, registered_capacity=1000, drawn_amount=250, capacity_unit="USD",
+    )
+    result = summarize_instruments([item], 1000)
+    assert result.registered_capacity is None
+    assert result.drawn_capacity is None
+    assert result.capacity_unit is None
+    assert any("Unverified registered/drawn capacity excluded" in item for item in result.limitations)
