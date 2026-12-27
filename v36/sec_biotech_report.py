@@ -333,7 +333,7 @@ def build_sec_biotech_report(
                 "VALIDATED_INTELLIGENCE_CARD"
                 if card is not None and (card.opportunity_score is not None or card.risk_score is not None)
                 else "VALIDATED_SIGNAL_CARD_INCOMPLETE"
-                if card is not None
+                if card is not None and bool(card.signals)
                 else "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
             ),
             "intelligence_card": ({
