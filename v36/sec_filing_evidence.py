@@ -68,12 +68,8 @@ def _filing_text(body: bytes) -> str:
             parser.feed(decoded)
             parser.close()
         except ValueError as exc:
-            # Keep malformed filing markup as a typed, payload-free failure so the
-            # discovery layer can report a stable reason without echoing SEC content.
             raise ValueError("SEC filing HTML parser rejected malformed document") from exc
         visible = "".join(parser.parts)
-    # Preserve paragraph/block boundaries. A pipeline phrase in one section must
-    # not borrow a therapeutic keyword from an unrelated adjacent section.
     return "\n".join(
         normalized for line in visible.splitlines()
         if (normalized := re.sub(r"\s+", " ", line).strip())
@@ -86,19 +82,32 @@ def extract_pipeline_disclosure_evidence(
     """Return source-linked review evidence for matched SEC filing passages.
 
     A passage must contain at least one pipeline/development marker and one
-    therapeutic-context marker. Matches are review leads, not a definitive biotech
-    label or an investment signal.
+    therapeutic-context marker. Only filings published on or before as_of are
+    eligible; future-dated filings return no evidence.
     """
     if not isinstance(filing, SecFiling):
         raise TypeError("filing must be a validated SecFiling")
     try:
         if not isinstance(as_of, str) or date.fromisoformat(as_of).isoformat() != as_of:
             raise ValueError
+        parsed_as_of = date.fromisoformat(as_of)
     except ValueError as exc:
         raise ValueError("as_of must be a canonical ISO date") from exc
+    try:
+        if (
+            not isinstance(filing.filing_date, str)
+            or date.fromisoformat(filing.filing_date).isoformat() != filing.filing_date
+        ):
+            raise ValueError
+        filed_on = date.fromisoformat(filing.filing_date)
+    except ValueError as exc:
+        raise ValueError("SEC filing_date must be a canonical ISO date") from exc
+    if filed_on > parsed_as_of:
+        return ()
+
     text = _filing_text(body)
     if not text:
-        return ()
+        return ""
     evidence = []
     seen = set()
     for paragraph in text.splitlines():
