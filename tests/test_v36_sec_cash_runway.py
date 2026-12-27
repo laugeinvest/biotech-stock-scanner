@@ -166,3 +166,36 @@ def test_runway_remains_unknown_when_only_combined_restricted_cash_is_reported()
     assert result.cash_value is None
     assert result.runway_months is None
     assert "cash balance" in result.reason
+
+
+def test_runway_excludes_sec_facts_retrieved_after_as_of_date():
+    from dataclasses import replace
+
+    facts = [
+        replace(
+            item,
+            retrieved_at=datetime(2026, 12, 18, tzinfo=timezone.utc),
+        )
+        for item in sample_facts()
+    ]
+
+    result = assess_cash_runway(facts, "2026-12-17")
+
+    assert result.status == "UNKNOWN"
+    assert result.cash_value is None
+    assert result.runway_months is None
+
+
+def test_runway_keeps_only_pre_cutoff_observations_when_some_are_future_retrieved():
+    from dataclasses import replace
+
+    facts = sample_facts()
+    facts[0] = replace(
+        facts[0],
+        retrieved_at=datetime(2026, 12, 18, tzinfo=timezone.utc),
+    )
+
+    result = assess_cash_runway(facts, "2026-12-17")
+
+    assert result.status == "UNKNOWN"
+    assert result.cash_value is None
