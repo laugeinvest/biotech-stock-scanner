@@ -121,7 +121,7 @@ def test_runway_remains_unknown_when_quarterly_burn_periods_have_a_gap():
         fact("NetCashProvidedByUsedInOperatingActivities", -3_600_000,
              "2026-07-01", "2026-09-30", "2026-11-05"),
     ]
-    result = assess_cash_runway(facts, "2026-10-15")
+    result = assess_cash_runway(facts, "2026-11-15")
     assert result.status == "UNKNOWN"
     assert result.runway_months is None
     assert "contiguous" in result.reason
