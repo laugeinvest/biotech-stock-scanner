@@ -87,3 +87,19 @@ def test_positive_fcf_maps_to_full_financial_resilience_opportunity():
         minimum_coverage=1.0, minimum_confidence=0.6,
     )
     assert card.opportunity_score == 100.0
+
+
+def test_facts_retrieved_after_as_of_are_excluded_from_point_in_time_signal():
+    from dataclasses import replace
+
+    future_retrieval = tuple(
+        replace(
+            fact,
+            retrieved_at=datetime(2026, 12, 25, tzinfo=timezone.utc),
+        )
+        for fact in _facts()
+    )
+
+    signal = build_sec_financial_signals(future_retrieval, "2026-12-24")
+
+    assert signal is None
