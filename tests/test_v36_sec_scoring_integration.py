@@ -256,3 +256,29 @@ def test_default_sec_fcf_signal_is_only_partial_and_does_not_create_scores(tmp_p
     assert candidate["score_status"] == "VALIDATED_SIGNAL_CARD_INCOMPLETE"
     assert report["status"] == "PARTIAL_ANALYSIS"
     assert report["status"] == "PARTIAL_ANALYSIS"
+
+
+@pytest.mark.parametrize(
+    "retrieved_at,published_at,error_match",
+    [
+        ("2026-12-23T00:00:00+00:00", None, "retrieved after"),
+        ("2026-12-22T00:00:00+00:00", "2026-12-23", "published after"),
+        ("not-a-date", None, "valid retrieved_at date"),
+    ],
+)
+def test_scoring_rejects_future_or_invalid_evidence_provenance(
+    retrieved_at, published_at, error_match
+):
+    from dataclasses import replace
+
+    signal = _signal("clinical_momentum", 80.0)
+    evidence = replace(
+        signal.evidence[0],
+        retrieved_at=retrieved_at,
+        published_at=published_at,
+    )
+    signal = replace(signal, evidence=(evidence,))
+    with pytest.raises(ValueError, match=error_match):
+        build_intelligence_card(
+            "sec-cik-0000000001", "EXM", "2026-12-22", [signal], []
+        )
