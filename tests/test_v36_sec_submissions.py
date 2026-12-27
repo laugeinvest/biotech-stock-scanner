@@ -283,3 +283,29 @@ def test_fetch_primary_document_accepts_accession_from_filing_agent_cik():
     assert calls == [(
         filing.primary_doc_url, 30, "V36 test contact test@example.org"
     )]
+
+
+def test_fetch_primary_document_rejects_filing_agent_cik_as_archive_issuer_path():
+    from v36.sec_submissions import SecFiling
+    calls = []
+    client = SecSubmissionsClient(
+        "V36 test contact test@example.org",
+        opener=lambda request, timeout=0: calls.append(request.full_url),
+        min_interval=0.1,
+    )
+    # The accession prefix is the filing agent CIK, but the archive directory
+    # must still use the issuer CIK supplied by the validated submissions row.
+    filing = SecFiling(
+        cik="0001234567",
+        accession_number="0007654321-26-000001",
+        form="10-Q",
+        filing_date="2026-11-01",
+        primary_document="report.htm",
+        primary_doc_url=(
+            "https://www.sec.gov/Archives/edgar/data/7654321/"
+            "000765432126000001/report.htm"
+        ),
+    )
+    with pytest.raises(ValueError, match="does not match filing identity"):
+        client.fetch_primary_document(filing)
+    assert calls == []
