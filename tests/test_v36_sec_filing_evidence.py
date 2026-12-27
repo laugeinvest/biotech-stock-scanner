@@ -118,3 +118,25 @@ def test_same_paragraph_pipeline_and_therapeutic_terms_remain_evidence():
     )
     assert len(result) == 1
     assert "investigational" in result[0].detail.lower()
+
+
+def test_future_filed_document_cannot_create_as_of_evidence():
+    from dataclasses import replace
+
+    future = replace(filing(), filing_date="2026-12-27")
+    body = b"Our investigational antibody product candidate is in Phase II clinical development for treatment."
+
+    assert extract_pipeline_disclosure_evidence(
+        future, body, "2026-12-26"
+    ) == ()
+
+
+@pytest.mark.parametrize("filing_date", ["2026-2-1", "2026-02-30", None])
+def test_invalid_filing_date_is_rejected(filing_date):
+    from dataclasses import replace
+
+    malformed = replace(filing(), filing_date=filing_date)
+    with pytest.raises(ValueError, match="filing_date must be a canonical ISO date"):
+        extract_pipeline_disclosure_evidence(
+            malformed, b"Our investigational drug candidate is in Phase II treatment development.", "2026-12-26"
+        )
