@@ -43,6 +43,10 @@ def test_report_separates_sic_only_review_queue_from_biotech_specific_evidence()
     assert report["review_lead_count"] == 2
     assert report["biotech_specific_evidence_lead_count"] == 1
     assert report["industry_only_review_lead_count"] == 1
+    assert report["analysis_counts"]["without_validated_signal_card"] == 2
+    assert report["analysis_counts"]["opportunity_score_available"] == 0
+    assert report["analysis_counts"]["risk_score_available"] == 0
+    assert report["analysis_counts"]["clinical_trial_review_lead_count"] == 0
 
 
 
@@ -73,6 +77,19 @@ def test_unscored_sec_lead_keeps_opportunity_risk_and_confidence_unknown():
     assert candidate["data_coverage"] == 1 / 7
     assert candidate["source_coverage"]["available_domains"] == 1
     assert candidate["source_coverage"]["components"]["biotech_evidence"] is True
+    assert report["analysis_counts"] == {
+        "opportunity_score_available": 0,
+        "risk_score_available": 0,
+        "evidence_confidence_available": 0,
+        "validated_intelligence_cards": 0,
+        "incomplete_signal_cards": 0,
+        "without_validated_signal_card": 1,
+        "score_status_counts": {"NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD": 1},
+        "candidates_with_clinical_trial_review_leads": 0,
+        "clinical_trial_review_lead_count": 0,
+        "cash_runway_status_counts": {"NOT_AVAILABLE": 1},
+        "dilution_status_counts": {"NOT_ASSESSED_NO_DOCUMENTED_INSTRUMENT_RECONCILIATION": 1},
+    }
 
 
 
@@ -107,6 +124,27 @@ def test_single_partial_financial_signal_does_not_create_opportunity_or_risk_sco
     assert card.data_coverage == 0.25
     assert "INSUFFICIENT_SIGNAL_COVERAGE" in card.warnings
     assert "RISK_DATA_INCOMPLETE" in card.warnings
+
+    pipeline = SimpleNamespace(
+        as_of="2026-12-26",
+        issuers=(_row("sec-cik-0000000001", ("PIPELINE_DISCLOSURE",)),),
+        warnings=(),
+        source_status={
+            "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+            "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+            "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+        },
+        status="SUCCESS",
+        universe_count=1,
+    )
+    report = build_sec_biotech_report(
+        pipeline, "2026-12-26",
+        intelligence_cards={"sec-cik-0000000001": card},
+    )
+    assert report["analysis_counts"]["incomplete_signal_cards"] == 1
+    assert report["analysis_counts"]["evidence_confidence_available"] == 1
+    assert report["analysis_counts"]["opportunity_score_available"] == 0
+    assert report["analysis_counts"]["risk_score_available"] == 0
 
 def test_empty_intelligence_card_is_not_mislabeled_as_validated_signal_card():
     from v36.models import IntelligenceCard
