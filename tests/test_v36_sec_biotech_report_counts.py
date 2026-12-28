@@ -206,6 +206,8 @@ def test_markdown_exposes_analysis_counts_without_claiming_unavailable_scores():
     )
     report = build_sec_biotech_report(pipeline, "2026-12-26")
     markdown = render_markdown(report)
+    assert report["candidate_count"] == 1
+    assert len(report["candidates"]) == 1
 
     assert "**SEC review leads (not confirmed biotech companies):** 2" in markdown
     assert "**Leads with biotech-specific SEC evidence:** 1" in markdown
