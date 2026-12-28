@@ -75,11 +75,11 @@ class Submissions:
         )
 
     def fetch_primary_document(self, filing):
-        # The production discovery contract requires a validated SecFiling and
-        # an actual successful document retrieval, even when the body has no
-        # pipeline disclosure. Keep this fixture neutral to isolate SIC tests.
+        # This fixture supplies an explicit, source-linked development disclosure;
+        # SIC alone remains insufficient to create a biotech analysis candidate.
         assert isinstance(filing, SecFiling)
-        return b"<html><p>General corporate information only.</p></html>"
+        return (b"<html><p>Our pipeline includes a Phase 1 drug candidate "
+                b"for treatment of a rare disease.</p></html>")
 
 
 class Facts:
