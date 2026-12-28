@@ -7,6 +7,7 @@ from v36.adapters import AdapterBatch
 from v36.issuers import Issuer, Listing
 from v36.models import EvidenceLevel, EvidenceRef, Signal
 from v36.scoring import build_intelligence_card
+from v36.sec_submissions import SecFiling
 from v36_sec_biotech_scan import run_scan
 
 
