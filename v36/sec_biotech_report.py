@@ -211,6 +211,17 @@ def build_sec_biotech_report(
             not isinstance(independent_sources, int) or independent_sources < 0
         ):
             raise ValueError("independent verified source count must be a non-negative integer or None")
+        # Every asserted SEC evidence category/source count needs provenance,
+        # including industry-code-only review leads that are not promoted to
+        # biotech analysis candidates. Filtering must never hide an unreferenced
+        # evidence claim from validation.
+        has_verified_source_claim = bool(evidence_types) or (
+            isinstance(independent_sources, int)
+            and not isinstance(independent_sources, bool)
+            and independent_sources > 0
+        )
+        if has_verified_source_claim and not evidence_urls:
+            raise ValueError("verified SEC evidence requires at least one HTTPS evidence URL")
 
     # Keep the SEC review queue broader than the candidate-analysis set.
     # SIC/industry-code-only issuers remain visible in aggregate lead counts,
