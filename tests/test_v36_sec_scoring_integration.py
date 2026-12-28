@@ -33,9 +33,24 @@ class _Submissions:
             sic="2836",
             sic_description="Biological Products",
             source_url=f"https://data.sec.gov/submissions/CIK{cik}.json",
-            recent_filings=(),
+            recent_filings=(SecFiling(
+                cik=cik,
+                accession_number="0000000001-26-000001",
+                form="10-Q",
+                filing_date="2026-12-20",
+                primary_document="quarterly.htm",
+                primary_doc_url=(
+                    "https://www.sec.gov/Archives/edgar/data/1/"
+                    "000000000126000001/quarterly.htm"
+                ),
+            ),),
             skipped_primary_documents=0,
         )
+
+    def fetch_primary_document(self, filing):
+        assert isinstance(filing, SecFiling)
+        return (b"<html><p>Our pipeline includes a Phase 1 drug candidate "
+                b"for treatment of a rare disease.</p></html>")
 
 
 class _Facts:
