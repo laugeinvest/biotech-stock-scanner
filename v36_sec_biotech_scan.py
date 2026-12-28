@@ -13,7 +13,10 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from v36.clinical_enrichment import (\n    ClinicalIssuerCoverage, ClinicalTrialsEnrichment,\n    enrich_issuers_with_clinical_trials,\n)
+from v36.clinical_enrichment import (
+    ClinicalIssuerCoverage, ClinicalTrialsEnrichment,
+    enrich_issuers_with_clinical_trials,
+)
 from v36.clinical_trials import ClinicalTrialsClient
 from v36.report import write_scan_report
 from v36.sec_biotech_pipeline import run_sec_biotech_enrichment
