@@ -194,8 +194,6 @@ def render_markdown(report: Mapping[str, Any]) -> str:
                 ))
         lines.append("")
     lines.extend(["## Source coverage", ""])
-        "",
-    ]
     if report["source_status"]:
         lines.extend(f"- {name}: {status}" for name, status in report["source_status"].items())
     else:
