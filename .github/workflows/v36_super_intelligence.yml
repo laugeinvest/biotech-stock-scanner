@@ -6,6 +6,7 @@ on:
     paths:
       - "v36/**"
       - "v36_sec_biotech_scan.py"
+      - ".github/workflows/v36-us-sec-daily.yml"
       - "tests/test_v36_*.py"
       - ".github/workflows/v36_super_intelligence.yml"
   pull_request:
