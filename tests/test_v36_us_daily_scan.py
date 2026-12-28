@@ -62,6 +62,7 @@ class V36UsDailyScanTests(unittest.TestCase):
         self.assertIn('report.get("report_type") != "US_SEC_BIOTECH_ANALYSIS"', workflow)
         self.assertIn('{"ANALYSIS_GENERATED", "NO_CANDIDATES", "PARTIAL_ANALYSIS"}', workflow)
         self.assertIn("path: reports/v36-us-biotech/", workflow)
+        self.assertIn("ref: ${{ github.sha }}", workflow)
         self.assertIn("if-no-files-found: error", workflow)
         self.assertNotIn("python v36_us_daily_scan.py", workflow)
 
