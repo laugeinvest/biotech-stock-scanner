@@ -39,11 +39,12 @@ def test_report_separates_sic_only_review_queue_from_biotech_specific_evidence()
 
     report = build_sec_biotech_report(pipeline, "2026-12-26")
 
-    assert report["candidate_count"] == 2
+    assert report["candidate_count"] == 1
+    assert len(report["candidates"]) == 1
     assert report["review_lead_count"] == 2
     assert report["biotech_specific_evidence_lead_count"] == 1
     assert report["industry_only_review_lead_count"] == 1
-    assert report["analysis_counts"]["without_validated_signal_card"] == 2
+    assert report["analysis_counts"]["without_validated_signal_card"] == 1
     assert report["analysis_counts"]["opportunity_score_available"] == 0
     assert report["analysis_counts"]["risk_score_available"] == 0
     assert report["analysis_counts"]["clinical_trial_review_lead_count"] == 0
