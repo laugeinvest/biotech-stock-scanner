@@ -306,7 +306,7 @@ def test_one_command_runner_writes_dated_json_and_markdown_from_composed_pipelin
     # must not trigger sponsor-name queries or be reported as trial coverage.
     assert clinical.calls == []
     assert report["source_status"]["CLINICALTRIALS_GOV"] == "PARTIAL"
-    assert report["candidates"][0]["clinical_coverage"]["state"] == "NOT_RUN"
+    assert report["candidates"][0]["source_coverage"]["components"]["clinical_trials_source"] is False
     assert report["status"] == "PARTIAL_ANALYSIS"
     assert "UNKNOWN" in markdown_path.read_text(encoding="utf-8")
 
