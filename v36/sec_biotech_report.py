@@ -128,12 +128,17 @@ def build_sec_biotech_report(
             raise TypeError("clinical_result must be ClinicalTrialsEnrichment")
         expected_issuer_ids = {row.issuer_id for row in issuers}
         covered_issuer_ids = {row.issuer_id for row in clinical_result.coverage}
-        incomplete = (
-            covered_issuer_ids != expected_issuer_ids
-            or any(row.state != "SUCCESS" for row in clinical_result.coverage)
-            or bool(clinical_result.errors)
-        )
-        source_status["CLINICALTRIALS_GOV"] = "PARTIAL" if incomplete else "SUCCESS"
+        if not expected_issuer_ids and not clinical_result.errors:
+            # An empty SEC lead set means no clinical queries were applicable.
+            # Do not turn an empty batch into a false SUCCESS source observation.
+            source_status["CLINICALTRIALS_GOV"] = "NOT_APPLICABLE_NO_SEC_REVIEW_LEADS"
+        else:
+            incomplete = (
+                covered_issuer_ids != expected_issuer_ids
+                or any(row.state != "SUCCESS" for row in clinical_result.coverage)
+                or bool(clinical_result.errors)
+            )
+            source_status["CLINICALTRIALS_GOV"] = "PARTIAL" if incomplete else "SUCCESS"
         studies_by_id = {study.nct_id: study for study in clinical_result.studies}
         matches_by_issuer = {}
         for match in clinical_result.sponsor_matches:
