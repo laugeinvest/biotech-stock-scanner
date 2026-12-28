@@ -368,4 +368,55 @@ def build_sec_biotech_report(
         and not (set(candidate["verified_evidence_types"]) & biotech_specific_types)
         for candidate in candidates
     )
+    # Publish explicit score and enrichment counts alongside the candidate total.
+    # This prevents a successful artifact upload or a large review queue from being
+    # mistaken for a scored biotech scan.
+    score_statuses = sorted({candidate["score_status"] for candidate in candidates})
+    report["analysis_counts"] = {
+        "opportunity_score_available": sum(
+            candidate["opportunity_score"] is not None for candidate in candidates
+        ),
+        "risk_score_available": sum(
+            candidate["risk_score"] is not None for candidate in candidates
+        ),
+        "evidence_confidence_available": sum(
+            candidate["evidence_confidence"] is not None for candidate in candidates
+        ),
+        "validated_intelligence_cards": sum(
+            candidate["score_status"] == "VALIDATED_INTELLIGENCE_CARD"
+            for candidate in candidates
+        ),
+        "incomplete_signal_cards": sum(
+            candidate["score_status"] == "VALIDATED_SIGNAL_CARD_INCOMPLETE"
+            for candidate in candidates
+        ),
+        "without_validated_signal_card": sum(
+            candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
+            for candidate in candidates
+        ),
+        "score_status_counts": {
+            status: sum(candidate["score_status"] == status for candidate in candidates)
+            for status in score_statuses
+        },
+        "candidates_with_clinical_trial_review_leads": sum(
+            bool(candidate["clinical_trials"]) for candidate in candidates
+        ),
+        "clinical_trial_review_lead_count": sum(
+            len(candidate["clinical_trials"]) for candidate in candidates
+        ),
+        "cash_runway_status_counts": {
+            status: sum(
+                (getattr(candidate.get("cash_runway"), "status", None) or "NOT_AVAILABLE") == status
+                for candidate in candidates
+            )
+            for status in sorted({
+                getattr(candidate.get("cash_runway"), "status", None) or "NOT_AVAILABLE"
+                for candidate in candidates
+            })
+        },
+        "dilution_status_counts": {
+            status: sum(candidate["dilution"]["status"] == status for candidate in candidates)
+            for status in sorted({candidate["dilution"]["status"] for candidate in candidates})
+        },
+    }
     return report
