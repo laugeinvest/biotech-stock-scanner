@@ -192,6 +192,26 @@ def build_sec_biotech_report(
     clinical_coverage_by_issuer = {
         item.issuer_id: item.state for item in (clinical_result.coverage if clinical_result else ())
     }
+    # Validate provenance on every SEC enrichment row before filtering the
+    # analysis set. Otherwise malformed URLs/types on SIC-only review leads
+    # would be silently hidden by the biotech-specific candidate gate.
+    for row in issuers:
+        evidence_urls = getattr(row, "evidence_urls", None)
+        if not isinstance(evidence_urls, (tuple, list)):
+            raise TypeError("SEC biotech evidence URLs must be a sequence")
+        if any(not isinstance(url, str) or not url.startswith("https://") for url in evidence_urls):
+            raise ValueError("SEC biotech evidence requires HTTPS source URLs")
+        evidence_types = tuple(getattr(row, "verified_evidence_types", ()))
+        if any(not isinstance(item, str) or not item.strip() for item in evidence_types):
+            raise ValueError("verified biotech evidence types must be non-empty strings")
+        independent_sources = getattr(row, "independent_verified_sources", None)
+        if isinstance(independent_sources, bool):
+            independent_sources = None
+        elif independent_sources is not None and (
+            not isinstance(independent_sources, int) or independent_sources < 0
+        ):
+            raise ValueError("independent verified source count must be a non-negative integer or None")
+
     # Keep the SEC review queue broader than the candidate-analysis set.
     # SIC/industry-code-only issuers remain visible in aggregate lead counts,
     # but must not be presented as biotech candidates or inflate score coverage.
