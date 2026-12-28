@@ -183,3 +183,32 @@ def test_empty_intelligence_card_is_not_mislabeled_as_validated_signal_card():
     assert candidate["risk_score"] is None
     assert candidate["evidence_confidence"] is None
     assert candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
+
+
+
+def test_markdown_exposes_analysis_counts_without_claiming_unavailable_scores():
+    from v36.report import render_markdown
+
+    pipeline = SimpleNamespace(
+        as_of="2026-12-26",
+        issuers=(_row("sec-cik-0000000001", ("PIPELINE_DISCLOSURE",)),),
+        warnings=(),
+        source_status={
+            "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+            "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+            "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+        },
+        status="SUCCESS",
+        universe_count=1,
+    )
+    report = build_sec_biotech_report(pipeline, "2026-12-26")
+    markdown = render_markdown(report)
+
+    assert "## Analysis coverage" in markdown
+    assert "- Opportunity scores available: 0" in markdown
+    assert "- Risk scores available: 0" in markdown
+    assert "- Evidence-confidence values available: 0" in markdown
+    assert "- Candidates without a validated signal card: 1" in markdown
+    assert "- Clinical-trial review leads: 0" in markdown
+    assert "Cash-runway statuses: NOT_AVAILABLE=1" in markdown
+    assert "Dilution statuses: NOT_ASSESSED_NO_DOCUMENTED_INSTRUMENT_RECONCILIATION=1" in markdown
