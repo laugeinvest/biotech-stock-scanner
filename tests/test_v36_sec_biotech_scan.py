@@ -1,7 +1,11 @@
 import unittest
 from types import SimpleNamespace
 
-from v36_sec_biotech_scan import partition_clinical_review_issuers
+from v36_sec_biotech_scan import (
+    partition_clinical_review_issuers,
+    resolve_clinical_review_issuers,
+)
+from v36.issuers import Issuer, Listing
 
 
 class ClinicalReviewPartitionTests(unittest.TestCase):
@@ -37,6 +41,31 @@ class ClinicalReviewPartitionTests(unittest.TestCase):
 
     def test_empty_batch_is_stable(self):
         self.assertEqual(partition_clinical_review_issuers(()), ((), ()))
+
+    def test_clinical_review_rows_resolve_to_canonical_sec_issuer_records(self):
+        issuer = Issuer(
+            issuer_id="sec-cik-0000000001",
+            legal_name="Example Therapeutics",
+            domicile="US",
+            listings=(Listing("EXM", "NASDAQ", "US", "USD", is_primary=True),),
+        )
+        lead = SimpleNamespace(
+            issuer_id=issuer.issuer_id,
+            verified_evidence_types=("PIPELINE_DISCLOSURE",),
+        )
+        sic_only = SimpleNamespace(
+            issuer_id="sec-cik-0000000002",
+            verified_evidence_types=("INDUSTRY_CLASSIFICATION",),
+        )
+
+        eligible, skipped = resolve_clinical_review_issuers(
+            (lead, sic_only), {issuer.issuer_id: issuer}
+        )
+
+        self.assertEqual(eligible, (issuer,))
+        self.assertIsInstance(eligible[0], Issuer)
+        self.assertEqual(skipped, (sic_only,))
+
 
 
 if __name__ == "__main__":
