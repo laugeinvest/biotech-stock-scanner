@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from v36.clinical_enrichment import enrich_issuers_with_clinical_trials
+from v36.clinical_enrichment import (\n    ClinicalIssuerCoverage, ClinicalTrialsEnrichment,\n    enrich_issuers_with_clinical_trials,\n)
 from v36.clinical_trials import ClinicalTrialsClient
 from v36.report import write_scan_report
 from v36.sec_biotech_pipeline import run_sec_biotech_enrichment
@@ -26,6 +26,29 @@ from v36.scoring import build_intelligence_card
 from v36.sec_financial_signals import build_sec_financial_signals
 
 _TZ = ZoneInfo("Europe/Copenhagen")
+
+# Trial sponsor-name searches are useful review leads only after SEC evidence has
+# established an issuer-specific product/pipeline context. Searching every SIC-only
+# issuer creates a large, low-specificity query load and can surface unrelated trials.
+_CLINICAL_ELIGIBLE_EVIDENCE = frozenset({
+    "OFFICIAL_COMPANY_DESCRIPTION",
+    "PIPELINE_DISCLOSURE",
+    "REGULATORY_PRODUCT",
+})
+
+
+def partition_clinical_review_issuers(issuer_rows):
+    """Return evidence-qualified issuers and explicit NOT_RUN rows, in stable order."""
+    eligible = []
+    skipped = []
+    for row in sorted(issuer_rows, key=lambda item: item.issuer_id):
+        evidence_types = set(getattr(row, "verified_evidence_types", ()))
+        if evidence_types & _CLINICAL_ELIGIBLE_EVIDENCE:
+            eligible.append(row)
+        else:
+            skipped.append(row)
+    return tuple(eligible), tuple(skipped)
+
 
 
 def run_scan(
@@ -59,12 +82,34 @@ def run_scan(
                     generated[row.issuer_id] = (signal,)
         signals_by_issuer = generated
     issuer_by_id = {issuer.issuer_id: issuer for issuer in batch.issuers}
-    clinical_issuers = tuple(
-        issuer_by_id[key] for key in sorted(candidate_ids) if key in issuer_by_id
+    candidate_rows = tuple(
+        row for row in result.issuers if row.issuer_id in issuer_by_id
+    )
+    clinical_eligible, clinical_not_run = partition_clinical_review_issuers(
+        candidate_rows
     )
     clinical = enrich_issuers_with_clinical_trials(
-        clinical_issuers, clinical_client
+        clinical_eligible, clinical_client
     )
+    if clinical_not_run:
+        # Keep every SEC candidate visible in clinical coverage. A skipped search
+        # is NOT_RUN, never a negative trial finding or successful coverage.
+        clinical = ClinicalTrialsEnrichment(
+            studies=clinical.studies,
+            sponsor_matches=clinical.sponsor_matches,
+            coverage=clinical.coverage + tuple(
+                ClinicalIssuerCoverage(
+                    row.issuer_id,
+                    "NOT_RUN",
+                    0,
+                    0,
+                    ("ClinicalTrials.gov search not run: no verified SEC biotech-specific product/pipeline evidence",),
+                )
+                for row in clinical_not_run
+            ),
+            conflicted_study_ids=clinical.conflicted_study_ids,
+            errors=clinical.errors,
+        )
     if intelligence_cards is not None and (signals_by_issuer is not None or risk_signals_by_issuer is not None):
         raise ValueError("supply validated intelligence_cards or signal inputs, not both")
     if signals_by_issuer is not None or risk_signals_by_issuer is not None:
