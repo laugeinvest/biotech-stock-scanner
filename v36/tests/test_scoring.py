@@ -22,6 +22,34 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(card.opportunity_score,80)
         self.assertEqual(card.data_coverage,1)
 
+    def test_evidence_confidence_uses_dimension_weights(self):
+        signals = [
+            self.sig("clinical_momentum", 80, c=0.1),
+            self.sig("financial_resilience", 80, c=0.9),
+        ]
+        card = build_intelligence_card(
+            "x", "X", "2026-01-01", signals, [],
+            weights={"clinical_momentum": 0.1, "financial_resilience": 0.9},
+            minimum_coverage=1.0,
+            minimum_confidence=0.0,
+        )
+        self.assertAlmostEqual(card.evidence_confidence, 0.82)
+
+    def test_low_weight_high_confidence_signal_cannot_mask_core_low_confidence(self):
+        signals = [
+            self.sig("clinical_momentum", 80, c=0.95),
+            self.sig("financial_resilience", 80, c=0.2),
+        ]
+        card = build_intelligence_card(
+            "x", "X", "2026-01-01", signals, [],
+            weights={"clinical_momentum": 0.05, "financial_resilience": 0.95},
+            minimum_coverage=1.0,
+            minimum_confidence=0.6,
+        )
+        self.assertAlmostEqual(card.evidence_confidence, 0.2375)
+        self.assertIsNone(card.opportunity_score)
+        self.assertIn("INSUFFICIENT_EVIDENCE_CONFIDENCE", card.warnings)
+
     def test_unknown_not_zero(self):
         s=Signal("clinical_momentum",None,"UNKNOWN",EvidenceLevel.UNKNOWN,0,as_of="2026-01-01")
         card=build_intelligence_card("x","X","2026-01-01",[s],[])
