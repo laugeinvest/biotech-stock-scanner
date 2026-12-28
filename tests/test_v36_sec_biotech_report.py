@@ -29,6 +29,14 @@ def issuer_row():
         cash_runway=None,
         recent_filings=({"form": "10-Q", "filing_date": "2026-11-01", "url": "https://www.sec.gov/Archives/edgar/data/1/q.htm"},),
         warnings=(),
+        verified_evidence_types=("OFFICIAL_COMPANY_DESCRIPTION",),
+        independent_verified_sources=1,
+        evidence_details=({
+            "evidence_type": "OFFICIAL_COMPANY_DESCRIPTION",
+            "source_url": "https://www.sec.gov/Archives/edgar/data/1/filing.htm",
+            "observed_on": "2026-12-17",
+            "detail": "Issuer filing describes its therapeutic development business.",
+        },),
     )
 
 
