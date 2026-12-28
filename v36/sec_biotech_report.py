@@ -192,8 +192,20 @@ def build_sec_biotech_report(
     clinical_coverage_by_issuer = {
         item.issuer_id: item.state for item in (clinical_result.coverage if clinical_result else ())
     }
+    # Keep the SEC review queue broader than the candidate-analysis set.
+    # SIC/industry-code-only issuers remain visible in aggregate lead counts,
+    # but must not be presented as biotech candidates or inflate score coverage.
+    biotech_specific_types = {
+        "OFFICIAL_COMPANY_DESCRIPTION",
+        "PIPELINE_DISCLOSURE",
+        "REGULATORY_PRODUCT",
+    }
+    biotech_candidate_issuers = tuple(
+        row for row in issuers
+        if set(getattr(row, "verified_evidence_types", ())) & biotech_specific_types
+    )
     candidates = []
-    for row in sorted(issuers, key=lambda item: item.issuer_id):
+    for row in sorted(biotech_candidate_issuers, key=lambda item: item.issuer_id):
         evidence_urls = getattr(row, "evidence_urls", None)
         if not isinstance(evidence_urls, (tuple, list)):
             raise TypeError("SEC biotech evidence URLs must be a sequence")
@@ -358,20 +370,15 @@ def build_sec_biotech_report(
     # Distinguish the total SEC review queue from leads with actual product or
     # pipeline disclosure. An SIC industry match alone must not be presented as
     # biotech-specific evidence or silently inflate the stronger-evidence count.
-    biotech_specific_types = {
-        "OFFICIAL_COMPANY_DESCRIPTION",
-        "PIPELINE_DISCLOSURE",
-        "REGULATORY_PRODUCT",
-    }
-    report["review_lead_count"] = len(candidates)
+    report["review_lead_count"] = len(issuers)
     report["biotech_specific_evidence_lead_count"] = sum(
-        bool(set(candidate["verified_evidence_types"]) & biotech_specific_types)
-        for candidate in candidates
+        bool(set(getattr(row, "verified_evidence_types", ())) & biotech_specific_types)
+        for row in issuers
     )
     report["industry_only_review_lead_count"] = sum(
-        "INDUSTRY_CLASSIFICATION" in candidate["verified_evidence_types"]
-        and not (set(candidate["verified_evidence_types"]) & biotech_specific_types)
-        for candidate in candidates
+        "INDUSTRY_CLASSIFICATION" in set(getattr(row, "verified_evidence_types", ()))
+        and not (set(getattr(row, "verified_evidence_types", ())) & biotech_specific_types)
+        for row in issuers
     )
     # Publish explicit score and enrichment counts alongside the candidate total.
     # This prevents a successful artifact upload or a large review queue from being
