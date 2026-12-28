@@ -54,6 +54,21 @@ def partition_clinical_review_issuers(issuer_rows):
 
 
 
+def resolve_clinical_review_issuers(issuer_rows, issuer_by_id):
+    """Resolve evidence-qualified SEC enrichment rows to canonical Issuer records."""
+    eligible_rows, skipped_rows = partition_clinical_review_issuers(issuer_rows)
+    missing = tuple(
+        row.issuer_id for row in eligible_rows
+        if row.issuer_id not in issuer_by_id
+    )
+    if missing:
+        raise ValueError("clinical review lead is missing from the SEC issuer universe")
+    return (
+        tuple(issuer_by_id[row.issuer_id] for row in eligible_rows),
+        skipped_rows,
+    )
+
+
 def run_scan(
     batch,
     submissions_client,
