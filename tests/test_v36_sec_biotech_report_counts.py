@@ -191,7 +191,10 @@ def test_markdown_exposes_analysis_counts_without_claiming_unavailable_scores():
 
     pipeline = SimpleNamespace(
         as_of="2026-12-26",
-        issuers=(_row("sec-cik-0000000001", ("PIPELINE_DISCLOSURE",)),),
+        issuers=(
+            _row("sec-cik-0000000001", ("PIPELINE_DISCLOSURE",)),
+            _row("sec-cik-0000000002", ("INDUSTRY_CLASSIFICATION",)),
+        ),
         warnings=(),
         source_status={
             "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
@@ -199,11 +202,15 @@ def test_markdown_exposes_analysis_counts_without_claiming_unavailable_scores():
             "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
         },
         status="SUCCESS",
-        universe_count=1,
+        universe_count=2,
     )
     report = build_sec_biotech_report(pipeline, "2026-12-26")
     markdown = render_markdown(report)
 
+    assert "**SEC review leads (not confirmed biotech companies):** 2" in markdown
+    assert "**Leads with biotech-specific SEC evidence:** 1" in markdown
+    assert "**Industry-code-only review leads:** 1" in markdown
+    assert "Industry classification alone is not proof of biotech activity" in markdown
     assert "## Analysis coverage" in markdown
     assert "- Opportunity scores available: 0" in markdown
     assert "- Risk scores available: 0" in markdown
