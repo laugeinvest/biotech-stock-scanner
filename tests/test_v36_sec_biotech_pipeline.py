@@ -278,11 +278,16 @@ def test_one_command_runner_writes_dated_json_and_markdown_from_composed_pipelin
     from v36_sec_biotech_scan import run_scan
 
     class ClinicalStub:
+        def __init__(self):
+            self.calls = []
+
         def search_issuer(self, issuer, **_kwargs):
+            self.calls.append(issuer.issuer_id)
             return (), (), ()
 
+    clinical = ClinicalStub()
     report, json_path, markdown_path = run_scan(
-        universe(), Submissions(), Facts(), ClinicalStub(),
+        universe(), Submissions(), Facts(), clinical,
         "2026-12-17", tmp_path,
     )
 
@@ -297,7 +302,11 @@ def test_one_command_runner_writes_dated_json_and_markdown_from_composed_pipelin
     assert candidate["opportunity_score"] is None
     assert candidate["risk_score"] is None
     assert candidate["cash_runway"]["status"] == "ESTIMATED_HISTORICAL_RUN_RATE"
-    assert report["source_status"]["CLINICALTRIALS_GOV"] == "SUCCESS"
+    # SIC/industry classification alone is not biotech-specific evidence and
+    # must not trigger sponsor-name queries or be reported as trial coverage.
+    assert clinical.calls == []
+    assert report["source_status"]["CLINICALTRIALS_GOV"] == "PARTIAL"
+    assert report["candidates"][0]["clinical_coverage"]["state"] == "NOT_RUN"
     assert report["status"] == "PARTIAL_ANALYSIS"
     assert "UNKNOWN" in markdown_path.read_text(encoding="utf-8")
 
