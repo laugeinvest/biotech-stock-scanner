@@ -5,6 +5,7 @@ on:
     branches: [v36-super-intelligence]
     paths:
       - "v36/**"
+      - "v36_sec_biotech_scan.py"
       - "tests/test_v36_*.py"
       - ".github/workflows/v36_super_intelligence.yml"
   pull_request:
