@@ -22,7 +22,7 @@ jobs:
       - name: Checkout the workflow's V36 ref
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
