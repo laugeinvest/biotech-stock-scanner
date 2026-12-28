@@ -1,7 +1,14 @@
+import json
+import os
+import sys
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 from types import SimpleNamespace
 
 from v36_sec_biotech_scan import (
+    main,
     partition_clinical_review_issuers,
     resolve_clinical_review_issuers,
 )
@@ -66,6 +73,37 @@ class ClinicalReviewPartitionTests(unittest.TestCase):
         self.assertIsInstance(eligible[0], Issuer)
         self.assertEqual(skipped, (sic_only,))
 
+
+    def test_sec_universe_failure_writes_dated_failure_artifacts_and_returns_partial_exit(self):
+        class BrokenSecUniverse:
+            def __init__(self, user_agent):
+                self.user_agent = user_agent
+
+            def fetch_issuers(self):
+                raise TimeoutError("response body must not be copied")
+
+        with tempfile.TemporaryDirectory() as output_dir:
+            with patch.dict(os.environ, {"SEC_USER_AGENT": "V36 test contact test@example.org"}):
+                with patch("v36_sec_biotech_scan.SecEdgarAdapter", BrokenSecUniverse):
+                    with patch.object(sys, "argv", [
+                        "v36_sec_biotech_scan.py",
+                        "--as-of", "2026-12-28",
+                        "--output-dir", output_dir,
+                    ]):
+                        exit_code = main()
+
+            json_path = Path(output_dir) / "v36_us_sec_biotech_2026-12-28.json"
+            markdown_path = Path(output_dir) / "v36_us_sec_biotech_2026-12-28.md"
+            self.assertEqual(exit_code, 2)
+            self.assertTrue(json_path.is_file())
+            self.assertTrue(markdown_path.is_file())
+            report = json.loads(json_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["status"], "PARTIAL_ANALYSIS")
+            self.assertEqual(report["candidate_count"], 0)
+            self.assertEqual(report["source_status"]["SEC"], "FAILED")
+            self.assertEqual(report["source_status"]["SEC_SUBMISSIONS_DISCOVERY"], "FAILED")
+            self.assertIn("TimeoutError", report["warnings"][0])
+            self.assertNotIn("response body", report["warnings"][0])
 
 
 if __name__ == "__main__":

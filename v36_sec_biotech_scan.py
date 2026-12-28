@@ -18,7 +18,7 @@ from v36.clinical_enrichment import (
     enrich_issuers_with_clinical_trials,
 )
 from v36.clinical_trials import ClinicalTrialsClient
-from v36.report import write_scan_report
+from v36.report import build_scan_report, write_scan_report
 from v36.sec_biotech_pipeline import run_sec_biotech_enrichment
 from v36.sec_biotech_report import build_sec_biotech_report
 from v36.sec_edgar import SecEdgarAdapter
@@ -195,6 +195,25 @@ def run_scan(
     return report, json_path, markdown_path
 
 
+def write_sec_universe_failure_report(as_of: str, output_dir: str | Path, error: Exception):
+    """Persist an explicit failed-intake report when SEC universe retrieval fails."""
+    report = build_scan_report(
+        as_of=as_of,
+        candidates=(),
+        source_status={
+            "SEC": "FAILED",
+            "SEC_SUBMISSIONS_DISCOVERY": "FAILED",
+            "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+            "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+            "CLINICALTRIALS_GOV": "NOT_ATTEMPTED",
+        },
+        warnings=(
+            f"SEC issuer universe unavailable ({type(error).__name__}); no biotech analysis was performed.",
+        ),
+    )
+    return report, *write_scan_report(report, output_dir)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Run a read-only V36 US SEC biotech scan and write JSON/Markdown."
@@ -208,7 +227,22 @@ def main() -> int:
     if not user_agent or "@" not in user_agent:
         parser.error("SEC_USER_AGENT must identify the application and a monitored contact email")
 
-    batch = SecEdgarAdapter(user_agent=user_agent).fetch_issuers()
+    try:
+        batch = SecEdgarAdapter(user_agent=user_agent).fetch_issuers()
+    except Exception as exc:
+        # Keep a dated, machine-readable failure artifact for scheduled reporting.
+        # Only the exception class is recorded; response bodies and credentials
+        # are never copied into logs or report output.
+        report, json_path, markdown_path = write_sec_universe_failure_report(
+            args.as_of, args.output_dir, exc
+        )
+        print(
+            f"V36 SEC biotech report: status={report['status']} "
+            f"candidates={report['candidate_count']} "
+            f"json={json_path} markdown={markdown_path}"
+        )
+        return 2
+
     report, json_path, markdown_path = run_scan(
         batch,
         SecSubmissionsClient(user_agent=user_agent),
