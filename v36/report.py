@@ -163,7 +163,11 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         f"# V36 US SEC biotech scan — {report['as_of']}",
         "",
         f"**Status:** {report['status']}  ",
-        f"**Candidates:** {report['candidate_count']}",
+        f"**SEC review leads (not confirmed biotech companies):** {report['review_lead_count'] if report.get('review_lead_count') is not None else report['candidate_count']}",
+        f"**Leads with biotech-specific SEC evidence:** {report.get('biotech_specific_evidence_lead_count', 'UNKNOWN')}",
+        f"**Industry-code-only review leads:** {report.get('industry_only_review_lead_count', 'UNKNOWN')}",
+        "",
+        "> Review leads are a research queue. Industry classification alone is not proof of biotech activity; do not interpret the total as a count of verified biotech companies.",
         "",
     ]
     analysis_counts = report.get("analysis_counts")
