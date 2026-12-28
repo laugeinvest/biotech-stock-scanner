@@ -103,14 +103,10 @@ def run_scan(
     candidate_rows = tuple(
         row for row in result.issuers if row.issuer_id in issuer_by_id
     )
-    clinical_eligible_rows, clinical_not_run = partition_clinical_review_issuers(
-        candidate_rows
-    )
-    # The SEC enrichment rows carry evidence, but ClinicalTrials.gov enrichment
-    # requires canonical Issuer records for legal-name/alias matching. Resolve
-    # by SEC CIK identity; never pass enrichment DTOs as issuer identities.
-    clinical_eligible = tuple(
-        issuer_by_id[row.issuer_id] for row in clinical_eligible_rows
+    # SEC enrichment rows carry evidence; ClinicalTrials.gov requires canonical
+    # Issuer records for legal-name/alias matching. Resolve only by SEC CIK identity.
+    clinical_eligible, clinical_not_run = resolve_clinical_review_issuers(
+        candidate_rows, issuer_by_id
     )
     clinical = enrich_issuers_with_clinical_trials(
         clinical_eligible, clinical_client
