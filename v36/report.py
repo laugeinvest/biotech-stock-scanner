@@ -165,7 +165,35 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         f"**Status:** {report['status']}  ",
         f"**Candidates:** {report['candidate_count']}",
         "",
-        "## Source coverage",
+    ]
+    analysis_counts = report.get("analysis_counts")
+    if isinstance(analysis_counts, Mapping):
+        lines.extend([
+            "## Analysis coverage",
+            "",
+            f"- Opportunity scores available: {analysis_counts.get('opportunity_score_available', 'UNKNOWN')}",
+            f"- Risk scores available: {analysis_counts.get('risk_score_available', 'UNKNOWN')}",
+            f"- Evidence-confidence values available: {analysis_counts.get('evidence_confidence_available', 'UNKNOWN')}",
+            f"- Validated intelligence cards: {analysis_counts.get('validated_intelligence_cards', 'UNKNOWN')}",
+            f"- Incomplete signal cards: {analysis_counts.get('incomplete_signal_cards', 'UNKNOWN')}",
+            f"- Candidates without a validated signal card: {analysis_counts.get('without_validated_signal_card', 'UNKNOWN')}",
+            f"- Candidates with clinical-trial review leads: {analysis_counts.get('candidates_with_clinical_trial_review_leads', 'UNKNOWN')}",
+            f"- Clinical-trial review leads: {analysis_counts.get('clinical_trial_review_lead_count', 'UNKNOWN')}",
+            "",
+        ])
+        for label, key in (
+            ("Cash-runway statuses", "cash_runway_status_counts"),
+            ("Dilution statuses", "dilution_status_counts"),
+            ("Score statuses", "score_status_counts"),
+        ):
+            counts = analysis_counts.get(key)
+            if isinstance(counts, Mapping):
+                lines.append(f"- {label}: " + (
+                    ", ".join(f"{status}={count}" for status, count in sorted(counts.items()))
+                    or "NONE"
+                ))
+        lines.append("")
+    lines.extend(["## Source coverage", ""])
         "",
     ]
     if report["source_status"]:
