@@ -212,3 +212,35 @@ def test_markdown_exposes_analysis_counts_without_claiming_unavailable_scores():
     assert "- Clinical-trial review leads: 0" in markdown
     assert "Cash-runway statuses: NOT_AVAILABLE=1" in markdown
     assert "Dilution statuses: NOT_ASSESSED_NO_DOCUMENTED_INSTRUMENT_RECONCILIATION=1" in markdown
+
+def test_empty_sec_lead_batch_does_not_mark_clinical_trials_source_success():
+    from v36.clinical_enrichment import ClinicalTrialsEnrichment
+
+    pipeline = SimpleNamespace(
+        as_of="2026-12-28",
+        issuers=(),
+        warnings=(),
+        source_status={
+            "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+            "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+            "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+        },
+        status="NO_REVIEW_LEADS",
+        universe_count=0,
+    )
+    clinical = ClinicalTrialsEnrichment(
+        studies=(),
+        sponsor_matches=(),
+        coverage=(),
+        conflicted_study_ids=(),
+        errors=(),
+    )
+
+    report = build_sec_biotech_report(
+        pipeline, "2026-12-28", clinical_result=clinical
+    )
+
+    assert report["candidate_count"] == 0
+    assert report["source_status"]["CLINICALTRIALS_GOV"] == (
+        "NOT_APPLICABLE_NO_SEC_REVIEW_LEADS"
+    )
