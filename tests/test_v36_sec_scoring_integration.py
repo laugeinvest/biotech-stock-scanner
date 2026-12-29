@@ -334,7 +334,7 @@ def test_scan_report_exposes_sec_filing_instrument_review_leads_without_reconcil
                 b"We issued warrants to purchase up to 250,000 shares.</p></html>"
             )
 
-    report, _, _ = run_scan(
+    report, _, markdown_path = run_scan(
         _universe(),
         _InstrumentSubmissions(),
         _Facts(),
@@ -342,6 +342,10 @@ def test_scan_report_exposes_sec_filing_instrument_review_leads_without_reconcil
         "2026-12-22",
         tmp_path,
     )
+    markdown = markdown_path.read_text(encoding="utf-8")
+    assert "SEC instrument document review leads: 1" in markdown
+    assert "WARRANT" in markdown
+    assert "not reconciled as outstanding instruments" in markdown
     candidate = report["candidates"][0]
     leads = candidate["instrument_document_review_leads"]
     assert len(leads) == 1

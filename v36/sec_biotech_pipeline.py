@@ -220,7 +220,7 @@ def run_sec_biotech_enrichment(
                 "source_url": item.source_url,
                 "excerpt": item.excerpt,
                 "status": item.status,
-            } for item in discovery.instrument_review_leads if item.issuer_id == issuer_id),
+            } for item in discovery.instrument_review_leads if item.issuer_id == issuer_id)[:12],
         ))
         warnings.extend(f"{issuer_id}: {item}" for item in local_warnings)
 

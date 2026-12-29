@@ -282,6 +282,28 @@ def render_markdown(report: Mapping[str, Any]) -> str:
                         lines.append(
                             f"  - {lead.get('form', 'UNKNOWN')} {lead.get('filing_date', 'UNKNOWN')}: {lead.get('category', 'UNKNOWN')} / {lead.get('priority', 'UNKNOWN')}; source={lead.get('source_url', 'NOT_AVAILABLE')}"
                         )
+            instrument_leads = candidate.get("instrument_document_review_leads", ())
+            if isinstance(instrument_leads, (tuple, list)) and instrument_leads:
+                lines.append(
+                    f"- SEC instrument document review leads: {len(instrument_leads)} "
+                    "(review only; not reconciled as outstanding instruments)"
+                )
+                for lead in instrument_leads[:5]:
+                    if not isinstance(lead, Mapping):
+                        continue
+                    lines.append(
+                        f"  - {lead.get('instrument_type', 'UNKNOWN')} "
+                        f"{lead.get('filing_form', 'UNKNOWN')} {lead.get('filing_date', 'UNKNOWN')}: "
+                        f"{lead.get('status', 'UNKNOWN')}; source={lead.get('source_url', 'NOT_AVAILABLE')}"
+                    )
+                    if lead.get("excerpt"):
+                        lines.append(f"    - Filing excerpt: {lead['excerpt']}")
+                if len(instrument_leads) > 5:
+                    lines.append(
+                        f"  - {len(instrument_leads) - 5} additional review lead(s) retained in JSON"
+                    )
+            else:
+                lines.append("- SEC instrument document review leads: NONE_RECORDED")
             lines.append("")
     if report["warnings"] or report["limitations"]:
         lines.extend(["## Warnings and limitations", ""])
