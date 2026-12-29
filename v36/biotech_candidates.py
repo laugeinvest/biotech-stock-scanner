@@ -96,7 +96,21 @@ def assess_biotech_candidate(issuer_id: str, evidence: tuple[BiotechEvidence,...
     verified_types=tuple(sorted({item.evidence_type for item in relevant if item.verified}))
     unverified=sum(1 for item in relevant if not item.verified)
     urls=tuple(dict.fromkeys(item.source_url for item in relevant))
-    independent_sources=len({urlparse(item.source_url).hostname.casefold() for item in relevant if item.verified})
+    # SEC endpoints use multiple subdomains (data.sec.gov, www.sec.gov), but
+    # they are one regulator/source authority. Do not inflate independent-source
+    # counts by treating hostnames under the same SEC registrable domain as
+    # independent evidence providers.
+    def source_authority(url: str) -> str:
+        hostname = (urlparse(url).hostname or "").casefold().rstrip(".")
+        if hostname == "sec.gov" or hostname.endswith(".sec.gov"):
+            return "sec.gov"
+        if hostname.startswith("www."):
+            return hostname[4:]
+        return hostname
+
+    independent_sources=len({
+        source_authority(item.source_url) for item in relevant if item.verified
+    })
     if len(verified_types)>=2 and independent_sources>=2:
         status="HIGH_REVIEW_PRIORITY"
         warning="Multiple verified evidence categories support manual biotech-universe review; this is not a definitive biotech classification"
