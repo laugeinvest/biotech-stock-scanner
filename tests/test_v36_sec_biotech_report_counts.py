@@ -153,7 +153,7 @@ def test_empty_intelligence_card_is_not_mislabeled_as_validated_signal_card():
 
     pipeline = SimpleNamespace(
         as_of="2026-12-26",
-        issuers=(_row("sec-cik-0000000001", ("INDUSTRY_CLASSIFICATION",)),),
+        issuers=(_row("sec-cik-0000000001", ("PIPELINE_DISCLOSURE",)),),
         warnings=(),
         source_status={
             "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
@@ -254,3 +254,26 @@ def test_empty_sec_lead_batch_does_not_mark_clinical_trials_source_success():
     assert report["source_status"]["CLINICALTRIALS_GOV"] == (
         "NOT_APPLICABLE_NO_SEC_REVIEW_LEADS"
     )
+
+
+
+def test_sic_only_evidence_claim_requires_source_provenance_before_filtering():
+    row = _row("sec-cik-0000000001", ("INDUSTRY_CLASSIFICATION",))
+    row.evidence_urls = ()
+
+    pipeline = SimpleNamespace(
+        as_of="2026-12-29",
+        issuers=(row,),
+        warnings=(),
+        source_status={
+            "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+            "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+            "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+        },
+        status="SUCCESS",
+        universe_count=1,
+    )
+
+    import pytest
+    with pytest.raises(ValueError, match="verified SEC evidence requires at least one HTTPS evidence URL"):
+        build_sec_biotech_report(pipeline, "2026-12-29")
