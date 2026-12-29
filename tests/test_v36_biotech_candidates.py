@@ -111,3 +111,13 @@ def test_biotech_evidence_rejects_malformed_or_credential_bearing_https_urls(url
             "issuer-1", "PIPELINE_DISCLOSURE", url,
             "2026-12-01", True, "Pipeline",
         )
+
+
+
+def test_sec_subdomains_are_one_independent_evidence_authority():
+    result = assess_biotech_candidate("issuer-1", (
+        ev("INDUSTRY_CLASSIFICATION", url="https://data.sec.gov/submissions/CIK0000000001.json"),
+        ev("PIPELINE_DISCLOSURE", url="https://www.sec.gov/Archives/edgar/data/1/filing.htm"),
+    ))
+    assert result.triage_status == "REVIEW"
+    assert result.independent_verified_sources == 1
