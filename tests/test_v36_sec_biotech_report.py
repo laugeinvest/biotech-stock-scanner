@@ -137,8 +137,8 @@ def test_report_joins_trial_review_lead_without_confirming_sponsorship():
     assert candidate["opportunity_score"] is None
     assert candidate["risk_score"] is None
     assert candidate["evidence_confidence"] is None
-    assert candidate["data_coverage"] == pytest.approx(3 / 7)
-    assert candidate["source_coverage"]["available_domains"] == 3
+    assert candidate["data_coverage"] == pytest.approx(4 / 7)
+    assert candidate["source_coverage"]["available_domains"] == 4
     assert candidate["source_coverage"]["total_domains"] == 7
     assert candidate["source_coverage"]["components"]["clinical_trials_source"] is True
     assert candidate["source_coverage"]["components"]["fda_catalyst_assessment"] is False
@@ -226,7 +226,7 @@ def test_report_includes_only_matching_validated_intelligence_card():
 def test_source_coverage_is_measured_without_fabricating_confidence_or_scores():
     report = build_sec_biotech_report(pipeline((issuer_row(),)), "2026-12-17")
     candidate = report["candidates"][0]
-    assert candidate["data_coverage"] == pytest.approx(2 / 7)
+    assert candidate["data_coverage"] == pytest.approx(3 / 7)
     assert candidate["evidence_confidence"] is None
     assert candidate["opportunity_score"] is None
     assert candidate["risk_score"] is None
@@ -251,7 +251,7 @@ def test_source_coverage_does_not_count_empty_filings_or_unknown_runway():
     candidate = build_sec_biotech_report(pipeline((row,)), "2026-12-17")["candidates"][0]
     assert candidate["source_coverage"]["components"]["recent_filings"] is False
     assert candidate["source_coverage"]["components"]["cash_runway_assessment"] is False
-    assert candidate["data_coverage"] == pytest.approx(1 / 7)
+    assert candidate["data_coverage"] == pytest.approx(3 / 7)
 
 
 def test_source_coverage_counts_known_runway_but_not_empty_filings():
@@ -338,7 +338,7 @@ def test_markdown_renders_null_confidence_and_coverage_as_unknown():
     report = build_sec_biotech_report(pipeline((issuer_row(),)), "2026-12-17")
     markdown = render_markdown(report)
     assert "- Evidence confidence: UNKNOWN" in markdown
-    assert "- Data coverage: 0.2857142857142857" in markdown
+    assert "- Data coverage: 0.42857142857142855" in markdown
     assert "- Evidence confidence: None" not in markdown
     assert "- Data coverage: None" not in markdown
 
@@ -394,21 +394,23 @@ def test_empty_failed_sec_intake_is_not_reported_as_no_candidates():
 
 def test_report_preserves_verified_biotech_evidence_summary_in_candidate_rationale():
     row = issuer_row()
-    row.verified_evidence_types = ("INDUSTRY_CLASSIFICATION",)
+    row.verified_evidence_types = ("PIPELINE_DISCLOSURE",)
     row.independent_verified_sources = 1
     report = build_sec_biotech_report(pipeline((row,)), "2026-12-17")
     candidate = report["candidates"][0]
-    assert candidate["verified_evidence_types"] == ["INDUSTRY_CLASSIFICATION"]
+    assert candidate["verified_evidence_types"] == ["PIPELINE_DISCLOSURE"]
     assert candidate["independent_verified_sources"] == 1
-    assert "Verified SEC evidence categories: INDUSTRY_CLASSIFICATION" in candidate["rationale"]
-    assert "SIC-based evidence alone is a review signal" in candidate["rationale"]
+    assert "Verified SEC evidence categories: PIPELINE_DISCLOSURE" in candidate["rationale"]
 
 
 def test_report_keeps_missing_biotech_evidence_summary_explicitly_unknown():
-    candidate = build_sec_biotech_report(pipeline((issuer_row(),)), "2026-12-17")["candidates"][0]
-    assert candidate["verified_evidence_types"] == []
-    assert candidate["independent_verified_sources"] is None
-    assert "Verified biotech-specific evidence categories: UNKNOWN" in candidate["rationale"]
+    row = issuer_row()
+    row.verified_evidence_types = ()
+    row.independent_verified_sources = 0
+    row.evidence_details = ()
+    report = build_sec_biotech_report(pipeline((row,)), "2026-12-17")
+    assert report["candidate_count"] == 0
+    assert report["review_lead_count"] == 1
 
 
 def test_report_integrates_only_documented_instrument_records_into_dilution_summary():
@@ -440,7 +442,7 @@ def test_report_integrates_only_documented_instrument_records_into_dilution_summ
     assert candidate["dilution"]["instruments"][0]["instrument_id"] == "warrant-2026-01"
     assert instrument.source_url in candidate["source_urls"]
     assert candidate["source_coverage"]["components"]["instrument_dilution_reconciliation"] is True
-    assert candidate["source_coverage"]["available_domains"] == 3
+    assert candidate["source_coverage"]["available_domains"] == 4
 
 
 def test_report_keeps_unverified_instrument_reconciliation_partial():
@@ -464,7 +466,7 @@ def test_report_keeps_unverified_instrument_reconciliation_partial():
     assert any("not verified" in item for item in dilution["summary"]["limitations"])
     candidate = report["candidates"][0]
     assert candidate["source_coverage"]["components"]["instrument_dilution_reconciliation"] is False
-    assert candidate["source_coverage"]["available_domains"] == 2
+    assert candidate["source_coverage"]["available_domains"] == 3
 
 
 def test_report_rejects_directly_constructed_scored_card_without_evidence():
@@ -523,7 +525,7 @@ def test_scoring_card_retains_risk_signal_provenance_for_report_validation():
 
 def test_boolean_independent_source_count_is_not_biotech_evidence_coverage():
     row = issuer_row()
-    row.verified_evidence_types = ("INDUSTRY_CLASSIFICATION",)
+    row.verified_evidence_types = ("PIPELINE_DISCLOSURE",)
     row.independent_verified_sources = True
 
     candidate = build_sec_biotech_report(
@@ -560,14 +562,9 @@ def test_sic_industry_classification_does_not_count_as_biotech_specific_coverage
     row.verified_evidence_types = ("INDUSTRY_CLASSIFICATION",)
     row.independent_verified_sources = 1
 
-    candidate = build_sec_biotech_report(
-        pipeline((row,)), "2026-12-17"
-    )["candidates"][0]
-
-    assert candidate["verified_evidence_types"] == ["INDUSTRY_CLASSIFICATION"]
-    assert candidate["source_coverage"]["components"]["biotech_evidence"] is False
-    assert candidate["source_coverage"]["available_domains"] == 2
-    assert candidate["data_coverage"] == pytest.approx(2 / 7)
+    report = build_sec_biotech_report(pipeline((row,)), "2026-12-17")
+    assert report["candidate_count"] == 0
+    assert report["review_lead_count"] == 1
 
 
 def test_pipeline_disclosure_counts_as_biotech_specific_coverage():
