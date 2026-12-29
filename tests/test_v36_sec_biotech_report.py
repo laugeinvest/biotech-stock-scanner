@@ -231,7 +231,7 @@ def test_source_coverage_is_measured_without_fabricating_confidence_or_scores():
     assert candidate["opportunity_score"] is None
     assert candidate["risk_score"] is None
     assert candidate["source_coverage"]["components"] == {
-        "biotech_evidence": False,
+        "biotech_evidence": True,
         "companyfacts": True,
         "recent_filings": True,
         "cash_runway_assessment": False,
@@ -251,7 +251,7 @@ def test_source_coverage_does_not_count_empty_filings_or_unknown_runway():
     candidate = build_sec_biotech_report(pipeline((row,)), "2026-12-17")["candidates"][0]
     assert candidate["source_coverage"]["components"]["recent_filings"] is False
     assert candidate["source_coverage"]["components"]["cash_runway_assessment"] is False
-    assert candidate["data_coverage"] == pytest.approx(3 / 7)
+    assert candidate["data_coverage"] == pytest.approx(2 / 7)
 
 
 def test_source_coverage_counts_known_runway_but_not_empty_filings():
@@ -261,7 +261,7 @@ def test_source_coverage_counts_known_runway_but_not_empty_filings():
     candidate = build_sec_biotech_report(pipeline((row,)), "2026-12-17")["candidates"][0]
     assert candidate["source_coverage"]["components"]["recent_filings"] is False
     assert candidate["source_coverage"]["components"]["cash_runway_assessment"] is True
-    assert candidate["data_coverage"] == pytest.approx(2 / 7)
+    assert candidate["data_coverage"] == pytest.approx(3 / 7)
 
 
 def test_report_rejects_card_for_different_issuer_or_date():
