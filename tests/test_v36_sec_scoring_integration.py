@@ -189,6 +189,14 @@ def test_financing_filing_review_lead_does_not_create_a_risk_score(tmp_path):
             fields["recent_filings"] = (
                 SecFiling(
                     cik=cik,
+                    accession_number="0000000001-26-000000",
+                    form="10-Q",
+                    filing_date="2026-12-19",
+                    primary_document="quarterly.htm",
+                    primary_doc_url="https://www.sec.gov/Archives/edgar/data/1/000000000126000000/quarterly.htm",
+                ),
+                SecFiling(
+                    cik=cik,
                     accession_number="0000000001-26-000001",
                     form="424B5",
                     filing_date="2026-12-20",
@@ -250,6 +258,24 @@ def test_default_sec_fcf_signal_is_only_partial_and_does_not_create_scores(tmp_p
                 retrieved_at=datetime(2025, 12, 31, tzinfo=timezone.utc),
             ))
 
+    class _HistoricalSubmissions(_Submissions):
+        def fetch(self, cik):
+            return SimpleNamespace(
+                cik=cik,
+                sic="2836",
+                sic_description="Biological Products",
+                source_url=f"https://data.sec.gov/submissions/CIK{cik}.json",
+                recent_filings=(SecFiling(
+                    cik=cik,
+                    accession_number="0000000001-25-000001",
+                    form="10-Q",
+                    filing_date="2025-12-20",
+                    primary_document="quarterly.htm",
+                    primary_doc_url="https://www.sec.gov/Archives/edgar/data/1/000000000125000001/quarterly.htm",
+                ),),
+                skipped_primary_documents=0,
+            )
+
     class _PeriodFacts:
         def fetch(self, cik):
             assert cik == "0000000001"
@@ -257,7 +283,7 @@ def test_default_sec_fcf_signal_is_only_partial_and_does_not_create_scores(tmp_p
 
     report, _, _ = run_scan(
         _universe(),
-        _Submissions(),
+        _HistoricalSubmissions(),
         _PeriodFacts(),
         _Clinical(),
         "2025-12-31",
