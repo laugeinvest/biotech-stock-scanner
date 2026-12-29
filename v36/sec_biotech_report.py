@@ -7,7 +7,9 @@ serialization/status classification to the existing deterministic report module.
 from __future__ import annotations
 
 from datetime import date
+import re
 from typing import Any
+from urllib.parse import urlparse
 
 from .clinical_enrichment import ClinicalTrialsEnrichment
 from .report import build_scan_report
@@ -57,6 +59,80 @@ def _candidate_source_coverage(row: Any, clinical_state: str) -> dict[str, Any]:
         "components": checks,
         "method": "available_source_domains_divided_by_7; availability_only_not_quality",
     }
+
+
+
+_INSTRUMENT_TYPES = frozenset({"WARRANT", "CONVERTIBLE", "ATM", "EQUITY_FACILITY"})
+_ACCESSION = re.compile(r"^\\d{10}-\\d{2}-\\d{6}$")
+_ISSUER_ID = re.compile(r"^sec-cik-(\\d{10})$")
+
+
+def _validated_instrument_review_leads(row: Any, as_of: str) -> list[dict[str, str]]:
+    """Validate filing-body review leads before they cross into report artifacts.
+
+    These rows remain review-only and can never be promoted to reconciled dilution
+    instruments by this serializer.
+    """
+    raw = getattr(row, "instrument_review_leads", ()) or ()
+    if not isinstance(raw, (tuple, list)):
+        raise TypeError("SEC instrument review leads must be a sequence")
+    issuer_match = _ISSUER_ID.fullmatch(getattr(row, "issuer_id", ""))
+    if raw and issuer_match is None:
+        raise ValueError("SEC instrument review leads require a canonical SEC CIK issuer ID")
+    validated = []
+    seen = set()
+    for item in raw[:12]:
+        if not isinstance(item, dict):
+            raise TypeError("SEC instrument review lead must be a mapping")
+        instrument_type = item.get("instrument_type")
+        filing_form = item.get("filing_form")
+        filing_date = item.get("filing_date")
+        accession = item.get("accession_number")
+        source_url = item.get("source_url")
+        excerpt = item.get("excerpt")
+        status = item.get("status")
+        if instrument_type not in _INSTRUMENT_TYPES:
+            raise ValueError("SEC instrument review lead has an unsupported instrument type")
+        if not isinstance(filing_form, str) or not filing_form.strip():
+            raise ValueError("SEC instrument review lead requires a filing form")
+        try:
+            filed_on = date.fromisoformat(filing_date)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("SEC instrument review lead requires a canonical filing date") from exc
+        if filed_on.isoformat() != filing_date or filing_date > as_of:
+            raise ValueError("SEC instrument review lead filing date is invalid or after report date")
+        if not isinstance(accession, str) or not _ACCESSION.fullmatch(accession):
+            raise ValueError("SEC instrument review lead requires a canonical accession number")
+        parsed = urlparse(source_url) if isinstance(source_url, str) else None
+        cik = issuer_match.group(1)
+        accession_digits = accession.replace("-", "")
+        expected_prefix = f"/Archives/edgar/data/{int(cik)}/{accession_digits}/"
+        if (
+            parsed is None or parsed.scheme != "https" or parsed.hostname != "www.sec.gov"
+            or parsed.username is not None or parsed.password is not None
+            or not parsed.path.startswith(expected_prefix)
+            or not parsed.path[len(expected_prefix):]
+        ):
+            raise ValueError("SEC instrument review lead URL does not match issuer CIK and accession")
+        if not isinstance(excerpt, str) or not excerpt.strip() or len(excerpt) > 650:
+            raise ValueError("SEC instrument review lead excerpt must contain 1 to 650 characters")
+        if status != "REVIEW_ONLY_NOT_RECONCILED":
+            raise ValueError("SEC instrument review lead cannot claim reconciled dilution status")
+        key = (instrument_type, accession, source_url, excerpt.casefold())
+        if key in seen:
+            continue
+        seen.add(key)
+        validated.append({
+            "instrument_type": instrument_type,
+            "filing_form": filing_form.strip(),
+            "filing_date": filing_date,
+            "accession_number": accession,
+            "source_url": source_url,
+            "excerpt": excerpt.strip(),
+            "status": "REVIEW_ONLY_NOT_RECONCILED",
+        })
+    return validated
+
 
 
 def build_sec_biotech_report(
@@ -368,9 +444,7 @@ def build_sec_biotech_report(
             "financing_review_leads": list(financing_review_leads),
             # Filing-body matches are review leads only; they are not parsed or
             # counted as verified outstanding instruments or dilution quantities.
-            "instrument_document_review_leads": list(
-                getattr(row, "instrument_review_leads", ()) or ()
-            ),
+            "instrument_document_review_leads": _validated_instrument_review_leads(row, as_of),
             "companyfacts_count": row.companyfacts_count,
             "cash_runway": runway,
             "clinical_trials": trial_rows,
