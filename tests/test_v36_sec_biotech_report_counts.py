@@ -341,3 +341,107 @@ def test_markdown_renders_candidate_runway_dilution_fda_trials_and_completeness(
     assert "sponsor attribution=REVIEW_ONLY_NOT_CONFIRMED" in markdown
     assert "Verify legal sponsor entity." in markdown
     assert "- Analysis completeness: cash_runway=ASSESSED" in markdown
+
+
+
+def test_report_validates_instrument_review_lead_cik_accession_and_review_only_status():
+    row = _row(
+        "sec-cik-0001831868",
+        ("PIPELINE_DISCLOSURE",),
+    )
+    row.instrument_review_leads = ({
+        "instrument_type": "WARRANT",
+        "filing_form": "10-Q",
+        "filing_date": "2026-11-12",
+        "accession_number": "0001437749-26-036392",
+        "source_url": (
+            "https://www.sec.gov/Archives/edgar/data/1831868/"
+            "000143774926036392/quarterly.htm"
+        ),
+        "excerpt": "Warrants to purchase shares; terms require review.",
+        "status": "REVIEW_ONLY_NOT_RECONCILED",
+    },)
+    pipeline = SimpleNamespace(
+        as_of="2026-12-29",
+        issuers=(row,),
+        warnings=(),
+        source_status={
+            "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+            "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+            "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+        },
+        status="SUCCESS",
+        universe_count=1,
+    )
+
+    report = build_sec_biotech_report(pipeline, "2026-12-29")
+
+    lead = report["candidates"][0]["instrument_document_review_leads"][0]
+    assert lead["instrument_type"] == "WARRANT"
+    assert lead["status"] == "REVIEW_ONLY_NOT_RECONCILED"
+
+
+def test_report_rejects_instrument_review_lead_with_mismatched_sec_accession_url():
+    import pytest
+
+    row = _row("sec-cik-0001831868", ("PIPELINE_DISCLOSURE",))
+    row.instrument_review_leads = ({
+        "instrument_type": "WARRANT",
+        "filing_form": "10-Q",
+        "filing_date": "2026-11-12",
+        "accession_number": "0001437749-26-036392",
+        "source_url": (
+            "https://www.sec.gov/Archives/edgar/data/1831868/"
+            "000143774926036393/quarterly.htm"
+        ),
+        "excerpt": "Warrants to purchase shares.",
+        "status": "REVIEW_ONLY_NOT_RECONCILED",
+    },)
+    pipeline = SimpleNamespace(
+        as_of="2026-12-29",
+        issuers=(row,),
+        warnings=(),
+        source_status={
+            "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+            "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+            "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+        },
+        status="SUCCESS",
+        universe_count=1,
+    )
+
+    with pytest.raises(ValueError, match="URL does not match issuer CIK and accession"):
+        build_sec_biotech_report(pipeline, "2026-12-29")
+
+
+def test_report_rejects_instrument_review_lead_that_claims_reconciled_status():
+    import pytest
+
+    row = _row("sec-cik-0001831868", ("PIPELINE_DISCLOSURE",))
+    row.instrument_review_leads = ({
+        "instrument_type": "WARRANT",
+        "filing_form": "10-Q",
+        "filing_date": "2026-11-12",
+        "accession_number": "0001437749-26-036392",
+        "source_url": (
+            "https://www.sec.gov/Archives/edgar/data/1831868/"
+            "000143774926036392/quarterly.htm"
+        ),
+        "excerpt": "Warrants to purchase shares.",
+        "status": "RECONCILED",
+    },)
+    pipeline = SimpleNamespace(
+        as_of="2026-12-29",
+        issuers=(row,),
+        warnings=(),
+        source_status={
+            "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+            "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+            "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+        },
+        status="SUCCESS",
+        universe_count=1,
+    )
+
+    with pytest.raises(ValueError, match="cannot claim reconciled dilution status"):
+        build_sec_biotech_report(pipeline, "2026-12-29")
