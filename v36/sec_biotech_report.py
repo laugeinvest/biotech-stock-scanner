@@ -462,4 +462,43 @@ def build_sec_biotech_report(
             for status in sorted({candidate["dilution"]["status"] for candidate in candidates})
         },
     }
+    # Expose per-candidate analysis completeness without inventing scores or
+    # promoting partial source coverage into an investment signal. These states
+    # make the remaining vertical-pipeline gaps machine-readable for reports.
+    completeness_counts = {
+        "scoring_complete": 0,
+        "scoring_unavailable": 0,
+        "runway_assessed": 0,
+        "dilution_reconciled": 0,
+        "fda_assessed": 0,
+        "clinical_source_complete": 0,
+    }
+    for candidate in candidates:
+        score_complete = (
+            candidate["opportunity_score"] is not None
+            and candidate["risk_score"] is not None
+            and candidate["evidence_confidence"] is not None
+        )
+        runway = candidate.get("cash_runway")
+        runway_status = getattr(runway, "status", "NOT_AVAILABLE") if runway is not None else "NOT_AVAILABLE"
+        dilution_status = candidate["dilution"]["status"]
+        fda_status = candidate["fda_catalyst_status"]
+        clinical_complete = candidate["source_coverage"]["components"]["clinical_trials_source"]
+        candidate["analysis_completeness"] = {
+            "scoring": "COMPLETE" if score_complete else (
+                "UNAVAILABLE" if candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
+                else "PARTIAL"
+            ),
+            "cash_runway": "ASSESSED" if runway_status not in {"UNKNOWN", "NOT_AVAILABLE"} else "NOT_AVAILABLE",
+            "dilution": "RECONCILED" if dilution_status == "GROSS_SHARE_LEDGER_COMPLETE" else "PARTIAL_OR_UNAVAILABLE",
+            "fda_catalysts": "ASSESSED" if fda_status in {"SUCCESS", "COMPLETE", "ASSESSED"} else "NOT_ASSESSED",
+            "clinical_trials": "SOURCE_COMPLETE" if clinical_complete else "PARTIAL_OR_UNAVAILABLE",
+        }
+        completeness_counts["scoring_complete"] += int(score_complete)
+        completeness_counts["scoring_unavailable"] += int(not score_complete)
+        completeness_counts["runway_assessed"] += int(candidate["analysis_completeness"]["cash_runway"] == "ASSESSED")
+        completeness_counts["dilution_reconciled"] += int(candidate["analysis_completeness"]["dilution"] == "RECONCILED")
+        completeness_counts["fda_assessed"] += int(candidate["analysis_completeness"]["fda_catalysts"] == "ASSESSED")
+        completeness_counts["clinical_source_complete"] += int(clinical_complete)
+    report["analysis_completeness_counts"] = completeness_counts
     return report
