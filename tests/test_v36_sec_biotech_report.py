@@ -579,3 +579,26 @@ def test_pipeline_disclosure_counts_as_biotech_specific_coverage():
     assert candidate["source_coverage"]["components"]["biotech_evidence"] is True
     assert candidate["source_coverage"]["available_domains"] == 3
     assert candidate["data_coverage"] == pytest.approx(3 / 7)
+
+
+def test_report_exposes_analysis_completeness_without_inventing_scores():
+    report = build_sec_biotech_report(pipeline((issuer_row(),)), "2026-12-17")
+    candidate = report["candidates"][0]
+
+    assert candidate["analysis_completeness"] == {
+        "scoring": "UNAVAILABLE",
+        "cash_runway": "NOT_AVAILABLE",
+        "dilution": "PARTIAL_OR_UNAVAILABLE",
+        "fda_catalysts": "NOT_ASSESSED",
+        "clinical_trials": "PARTIAL_OR_UNAVAILABLE",
+    }
+    assert report["analysis_completeness_counts"] == {
+        "scoring_complete": 0,
+        "scoring_unavailable": 1,
+        "runway_assessed": 0,
+        "dilution_reconciled": 0,
+        "fda_assessed": 0,
+        "clinical_source_complete": 0,
+    }
+    assert candidate["opportunity_score"] is None
+    assert candidate["risk_score"] is None
