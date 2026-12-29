@@ -501,4 +501,16 @@ def build_sec_biotech_report(
         completeness_counts["fda_assessed"] += int(candidate["analysis_completeness"]["fda_catalysts"] == "ASSESSED")
         completeness_counts["clinical_source_complete"] += int(clinical_complete)
     report["analysis_completeness_counts"] = completeness_counts
+    # build_scan_report serializes candidate mappings into fresh JSON-safe rows.
+    # The completeness fields above are added after that serialization, so copy
+    # them into the published rows explicitly rather than mutating only the
+    # pre-serialization input objects.
+    completeness_by_issuer = {
+        candidate["issuer_id"]: candidate["analysis_completeness"]
+        for candidate in candidates
+    }
+    for report_candidate in report["candidates"]:
+        report_candidate["analysis_completeness"] = completeness_by_issuer[
+            report_candidate["issuer_id"]
+        ]
     return report
