@@ -63,8 +63,8 @@ def _candidate_source_coverage(row: Any, clinical_state: str) -> dict[str, Any]:
 
 
 _INSTRUMENT_TYPES = frozenset({"WARRANT", "CONVERTIBLE", "ATM", "EQUITY_FACILITY"})
-_ACCESSION = re.compile(r"^\\d{10}-\\d{2}-\\d{6}$")
-_ISSUER_ID = re.compile(r"^sec-cik-(\\d{10})$")
+_ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
+_ISSUER_ID = re.compile(r"^sec-cik-(\d{10})$")
 
 
 def _validated_instrument_review_leads(row: Any, as_of: str) -> list[dict[str, str]]:
