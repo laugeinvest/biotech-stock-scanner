@@ -366,6 +366,11 @@ def build_sec_biotech_report(
             "source_urls": unique_urls,
             "recent_filings": list(row.recent_filings or ()),
             "financing_review_leads": list(financing_review_leads),
+            # Filing-body matches are review leads only; they are not parsed or
+            # counted as verified outstanding instruments or dilution quantities.
+            "instrument_document_review_leads": list(
+                getattr(row, "instrument_review_leads", ()) or ()
+            ),
             "companyfacts_count": row.companyfacts_count,
             "cash_runway": runway,
             "clinical_trials": trial_rows,

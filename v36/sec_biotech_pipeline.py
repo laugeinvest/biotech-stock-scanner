@@ -34,6 +34,7 @@ class SecIssuerEnrichment:
     independent_verified_sources: int = 0
     financing_review_leads: tuple[dict, ...] = ()
     evidence_details: tuple[dict, ...] = ()
+    instrument_review_leads: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -211,6 +212,15 @@ def run_sec_biotech_enrichment(
             independent_verified_sources=assessment.independent_verified_sources,
             financing_review_leads=financing_review_leads,
             evidence_details=evidence_details,
+            instrument_review_leads=tuple({
+                "instrument_type": item.instrument_type,
+                "filing_form": item.filing_form,
+                "filing_date": item.filing_date,
+                "accession_number": item.accession_number,
+                "source_url": item.source_url,
+                "excerpt": item.excerpt,
+                "status": item.status,
+            } for item in discovery.instrument_review_leads if item.issuer_id == issuer_id),
         ))
         warnings.extend(f"{issuer_id}: {item}" for item in local_warnings)
 

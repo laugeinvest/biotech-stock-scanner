@@ -324,3 +324,29 @@ def test_scoring_rejects_future_or_invalid_evidence_provenance(
         build_intelligence_card(
             "sec-cik-0000000001", "EXM", "2026-12-22", [signal], []
         )
+
+
+def test_scan_report_exposes_sec_filing_instrument_review_leads_without_reconciling_them(tmp_path):
+    class _InstrumentSubmissions(_Submissions):
+        def fetch_primary_document(self, filing):
+            return (
+                b"<html><p>Our pipeline includes a Phase 2 drug candidate for treatment. "
+                b"We issued warrants to purchase up to 250,000 shares.</p></html>"
+            )
+
+    report, _, _ = run_scan(
+        _universe(),
+        _InstrumentSubmissions(),
+        _Facts(),
+        _Clinical(),
+        "2026-12-22",
+        tmp_path,
+    )
+    candidate = report["candidates"][0]
+    leads = candidate["instrument_document_review_leads"]
+    assert len(leads) == 1
+    assert leads[0]["instrument_type"] == "WARRANT"
+    assert leads[0]["status"] == "REVIEW_ONLY_NOT_RECONCILED"
+    assert candidate["dilution"]["status"] == "NOT_ASSESSED_NO_DOCUMENTED_INSTRUMENT_RECONCILIATION"
+    assert candidate["dilution"]["instruments"] == []
+    assert "summary" not in candidate["dilution"]

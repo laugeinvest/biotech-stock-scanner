@@ -13,6 +13,7 @@ from .adapters import AdapterBatch
 from .biotech_candidates import BiotechEvidence, BiotechCandidateAssessment, assess_biotech_candidate
 from .sec_sic import classify_sec_sic
 from .sec_filing_evidence import extract_pipeline_disclosure_evidence
+from .sec_instrument_evidence import SecInstrumentReviewLead, extract_sec_instrument_review_leads
 from .sec_submissions import SecFiling
 
 
@@ -30,6 +31,7 @@ class SecBiotechDiscovery:
     status: str
     warnings: tuple[str, ...]
     submissions_by_issuer: tuple[tuple[str, object], ...]
+    instrument_review_leads: tuple[SecInstrumentReviewLead, ...] = ()
 
 
 def _safe_submissions_failure_code(exc: Exception) -> str:
@@ -100,6 +102,7 @@ def discover_sec_biotech_leads(
     selected = ordered if max_issuers is None else ordered[:max_issuers]
     skipped = tuple(item.issuer_id for item in ordered[len(selected):])
     evidence: list[BiotechEvidence] = []
+    instrument_review_leads: list[SecInstrumentReviewLead] = []
     failed: list[str] = []
     partial_issuers: list[str] = []
     assessments: list[BiotechCandidateAssessment] = []
@@ -195,6 +198,11 @@ def discover_sec_biotech_leads(
                                     filing, body, as_of
                                 )
                                 evidence.extend(filing_evidence)
+                                instrument_review_leads.extend(
+                                    extract_sec_instrument_review_leads(
+                                        issuer.issuer_id, filing, body, as_of
+                                    )
+                                )
                                 extracted_for_issuer += len(filing_evidence)
                             except Exception as exc:
                                 failed_documents += 1
@@ -252,4 +260,8 @@ def discover_sec_biotech_leads(
         status=status,
         warnings=tuple(warnings),
         submissions_by_issuer=tuple(sorted(submissions_by_issuer.items())),
+        instrument_review_leads=tuple(sorted(
+            instrument_review_leads,
+            key=lambda item: (item.issuer_id, item.filing_date, item.instrument_type, item.accession_number),
+        )),
     )
