@@ -105,7 +105,7 @@ def test_pipeline_enriches_review_lead_and_calculates_runway_from_sec_xbrl():
     assert result.enriched_count == 1
     row = result.issuers[0]
     assert row.triage_status == "REVIEW"
-    assert row.verified_evidence_types == ("INDUSTRY_CLASSIFICATION",)
+    assert row.verified_evidence_types == ("INDUSTRY_CLASSIFICATION", "PIPELINE_DISCLOSURE")
     assert row.independent_verified_sources == 1
     assert row.companyfacts_count == 3
     assert row.companyfacts_facts == runway_facts()
@@ -225,9 +225,9 @@ def test_sec_pipeline_output_composes_into_report_without_inventing_scores():
     assert report["candidate_count"] == 1
     candidate = report["candidates"][0]
     assert candidate["issuer_id"] == "sec-cik-0000000001"
-    assert candidate["verified_evidence_types"] == ["INDUSTRY_CLASSIFICATION"]
+    assert candidate["verified_evidence_types"] == ["INDUSTRY_CLASSIFICATION", "PIPELINE_DISCLOSURE"]
     assert candidate["independent_verified_sources"] == 1
-    assert "Verified SEC evidence categories: INDUSTRY_CLASSIFICATION" in candidate["rationale"]
+    assert "Verified SEC evidence categories: INDUSTRY_CLASSIFICATION, PIPELINE_DISCLOSURE" in candidate["rationale"]
     assert "Independent verified source domains: 1" in candidate["rationale"]
     assert candidate["recent_filings"][0]["form"] == "10-Q"
     assert candidate["financing_review_leads"][0]["form"] == "10-Q"
@@ -304,9 +304,9 @@ def test_one_command_runner_writes_dated_json_and_markdown_from_composed_pipelin
     assert candidate["cash_runway"]["status"] == "ESTIMATED_HISTORICAL_RUN_RATE"
     # SIC/industry classification alone is not biotech-specific evidence and
     # must not trigger sponsor-name queries or be reported as trial coverage.
-    assert clinical.calls == []
-    assert report["source_status"]["CLINICALTRIALS_GOV"] == "PARTIAL"
-    assert report["candidates"][0]["source_coverage"]["components"]["clinical_trials_source"] is False
+    assert clinical.calls == ["sec-cik-0000000001"]
+    assert report["source_status"]["CLINICALTRIALS_GOV"] == "SUCCESS"
+    assert report["candidates"][0]["source_coverage"]["components"]["clinical_trials_source"] is True
     assert report["status"] == "PARTIAL_ANALYSIS"
     assert "UNKNOWN" in markdown_path.read_text(encoding="utf-8")
 
