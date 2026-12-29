@@ -217,8 +217,72 @@ def render_markdown(report: Mapping[str, Any]) -> str:
                 f"- Data coverage: {candidate.get('data_coverage') if candidate.get('data_coverage') is not None else 'UNKNOWN'}",
                 f"- Rationale: {candidate.get('rationale') or 'NOT_AVAILABLE'}",
                 f"- Evidence: {', '.join(candidate.get('source_urls', [])) or 'NOT_AVAILABLE'}",
-                "",
             ])
+            completeness = candidate.get("analysis_completeness")
+            if isinstance(completeness, Mapping):
+                lines.append("- Analysis completeness: " + ", ".join(
+                    f"{key}={value}" for key, value in sorted(completeness.items())
+                ))
+            cash = candidate.get("cash_runway")
+            if isinstance(cash, Mapping):
+                cash_status = cash.get("status", "UNKNOWN")
+                cash_months = cash.get("runway_months")
+                cash_period = cash.get("cash_period_end", "UNKNOWN")
+                lines.append(
+                    f"- Cash runway: status={cash_status}; months={cash_months if cash_months is not None else 'UNKNOWN'}; cash period end={cash_period}"
+                )
+                if cash.get("reason"):
+                    lines.append(f"- Cash runway limitation: {cash['reason']}")
+            else:
+                lines.append("- Cash runway: UNKNOWN")
+            dilution = candidate.get("dilution")
+            if isinstance(dilution, Mapping):
+                dilution_status = dilution.get("status", "UNKNOWN")
+                summary = dilution.get("summary")
+                lines.append(f"- Dilution reconciliation: {dilution_status}")
+                if isinstance(summary, Mapping):
+                    for key in ("known_underlying_shares", "fully_diluted_shares", "basic_shares"):
+                        if key in summary:
+                            value = summary.get(key)
+                            lines.append(f"- Dilution {key}: {value if value is not None else 'UNKNOWN'}")
+                    limitations = summary.get("limitations", ())
+                    if isinstance(limitations, (tuple, list)):
+                        lines.extend(f"- Dilution limitation: {item}" for item in limitations)
+            else:
+                lines.append("- Dilution reconciliation: UNKNOWN")
+            fda_status = candidate.get("fda_catalyst_status", "UNKNOWN")
+            fda_catalysts = candidate.get("fda_catalysts", ())
+            lines.append(f"- FDA catalyst assessment: {fda_status}")
+            if isinstance(fda_catalysts, (tuple, list)) and fda_catalysts:
+                for catalyst in fda_catalysts:
+                    if isinstance(catalyst, Mapping):
+                        lines.append(
+                            f"- FDA catalyst: {catalyst.get('name') or catalyst.get('title') or 'NOT_AVAILABLE'}; date={catalyst.get('date') or 'UNKNOWN'}; source={catalyst.get('source_url') or 'NOT_AVAILABLE'}"
+                        )
+            elif fda_status not in {"SUCCESS", "COMPLETE", "ASSESSED"}:
+                lines.append("- FDA catalysts: NOT_ASSESSED (no validated FDA source result)")
+            trials = candidate.get("clinical_trials", ())
+            if isinstance(trials, (tuple, list)) and trials:
+                lines.append("- ClinicalTrials.gov review leads:")
+                for trial in trials:
+                    if not isinstance(trial, Mapping):
+                        continue
+                    lines.append(
+                        f"  - {trial.get('nct_id', 'UNKNOWN')}: {trial.get('title', 'NOT_AVAILABLE')}; phase={', '.join(trial.get('phase', ())) or 'UNKNOWN'}; status={trial.get('overall_status', 'UNKNOWN')}; primary completion={trial.get('primary_completion_date') or 'UNKNOWN'}; sponsor attribution={trial.get('sponsor_attribution', 'REVIEW_ONLY_NOT_CONFIRMED')}; source={trial.get('source_url', 'NOT_AVAILABLE')}"
+                    )
+                    if trial.get("warning"):
+                        lines.append(f"    - Review warning: {trial['warning']}")
+            else:
+                lines.append("- ClinicalTrials.gov review leads: NONE_RECORDED")
+            financing_leads = candidate.get("financing_review_leads", ())
+            if isinstance(financing_leads, (tuple, list)) and financing_leads:
+                lines.append("- SEC financing filing review leads:")
+                for lead in financing_leads:
+                    if isinstance(lead, Mapping):
+                        lines.append(
+                            f"  - {lead.get('form', 'UNKNOWN')} {lead.get('filing_date', 'UNKNOWN')}: {lead.get('category', 'UNKNOWN')} / {lead.get('priority', 'UNKNOWN')}; source={lead.get('source_url', 'NOT_AVAILABLE')}"
+                        )
+            lines.append("")
     if report["warnings"] or report["limitations"]:
         lines.extend(["## Warnings and limitations", ""])
         lines.extend(f"- {item}" for item in report["warnings"])

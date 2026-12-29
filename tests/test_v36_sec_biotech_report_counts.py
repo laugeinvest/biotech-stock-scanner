@@ -277,3 +277,67 @@ def test_sic_only_evidence_claim_requires_source_provenance_before_filtering():
     import pytest
     with pytest.raises(ValueError, match="verified SEC evidence requires at least one HTTPS evidence URL"):
         build_sec_biotech_report(pipeline, "2026-12-29")
+
+
+def test_markdown_renders_candidate_runway_dilution_fda_trials_and_completeness():
+    from v36.report import render_markdown
+
+    pipeline = SimpleNamespace(
+        as_of="2026-12-26",
+        issuers=(_row("sec-cik-0000000001", ("PIPELINE_DISCLOSURE",)),),
+        warnings=(),
+        source_status={
+            "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+            "SEC_COMPANYFACTS": "SUCCESS",
+            "SEC_RECENT_FILINGS": "SUCCESS",
+        },
+        status="SUCCESS",
+        universe_count=1,
+    )
+    report = build_sec_biotech_report(pipeline, "2026-12-26")
+    candidate = report["candidates"][0]
+    candidate["cash_runway"] = {
+        "status": "ESTIMATED_HISTORICAL_RUN_RATE",
+        "runway_months": "8.5",
+        "cash_period_end": "2026-09-30",
+        "reason": "Two period-aligned burn observations.",
+    }
+    candidate["dilution"] = {
+        "status": "PARTIAL_RECONCILIATION",
+        "summary": {
+            "known_underlying_shares": 1250,
+            "fully_diluted_shares": None,
+            "limitations": ["Basic share count unavailable."],
+        },
+        "instruments": [],
+    }
+    candidate["fda_catalyst_status"] = "NOT_ASSESSED_NO_FDA_SOURCE_IN_PIPELINE"
+    candidate["fda_catalysts"] = []
+    candidate["clinical_trials"] = [{
+        "nct_id": "NCT01234567",
+        "title": "Example phase 2 study",
+        "phase": ["PHASE2"],
+        "overall_status": "RECRUITING",
+        "primary_completion_date": "2027-04",
+        "sponsor_attribution": "REVIEW_ONLY_NOT_CONFIRMED",
+        "source_url": "https://clinicaltrials.gov/study/NCT01234567",
+        "warning": "Verify legal sponsor entity.",
+    }]
+    candidate["analysis_completeness"] = {
+        "scoring": "UNAVAILABLE",
+        "cash_runway": "ASSESSED",
+        "dilution": "PARTIAL_OR_UNAVAILABLE",
+        "fda_catalysts": "NOT_ASSESSED",
+        "clinical_trials": "SOURCE_COMPLETE",
+    }
+
+    markdown = render_markdown(report)
+
+    assert "- Cash runway: status=ESTIMATED_HISTORICAL_RUN_RATE; months=8.5; cash period end=2026-09-30" in markdown
+    assert "- Dilution reconciliation: PARTIAL_RECONCILIATION" in markdown
+    assert "- Dilution fully_diluted_shares: UNKNOWN" in markdown
+    assert "- FDA catalyst assessment: NOT_ASSESSED_NO_FDA_SOURCE_IN_PIPELINE" in markdown
+    assert "NCT01234567: Example phase 2 study" in markdown
+    assert "sponsor attribution=REVIEW_ONLY_NOT_CONFIRMED" in markdown
+    assert "Verify legal sponsor entity." in markdown
+    assert "- Analysis completeness: cash_runway=ASSESSED" in markdown
