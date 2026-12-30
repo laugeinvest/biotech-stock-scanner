@@ -354,3 +354,21 @@ def test_scan_report_exposes_sec_filing_instrument_review_leads_without_reconcil
     assert candidate["dilution"]["status"] == "NOT_ASSESSED_NO_DOCUMENTED_INSTRUMENT_RECONCILIATION"
     assert candidate["dilution"]["instruments"] == []
     assert "summary" not in candidate["dilution"]
+
+
+@pytest.mark.parametrize("confidence", [float("nan"), -0.01, 1.01, True])
+@pytest.mark.parametrize("signal_kind", ["opportunity", "risk"])
+def test_scoring_rejects_non_finite_or_out_of_range_signal_confidence(confidence, signal_kind):
+    from dataclasses import replace
+
+    signal = _signal("clinical_momentum", 80.0)
+    if signal_kind == "risk":
+        signal = replace(signal, name="financing_risk", direction="NEGATIVE")
+        signals, risk_signals = [], [replace(signal, confidence=confidence)]
+    else:
+        signals, risk_signals = [replace(signal, confidence=confidence)], []
+
+    with pytest.raises(ValueError, match="signal confidence must be finite and in \\[0,1\\]"):
+        build_intelligence_card(
+            "sec-cik-0000000001", "EXM", "2026-12-22", signals, risk_signals
+        )
