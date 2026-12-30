@@ -46,4 +46,4 @@ def test_industry_classification_alone_does_not_count_as_biotech_evidence_covera
 
     assert coverage["components"]["biotech_evidence"] is False
     assert coverage["components"]["clinical_trials_source"] is True
-    assert coverage["available_domains"] == 4
+    assert coverage["available_domains"] == 3
