@@ -107,11 +107,19 @@ def _validated_instrument_review_leads(row: Any, as_of: str) -> list[dict[str, s
         cik = issuer_match.group(1)
         accession_digits = accession.replace("-", "")
         expected_prefix = f"/Archives/edgar/data/{int(cik)}/{accession_digits}/"
+        try:
+            port = parsed.port if parsed is not None else None
+        except ValueError:
+            port = -1
+        document_name = parsed.path[len(expected_prefix):] if parsed and parsed.path.startswith(expected_prefix) else ""
         if (
             parsed is None or parsed.scheme != "https" or parsed.hostname != "www.sec.gov"
+            or port not in (None, 443)
             or parsed.username is not None or parsed.password is not None
-            or not parsed.path.startswith(expected_prefix)
-            or not parsed.path[len(expected_prefix):]
+            or parsed.query or parsed.fragment
+            or not document_name or "/" in document_name
+            or not re.fullmatch(r"[A-Za-z0-9._-]+", document_name)
+            or document_name in {".", ".."}
         ):
             raise ValueError("SEC instrument review lead URL does not match issuer CIK and accession")
         if not isinstance(excerpt, str) or not excerpt.strip() or len(excerpt) > 650:
