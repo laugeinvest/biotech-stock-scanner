@@ -38,6 +38,13 @@ def build_intelligence_card(issuer_id: str, ticker: str, as_of: str, signals: li
     for signal in (*signals, *risk_signals):
         if signal.as_of != as_of:
             raise ValueError(f"signal date must match intelligence card date: {signal.name}")
+        if (
+            not isinstance(signal.confidence, (int, float))
+            or isinstance(signal.confidence, bool)
+            or not isfinite(signal.confidence)
+            or not 0 <= signal.confidence <= 1
+        ):
+            raise ValueError(f"signal confidence must be finite and in [0,1]: {signal.name}")
         if signal.value is not None and (not isfinite(signal.value) or not 0 <= signal.value <= 100):
             raise ValueError(f"signal value must be in [0,100]: {signal.name}")
         if signal.value is not None and signal.evidence_level != EvidenceLevel.UNKNOWN:
