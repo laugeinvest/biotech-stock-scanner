@@ -55,6 +55,35 @@ class ScoringTests(unittest.TestCase):
         card=build_intelligence_card("x","X","2026-01-01",[s],[])
         self.assertIsNone(card.opportunity_score)
 
+    def test_risk_score_is_withheld_when_any_risk_dimension_is_unknown(self):
+        unknown = Signal(
+            "instrument_overhang", None, "UNKNOWN", EvidenceLevel.UNKNOWN, 0,
+            as_of="2026-01-01",
+        )
+        card = build_intelligence_card(
+            "x", "X", "2026-01-01", [],
+            [self.sig("financing_risk", 35), unknown],
+        )
+        self.assertIsNone(card.risk_score)
+        self.assertIn("RISK_DATA_INCOMPLETE", card.warnings)
+
+    def test_risk_score_is_withheld_when_evidence_confidence_is_below_threshold(self):
+        card = build_intelligence_card(
+            "x", "X", "2026-01-01", [],
+            [self.sig("financing_risk", 35, c=0.4)],
+            minimum_confidence=0.6,
+        )
+        self.assertIsNone(card.risk_score)
+        self.assertIn("RISK_DATA_INCOMPLETE", card.warnings)
+
+    def test_risk_score_is_available_only_when_all_risk_dimensions_are_validated(self):
+        card = build_intelligence_card(
+            "x", "X", "2026-01-01", [],
+            [self.sig("financing_risk", 30), self.sig("instrument_overhang", 50)],
+        )
+        self.assertEqual(card.risk_score, 40)
+        self.assertNotIn("RISK_DATA_INCOMPLETE", card.warnings)
+
 
     def test_rejects_signal_from_different_reporting_date(self):
         with self.assertRaisesRegex(ValueError, "signal date must match"):

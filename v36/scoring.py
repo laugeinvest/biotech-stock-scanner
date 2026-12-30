@@ -93,9 +93,14 @@ def build_intelligence_card(issuer_id: str, ticker: str, as_of: str, signals: li
         if signal.value is not None
         and signal.evidence_level != EvidenceLevel.UNKNOWN
         and signal.direction != "UNKNOWN"
+        and signal.confidence >= minimum_confidence
     ]
-    risk = sum(known_risks) / len(known_risks) if known_risks else None
-    if not risk_signals or len(known_risks) < len(risk_signals):
+    # A partial subset must not be presented as the issuer's overall risk score.
+    # Risk is available only when every supplied risk dimension has validated,
+    # sufficiently confident evidence; otherwise preserve UNKNOWN.
+    risk_complete = bool(risk_signals) and len(known_risks) == len(risk_signals)
+    risk = sum(known_risks) / len(known_risks) if risk_complete else None
+    if not risk_complete:
         warnings.append("RISK_DATA_INCOMPLETE")
     return IntelligenceCard(
         issuer_id, ticker, as_of, opportunity, risk, confidence, coverage,
