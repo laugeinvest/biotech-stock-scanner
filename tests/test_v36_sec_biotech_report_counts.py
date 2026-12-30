@@ -445,3 +445,46 @@ def test_report_rejects_instrument_review_lead_that_claims_reconciled_status():
 
     with pytest.raises(ValueError, match="cannot claim reconciled dilution status"):
         build_sec_biotech_report(pipeline, "2026-12-29")
+
+
+def test_sec_instrument_review_source_url_rejects_noncanonical_authority_and_suffixes():
+    import pytest
+
+    row = _row("sec-cik-0000000001", ("PIPELINE_DISCLOSURE",))
+    valid_prefix = "https://www.sec.gov/Archives/edgar/data/1/000000000126000001/"
+    base = {
+        "instrument_type": "WARRANT",
+        "filing_form": "8-K",
+        "filing_date": "2026-12-29",
+        "accession_number": "0000000001-26-000001",
+        "excerpt": "Warrants may be exercised subject to the agreement.",
+        "status": "REVIEW_ONLY_NOT_RECONCILED",
+    }
+    pipeline = SimpleNamespace(
+        as_of="2026-12-29",
+        issuers=(row,),
+        warnings=(),
+        source_status={
+            "SEC_SUBMISSIONS_DISCOVERY": "SUCCESS",
+            "SEC_COMPANYFACTS": "NOT_ATTEMPTED",
+            "SEC_RECENT_FILINGS": "NOT_ATTEMPTED",
+        },
+        status="SUCCESS",
+        universe_count=1,
+    )
+
+    for source_url in (
+        valid_prefix + "filing.htm?download=1",
+        valid_prefix + "filing.htm#section",
+        "https://www.sec.gov:444" + valid_prefix[len("https://www.sec.gov"): ] + "filing.htm",
+        valid_prefix + "%2e%2e/other.htm",
+    ):
+        row.instrument_review_leads = [{**base, "source_url": source_url}]
+        with pytest.raises(ValueError, match="does not match issuer CIK and accession"):
+            build_sec_biotech_report(pipeline, "2026-12-29")
+
+    row.instrument_review_leads = [{**base, "source_url": valid_prefix + "filing.htm"}]
+    report = build_sec_biotech_report(pipeline, "2026-12-29")
+    assert report["candidates"][0]["instrument_review_leads"][0]["source_url"] == (
+        valid_prefix + "filing.htm"
+    )
