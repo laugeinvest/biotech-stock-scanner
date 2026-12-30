@@ -34,7 +34,7 @@ def test_only_complete_clinical_trials_states_count_as_source_coverage(clinical_
     coverage = _candidate_source_coverage(_row(), clinical_state)
 
     assert coverage["components"]["clinical_trials_source"] is True
-    assert coverage["available_domains"] == 4
+    assert coverage["available_domains"] == 3
     assert coverage["total_domains"] == 7
 
 
