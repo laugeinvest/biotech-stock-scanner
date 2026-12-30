@@ -364,9 +364,10 @@ def test_scoring_rejects_non_finite_or_out_of_range_signal_confidence(confidence
     signal = _signal("clinical_momentum", 80.0)
     if signal_kind == "risk":
         signal = replace(signal, name="financing_risk", direction="NEGATIVE")
-        signals, risk_signals = [], [replace(signal, confidence=confidence)]
-    else:
-        signals, risk_signals = [replace(signal, confidence=confidence)], []
+    # Deliberately bypass constructor validation to exercise the scoring
+    # boundary independently (e.g. malformed deserialized objects).
+    object.__setattr__(signal, "confidence", confidence)
+    signals, risk_signals = ([], [signal]) if signal_kind == "risk" else ([signal], [])
 
     with pytest.raises(ValueError, match="signal confidence must be finite and in \\[0,1\\]"):
         build_intelligence_card(
