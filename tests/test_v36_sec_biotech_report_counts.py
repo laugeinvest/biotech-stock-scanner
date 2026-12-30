@@ -485,6 +485,6 @@ def test_sec_instrument_review_source_url_rejects_noncanonical_authority_and_suf
 
     row.instrument_review_leads = [{**base, "source_url": valid_prefix + "filing.htm"}]
     report = build_sec_biotech_report(pipeline, "2026-12-29")
-    assert report["candidates"][0]["instrument_review_leads"][0]["source_url"] == (
+    assert report["candidates"][0]["instrument_document_review_leads"][0]["source_url"] == (
         valid_prefix + "filing.htm"
     )
