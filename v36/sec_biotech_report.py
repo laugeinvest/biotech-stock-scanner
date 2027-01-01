@@ -45,7 +45,7 @@ def _candidate_source_coverage(row: Any, clinical_state: str) -> dict[str, Any]:
         "recent_filings": bool(getattr(row, "recent_filings", None)),
         "cash_runway_assessment": (
             getattr(row, "cash_runway", None) is not None
-            and getattr(row.cash_runway, "status", "UNKNOWN") not in {"UNKNOWN", "NOT_AVAILABLE"}
+            and getattr(row.cash_runway, "status", "UNKNOWN") == "ESTIMATED_HISTORICAL_RUN_RATE"
         ),
         "clinical_trials_source": clinical_state in {"SUCCESS", "COMPLETE"},
         "fda_catalyst_assessment": False,
@@ -183,23 +183,26 @@ def build_sec_biotech_report(
         # A missing SEC stage is not silently treated as a successful aggregate.
         # Older callers without a filings status remain PARTIAL until the report
         # can prove that recent filing enrichment was attempted and completed.
+        count = getattr(pipeline_result, "universe_count", None)
+        valid_count = isinstance(count, int) and not isinstance(count, bool) and count > 0
+        # Legacy reports may omit the count when all required stages completed.
+        invalid_empty_scan = not issuers and hasattr(pipeline_result, "universe_count") and not valid_count
         no_review_leads_after_complete_discovery = (
             not issuers
             and getattr(pipeline_result, "status", None) == "NO_REVIEW_LEADS"
-            and isinstance(getattr(pipeline_result, "universe_count", None), int)
-            and pipeline_result.universe_count > 0
+            and valid_count
             and sec_components.get("SEC_SUBMISSIONS_DISCOVERY") in {"SUCCESS", "COMPLETE"}
         )
-        if no_review_leads_after_complete_discovery or (
-            required_sec.issubset(sec_components) and all(
+        if any(value in {"FAILED", "ERROR", "UNAVAILABLE"} for value in sec_components.values()):
+            source_status["SEC"] = "FAILED"
+        elif no_review_leads_after_complete_discovery or (
+            not invalid_empty_scan and required_sec.issubset(sec_components) and all(
                 sec_components[key] in {"SUCCESS", "COMPLETE"} for key in required_sec
             )
         ):
             # CompanyFacts and filing enrichment are not applicable when a complete
             # SEC discovery pass produced no evidence-qualified review leads.
             source_status["SEC"] = "SUCCESS"
-        elif any(value in {"FAILED", "ERROR", "UNAVAILABLE"} for value in sec_components.values()):
-            source_status["SEC"] = "FAILED"
         else:
             source_status["SEC"] = "PARTIAL"
     if clinical_result is None:
@@ -576,7 +579,7 @@ def build_sec_biotech_report(
                 "UNAVAILABLE" if candidate["score_status"] == "NOT_AVAILABLE_NO_VALIDATED_SIGNAL_CARD"
                 else "PARTIAL"
             ),
-            "cash_runway": "ASSESSED" if runway_status not in {"UNKNOWN", "NOT_AVAILABLE"} else "NOT_AVAILABLE",
+            "cash_runway": "ASSESSED" if runway_status == "ESTIMATED_HISTORICAL_RUN_RATE" else "NOT_AVAILABLE",
             "dilution": "RECONCILED" if dilution_status == "GROSS_SHARE_LEDGER_COMPLETE" else "PARTIAL_OR_UNAVAILABLE",
             "fda_catalysts": "ASSESSED" if fda_status in {"SUCCESS", "COMPLETE", "ASSESSED"} else "NOT_ASSESSED",
             "clinical_trials": "SOURCE_COMPLETE" if clinical_complete else "PARTIAL_OR_UNAVAILABLE",
